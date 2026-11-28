@@ -73,6 +73,12 @@ def archers_visible_to(user):
     return User.objects.filter(Q(pk=user.pk) | Q(pk__in=shooters))
 
 
+def teammates_of(user):
+    """Users who share a team with `user` (any role), without `user`: who a session at level `team` reaches."""
+    teams = TeamMember.objects.filter(user=user).values("team")
+    return TeamMember.objects.filter(team__in=teams).exclude(user=user).values("user")
+
+
 def can_view(viewer, owner, visibility):
     """Whether `viewer` may see training data of `owner` that has this `visibility`: the owner always; a coach of the
     owner when the level reaches coaches. Rows of a model go through its `visible_to`, which says the same in a query."""

@@ -30,7 +30,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = Profile
         fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "push_notes", "push_evaluations", "push_team", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes"]
         extra_kwargs = {
-            "training_visibility": {"help_text": "Who sees a new session unless the session says otherwise: `me` or `coaches`. `team` and `everyone` are refused for now"},
+            "training_visibility": {"help_text": "Who sees a new session unless the session says otherwise: `me`, `coaches` or `team`. `everyone` is refused for now"},
             "visibility": {"help_text": "Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now"},
             "push_notes": {"help_text": "Notify me when a coach shares a note with me"},
             "push_evaluations": {"help_text": "Notify me when a coach shares an evaluation with me"},

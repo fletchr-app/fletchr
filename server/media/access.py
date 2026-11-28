@@ -1,6 +1,9 @@
 """Who may add, change and delete photos and videos."""
 
-from core.access import archers_visible_to
+from django.db.models import Q
+
+from core.access import archers_visible_to, teammates_of
+from core.models import User
 from core.claims import can_write_sessions_of
 
 from .files import sign_link
@@ -10,6 +13,26 @@ from .models import Media
 def visible_media(user):
     """The photos and clips of the archers whose training `user` may see, and that are shared with them."""
     return Media.objects.visible_to(user).select_related("owner__profile", "event__team")
+
+
+def shared_media(user):
+    """Photos and clips in sessions teammates shared with the team (`TrainingSession.objects.shared_with`), read only.
+    Not those of an archer under 18 whose parents' consent is not on record (photos follow the rule of the profile
+    picture, videos the rule for filming). Clips in no session are never shared with the team."""
+    from training.models import TrainingSession
+
+    owners = list(User.objects.filter(pk__in=teammates_of(user)).select_related("profile"))
+    photos_ok = [o.pk for o in owners if o.profile.avatar_allowed]
+    videos_ok = [o.pk for o in owners if o.profile.video_allowed]
+    allowed = Q(kind=Media.Kind.PHOTO, owner__in=photos_ok) | Q(kind=Media.Kind.VIDEO, owner__in=videos_ok)
+    return Media.objects.filter(allowed, session__in=TrainingSession.objects.shared_with(user))
+
+
+def readable_media(user):
+    """What `user` may look at: `visible_media`, and the clips of sessions teammates shared with the team."""
+    return Media.objects.filter(Q(pk__in=Media.objects.visible_to(user).values("pk")) | Q(pk__in=shared_media(user).values("pk"))).select_related(
+        "owner__profile", "event__team"
+    )
 
 
 def media_link(request, media, part) -> str:

@@ -969,7 +969,7 @@ export default {
     storage: 'Speicher für Fotos und Videos',
     storageUsed: '{used} MB von {quota} MB belegt',
     profileVisibilityHint: 'Nur Name und Bild, nicht dein Training. Trainer sehen die Namen der Schützen in ihrem Team immer. Braucht eine Verbindung.',
-    trainingVisibilityHint: 'Gilt für neue Trainings und für Fotos und Videos ohne Training, für die du nichts Eigenes gewählt hast. Was du selbst gewählt hast, bleibt. Ein einzelnes Training änderst du auf seiner Notizen-Seite, ein Foto oder Video in der Vollbildansicht. Braucht eine Verbindung.',
+    trainingVisibilityHint: 'Gilt für neue Trainings und für Fotos und Videos ohne Training, für die du nichts Eigenes gewählt hast. Was du selbst gewählt hast, bleibt. Für Fotos und Videos ohne Training wirkt „Mein Team“ wie „Ich und meine Trainer“. Ein einzelnes Training änderst du auf seiner Notizen-Seite, ein Foto oder Video in der Vollbildansicht. Braucht eine Verbindung.',
     teams: 'Teams',
     joinTeam: 'Team beitreten',
     createTeam: 'Team anlegen',
@@ -1025,9 +1025,15 @@ export default {
   visibility: {
     me: 'Nur ich',
     coaches: 'Ich und meine Trainer',
-    sessionToggle: 'Trainer können dieses Training sehen',
-    sessionHint: 'Ausgeschaltet bleiben das Training, seine Ergebnisse, Fotos und Videos vor deinen Trainern verborgen. Notizen, die ein Trainer dazu geschrieben hat, sind für ihn dann auch nicht sichtbar, bis du es wieder einschaltest.',
+    team: 'Mein Team',
+    sessionLabel: 'Wer dieses Training sieht',
+    sessionHint: {
+      me: 'Niemand außer dir sieht das Training, seine Ergebnisse, Fotos und Videos. Notizen, die ein Trainer dazu geschrieben hat, sind für ihn dann auch nicht sichtbar, bis du es wieder teilst.',
+      coaches: 'Deine Trainer sehen alles, auch deine Notizen, Bewertungen und Ziele.',
+      team: 'Deine Trainer sehen alles. Alle in deinen Teams sehen es in ihrem Feed: Ergebnisse, Titel, Beschreibung, Fotos und Videos, aber nicht deine Notizen, Bewertungen, Ziele, das Wetter oder die Ausrüstung.',
+    },
     private: 'Privat, deine Trainer sehen dieses Training nicht',
+    shared: 'Mit deinem Team geteilt',
     clipLabel: 'Wer dieses Foto oder Video sieht',
     clipFollowsSession: 'Dieses Foto oder Video folgt seinem Training. Wer das Training sieht, änderst du auf dessen Notizen-Seite.',
     clipFailed: 'Nicht geändert. Das braucht eine Verbindung.',
@@ -1059,10 +1065,16 @@ export default {
   errors: {
     generic: 'Etwas ist schiefgelaufen',
   },
+  feed: {
+    title: 'Fletchr',
+    offline: 'Trainings aus deinem Team brauchen eine Verbindung. Deine eigenen sind alle da.',
+    empty: 'Noch nichts da. Starte ein Training mit dem Plus-Knopf oder teile eins mit deinem Team.',
+  },
   tabs: {
     brand: 'Fletchr',
     home: 'Start',
     training: 'Training',
+    you: 'Du',
     statistics: 'Statistik',
     team: 'Team',
     settings: 'Einstellungen',

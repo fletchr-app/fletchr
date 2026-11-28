@@ -3,8 +3,9 @@ through `at_least`, never by listing values. `core.access` re-exports these (thi
 models can take their choices from it)."""
 
 AUDIENCES = ("me", "coaches", "team", "everyone")
-# Only these are accepted by the serializers until the wider levels are built.
-ACCEPTED = ("me", "coaches")
+# Only these are accepted by the serializers until the wider levels are built. `team` reaches the feed (#77);
+# `everyone` waits for a place where it does something (searching for archers, friends).
+ACCEPTED = ("me", "coaches", "team")
 DEFAULT = "coaches"
 # Who sees a person's name and picture (`Profile.visibility`). `everyone` waits for a feed and a way to list people
 # outside a team (#77).

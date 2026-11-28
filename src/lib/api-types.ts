@@ -444,6 +444,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Sessions your teammates shared with the team, newest first: the cards of the feed. Your own sessions are not
+         *     in it (the app has them). Weather, ratings, goals, notes and equipment are not part of it.
+         */
+        get: operations["feed_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gone/": {
         parameters: {
             query?: never;
@@ -654,7 +674,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Photos and videos you may see: your own and those of the archers you coach, newest first. */
+        /**
+         * @description Photos and videos you may see: your own, those of the archers you coach, and those in sessions your teammates
+         *     shared with the team; newest first.
+         */
         get: operations["media_list"];
         put?: never;
         post?: never;
@@ -890,6 +913,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The owner and their coaches get everything; a teammate gets a session shared with the team without what the
+         *     archer wrote for themselves and their coaches (weather, ratings, goals, notes, equipment come back empty).
+         */
         get: operations["sessions_retrieve"];
         /**
          * @description Create the session with this id, or update it. Safe to repeat.
@@ -2208,6 +2235,32 @@ export interface components {
          * @enum {string}
          */
         FaceKindEnum: "wa" | "field" | "blank";
+        /**
+         * @description A teammate's session in the feed: what its card shows. The ends go with it, so the app picks the face and the
+         *     best possible score with the same code as for the archer's own sessions.
+         */
+        FeedSession: {
+            /** Format: uuid */
+            readonly id: string;
+            owner: number;
+            readonly owner_name: string;
+            /** @description Empty without a picture the viewer may see; opens for an hour */
+            readonly owner_avatar_url: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at?: string | null;
+            type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
+            location?: string;
+            title?: string;
+            description?: string;
+            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            /** Format: uuid */
+            readonly event: string;
+            readonly event_info: components["schemas"]["EventInfo"] | null;
+            readonly ends: components["schemas"]["End"][];
+            readonly volume_arrows: number;
+        };
         GoogleSignInRequest: {
             /** @description From the Google sign-in on the phone */
             id_token: string;
@@ -2371,7 +2424,7 @@ export interface components {
             /** Format: uuid */
             session?: string | null;
             /**
-             * @description Only for a clip in no session: `me` or `coaches`; null follows the archer's default. A clip in a session follows the session. Only the archer chooses.
+             * @description Only for a clip in no session: `me` or `coaches` (`team` reaches the coaches only: clips without a session are not shared with the team); null follows the archer's default. A clip in a session follows the session. Only the archer chooses.
              *
              *     * `me` - me
              *     * `coaches` - coaches
@@ -2519,6 +2572,19 @@ export interface components {
         NoteVisibilityEnum: "private" | "coach_only" | "shared";
         /** @enum {unknown} */
         NullEnum: null;
+        PaginatedFeedSessionList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["FeedSession"][];
+        };
         /** @description Changing the login needs the current password, even when signed in: a stolen phone must not be enough. */
         PasswordChangeRequest: {
             current_password: string;
@@ -2699,7 +2765,7 @@ export interface components {
             date_of_birth?: string | null;
             units?: components["schemas"]["UnitsEnum"];
             /**
-             * @description Who sees a new session unless the session says otherwise: `me` or `coaches`. `team` and `everyone` are refused for now
+             * @description Who sees a new session unless the session says otherwise: `me`, `coaches` or `team`. `everyone` is refused for now
              *
              *     * `me` - me
              *     * `coaches` - coaches
@@ -2741,7 +2807,7 @@ export interface components {
             date_of_birth?: string | null;
             units?: components["schemas"]["UnitsEnum"];
             /**
-             * @description Who sees a new session unless the session says otherwise: `me` or `coaches`. `team` and `everyone` are refused for now
+             * @description Who sees a new session unless the session says otherwise: `me`, `coaches` or `team`. `everyone` is refused for now
              *
              *     * `me` - me
              *     * `coaches` - coaches
@@ -3063,7 +3129,7 @@ export interface components {
              */
             event_date?: string;
             /**
-             * @description Who sees the session: `me` or `coaches`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
+             * @description Who sees the session: `me`, `coaches` or `team`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
              *
              *     * `me` - me
              *     * `coaches` - coaches
@@ -4418,6 +4484,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Face"][];
+                };
+            };
+        };
+    };
+    feed_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedFeedSessionList"];
                 };
             };
         };

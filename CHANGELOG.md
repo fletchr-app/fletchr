@@ -4,6 +4,11 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+- **Feed on Start** (#77): Start shows your own sessions and the sessions your teammates shared with the team, as cards, newest first. Pull down to refresh, a round plus button starts a new session. Offline it shows your own sessions only. Teammates' sessions open their page without what the archer wrote for themselves and their coaches (weather, ratings, goals, notes, equipment); photos and videos are shown, not those of an archer under 18 without consent on record, and not their captions. Server: `GET /api/feed/` (cursor pages), `GET /api/sessions/<id>/` answers teammates with those fields empty.
+- **Who sees a session: Team** (#77): next to Only me and Coaches a session (and the default in Settings) can be shared with the team. The toggle on the session notes screen became a choice of three. Everyone in your teams sees it in their feed, your coaches still see everything. A session is left out of the feed while you hide your name from the team. "Everyone" is not offered yet.
+- **Tabs**: Start (the feed), Statistics, Team, You (your profile, formerly Start), Settings. The Training tab is gone; the list of all your sessions opens from You.
+- **Session cards**: the list of your sessions shows cards with title, description, place, score of the best possible and the face with the most arrows. Sessions have a title and a description (session notes screen); the session page shows them at the top. One new migration (`training`).
+
 ## 0.31.0 (2026-11-27)
 
 - **Ends one after the other**: confirming a new end saves it and opens the next one on the same screen, with the same distance, face and arrows per end; the session page no longer appears in between. The back arrow leads to the session page (also when the session was just started, which used to lead back to the new training screen).

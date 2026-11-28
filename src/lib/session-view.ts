@@ -37,6 +37,27 @@ function eventOf(s: ServerSession): EventLink | undefined {
   return s.event && info ? { id: s.event, name: info.name, kind: info.kind as EventLink['kind'], start: info.start, team_name: info.team_name } : undefined;
 }
 
+/** An end as the server sends it, in the shape of the log (shared by the session page and the feed). */
+export function endFromServer(e: components['schemas']['End']): LogEnd {
+  return {
+    id: e.id,
+    index: e.index,
+    distance_m: e.distance_m,
+    face: e.face,
+    arrows_per_end: e.arrows_per_end,
+    shots: e.shots.map(
+      (shot): LogShot => ({
+        id: shot.id,
+        value: shot.value ?? null,
+        is_x: shot.is_x ?? false,
+        is_miss: shot.is_miss ?? false,
+        ...(shot.arrow_number != null ? { arrow_number: shot.arrow_number } : {}),
+        ...(shot.x != null && shot.y != null ? { x: shot.x, y: shot.y, spot: shot.spot ?? 0 } : {}),
+      }),
+    ),
+  };
+}
+
 export function fromServer(s: ServerSession): ViewSession {
   const event = eventOf(s);
   return {
@@ -53,23 +74,7 @@ export function fromServer(s: ServerSession): ViewSession {
     type: s.type ?? '',
     environment: s.environment ?? '',
     location: s.location ?? '',
-    ends: s.ends.map((e) => ({
-      id: e.id,
-      index: e.index,
-      distance_m: e.distance_m,
-      face: e.face,
-      arrows_per_end: e.arrows_per_end,
-      shots: e.shots.map(
-        (shot): LogShot => ({
-          id: shot.id,
-          value: shot.value ?? null,
-          is_x: shot.is_x ?? false,
-          is_miss: shot.is_miss ?? false,
-          ...(shot.arrow_number != null ? { arrow_number: shot.arrow_number } : {}),
-          ...(shot.x != null && shot.y != null ? { x: shot.x, y: shot.y, spot: shot.spot ?? 0 } : {}),
-        }),
-      ),
-    })),
+    ends: s.ends.map(endFromServer),
     volume: s.volume_entries.map((v) => ({ id: v.id, distance_m: v.distance_m, arrow_count: v.arrow_count })),
   };
 }

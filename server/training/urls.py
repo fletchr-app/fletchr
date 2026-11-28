@@ -8,6 +8,7 @@ urlpatterns = [
     path("stats/arrows/", views.ArrowStatsView.as_view()),
     path("teams/<int:team_id>/overview/", views.TeamOverviewView.as_view()),
     path("teams/<int:team_id>/ranking/", views.TeamRankingView.as_view()),
+    path("feed/", views.FeedView.as_view()),
     path("sessions/", views.SessionListView.as_view()),
     path("sessions/gone/", views.SessionTombstoneListView.as_view()),
     path("sessions/<uuid:session_id>/", views.SessionDetailView.as_view()),

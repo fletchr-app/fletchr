@@ -15,8 +15,8 @@ from training.tests.test_training import SESSION, new_id
 
 def test_the_scale_is_ordered_in_one_place():
     assert at_least("me") == AUDIENCES and at_least("coaches") == ("coaches", "team", "everyone") and at_least("everyone") == ("everyone",)
-    assert [clamp(a) for a in AUDIENCES] == ["me", "coaches", "coaches", "coaches"] and clamp("nonsense") == "me"
-    assert ACCEPTED == ("me", "coaches")
+    assert [clamp(a) for a in AUDIENCES] == ["me", "coaches", "team", "team"] and clamp("nonsense") == "me"
+    assert ACCEPTED == ("me", "coaches", "team")
 
 
 def test_a_new_session_starts_with_the_archers_default(client_for, club):
@@ -33,8 +33,8 @@ def test_a_new_session_starts_with_the_archers_default(client_for, club):
     assert client_for(owner).put(f"/api/sessions/{sid}/", {**SESSION, "visibility": "coaches"}, format="json").data["visibility"] == "coaches"
 
 
-@pytest.mark.parametrize("level", ["team", "everyone"])
-def test_wider_levels_are_refused_for_sessions_the_default_and_clips(level, client_for, club):
+@pytest.mark.parametrize("level", ["everyone"])
+def test_everyone_is_refused_for_sessions_the_default_and_clips(level, client_for, club):
     c = client_for(club["archer1"])
     res = c.put(f"/api/sessions/{new_id()}/", {**SESSION, "visibility": level}, format="json")
     assert res.status_code == 400 and "visibility" in res.data

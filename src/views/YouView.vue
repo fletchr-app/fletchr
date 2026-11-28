@@ -11,7 +11,7 @@ import { useConnection } from '@/composables/useConnection'
 import { useOnReconnect } from '@/composables/useOnReconnect'
 import { useOwnProfile } from '@/composables/useProfile'
 
-// The start page is your own profile, the same page a coach sees of an archer. It is filled from the device first, so it works without
+// Du: your own profile, the same page a coach sees of an archer, with your sessions (Start is the feed). It is filled from the device first, so it works without
 // a connection and without an account; the picture, evaluations, coach notes and teams come from the server (src/composables/useProfile.ts).
 const { isLocal } = useAuth()
 const data = useOwnProfile()
