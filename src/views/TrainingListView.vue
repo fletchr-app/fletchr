@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
+import { onIonViewWillEnter } from '@ionic/vue'
 import { computed } from 'vue'
 
 import ErrorText from '@/components/ErrorText.vue'
@@ -8,7 +9,9 @@ import SessionCard from '@/components/SessionCard.vue'
 import SyncBanner from '@/components/SyncBanner.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useLog } from '@/composables/useLog'
+import { reachable } from '@/composables/reachability'
 import { useRemote } from '@/composables/useRemote'
+import { useSessionSocial } from '@/composables/useSessionSocial'
 import { useTrainingVisibility } from '@/composables/useTrainingVisibility'
 import { sessionRows } from '@/lib/session-rows'
 
@@ -35,10 +38,18 @@ const events = useRemote(async () => (isLocal.value ? [] : ((await api.GET('/api
   watch: [isLocal],
 })
 
-// Your own sessions. Ones a coach logged for an archer (owner set) are on that archer's page.
+// Your own sessions, with thumbs and comments. Ones a coach logged for an archer (owner set) are on that archer's page.
+const social = useSessionSocial()
 const rows = computed(() =>
-  sessionRows(local.value.filter((s) => !s.owner), remote.data.value ?? [], goneSessions.value, events.data.value ?? [], Number(userId.value), isLocal.value ? undefined : defaultVisibility.value),
+  social.apply(
+    sessionRows(local.value.filter((s) => !s.owner), remote.data.value ?? [], goneSessions.value, events.data.value ?? [], Number(userId.value), isLocal.value ? undefined : defaultVisibility.value),
+  ),
 )
+let firstVisit = true
+onIonViewWillEnter(() => {
+  if (firstVisit) firstVisit = false
+  else social.reload() // back from a session page, where a comment may have been written
+})
 </script>
 
 <template>
@@ -47,7 +58,7 @@ const rows = computed(() =>
       <SyncBanner />
       <ErrorText :message="remote.error.value" />
       <div v-if="rows.length > 0" class="cards">
-        <SessionCard v-for="row in rows" :key="row.id" :row="row" :name="name" :avatar-url="avatarUrl" />
+        <SessionCard v-for="row in rows" :key="row.id" :row="row" :name="name" :avatar-url="avatarUrl" :offline="!reachable" @thumb="social.thumb" />
       </div>
     </div>
     <template #footer>

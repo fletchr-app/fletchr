@@ -19,7 +19,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 
 ## Where it shows
 
-- **Card** (feed): a thumb button with the count, the number of comments, and the latest comment in one line (name: text, cut off) (decided). Tapping the comment line opens the session page at the comments.
+- **Card** (feed and the list of own sessions under Du): a thumb button with the count, the number of comments, and the latest comment in one line (name: text, cut off) (decided). Tapping the comment line opens the session page at the comments.
 - **Session page**: own (`/training/:id`, finished sessions with an account) and someone else's (`/sessions/:id`): who gave a thumbs up (names), all comments oldest first, a field to write one, a delete button where allowed. Owners and coaches of a session they see as coach get the same section.
 - **Offline**: only online, like the teammates' part of the feed (decided). Without a connection the thumb button and the field are disabled and say why. No queue.
 
@@ -27,7 +27,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 
 Teammates' cards come from `/api/feed/`; each item gets `social`: `{thumbs, mine, comments, latest: {author_name, text} | null}`.
 
-Own cards come from the device, which knows nothing about other people's reactions. New `GET /api/me/social/`: the own sessions that have at least one thumb or comment, with the same `social` object. Small (most sessions have none), loaded with the feed and merged by id. The list of own sessions under Du does not show them (only the feed loads `social`); open whether it should.
+Own cards come from the device, which knows nothing about other people's reactions. New `GET /api/me/social/`: the own sessions that have at least one thumb or comment, with the same `social` object. Small (most sessions have none), loaded with the feed and merged by id. The list of own sessions under Du shows them the same way (decided 2026-11-28), both through `useSessionSocial`.
 
 ## Push
 

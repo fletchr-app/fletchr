@@ -25,7 +25,7 @@ const newestFirst = () => [...props.ends].reverse()
       @click="clickable && $emit('select', end)"
     >
       <IonLabel>
-        <h3>End {{ end.index + 1 }} · {{ sortedShots(end.shots).map((s) => withNumber(shotLabel(s), s)).join(' ') }} = {{ endTotal(end) }}</h3>
+        <h3>{{ $t('end.number', { n: end.index + 1 }) }} · {{ sortedShots(end.shots).map((s) => withNumber(shotLabel(s), s)).join(' ') }} = {{ endTotal(end) }}</h3>
         <p>{{ formatDistance(end.distance_m) }} · {{ getFace(end.face)?.name ?? end.face }}</p>
       </IonLabel>
     </IonItem>

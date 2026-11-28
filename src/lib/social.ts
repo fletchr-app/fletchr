@@ -14,10 +14,11 @@ export function socialById(rows: OwnSocial[]): Record<string, Social> {
 
 /**
  * Rows with what others did with them: a row keeps the `social` it came with (teammates' rows from the feed), own rows take
- * theirs from `own` or start empty, and `changed` (thumbs given on this screen) wins over both.
+ * theirs from `own` or start empty, and `changed` (thumbs given on this screen) wins over both. A team training without a
+ * session of the archer (`event`) is not a session: it gets none.
  */
 export function withSocial(rows: SessionRow[], own: Record<string, Social>, changed: Record<string, Social> = {}): SessionRow[] {
-  return rows.map((r) => ({ ...r, social: changed[r.id] ?? r.social ?? own[r.id] ?? NO_SOCIAL }));
+  return rows.map((r) => (r.event ? r : { ...r, social: changed[r.id] ?? r.social ?? own[r.id] ?? NO_SOCIAL }));
 }
 
 /** The thumb pressed: shown at once, before the server answers. */

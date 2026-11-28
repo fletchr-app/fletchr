@@ -17,6 +17,11 @@ test('own rows take their social from the map, others keep theirs, a change wins
   assert.deepEqual(rows[1]!.social, NO_SOCIAL);
 });
 
+test('a team training without a session gets no thumb', () => {
+  const [r] = withSocial([row('e', { event: { name: 'Squad', kind: 'training', notes: 1, media: 0 } })], {});
+  assert.equal(r!.social, undefined);
+});
+
 test('a thumb toggles count and mine', () => {
   assert.deepEqual(toggledThumb(social(1)), social(2, true));
   assert.deepEqual(toggledThumb(social(2, true)), social(1));
