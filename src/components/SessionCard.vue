@@ -50,7 +50,8 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
 
 <style scoped>
 .session-card {
-  margin-inline: 0;
+  margin: 0;
+  --color: var(--ion-text-color); /* Ionic draws card text in a grey step */
 }
 .card-title {
   font-size: 1.25rem;

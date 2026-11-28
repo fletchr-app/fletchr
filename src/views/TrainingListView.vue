@@ -58,6 +58,8 @@ const rows = computed(() =>
 
 <style scoped>
 .cards {
-  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 </style>

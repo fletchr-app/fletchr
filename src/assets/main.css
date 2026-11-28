@@ -158,3 +158,6 @@ h2.h4,
 
 /* Buttons side by side share the row. */
 .d-flex:not(.flex-column) > ion-button { flex: 1 1 0; min-width: 0; }
+
+/* Text someone wrote, with its line breaks. */
+.text-pre { white-space: pre-wrap; }
