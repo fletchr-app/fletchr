@@ -21,6 +21,8 @@ const letters = computed(() => initials(props.name))
 <style scoped>
 .app-avatar {
   flex: none;
+  width: var(--size);
+  height: var(--size);
 }
 .app-avatar img {
   object-fit: cover;

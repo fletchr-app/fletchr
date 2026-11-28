@@ -201,7 +201,7 @@ class SessionWriteSerializer(EventLinkSerializer, serializers.ModelSerializer):
     class Meta:
         model = TrainingSession
         fields = [
-            "started_at", "ended_at", "type", "environment", "location", "weather",
+            "started_at", "ended_at", "type", "environment", "location", "title", "description", "weather",
             "bow_revision", "arrow_set_revision", "bow_revision_uid", "arrow_set_revision_uid",
             "physical_rating", "mental_rating", "goals", "notes", "event", "event_slot", "event_date", "visibility",
         ]
@@ -301,7 +301,7 @@ class SessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = TrainingSession
         fields = [
-            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "weather",
+            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "title", "description", "weather",
             "visibility", "setup", "setup_info", "physical_rating", "mental_rating", "goals", "notes", "event", "event_info", "created_at", "updated_at",
             "ends", "volume_entries",
         ]
@@ -337,7 +337,7 @@ class SessionSummarySerializer(EventInfoSerializerMixin, serializers.ModelSerial
     class Meta:
         model = TrainingSession
         fields = [
-            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "visibility", "setup",
+            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "title", "description", "visibility", "setup",
             "event", "event_info", "updated_at", "ends", "scored_arrows", "score_total", "volume_arrows",
         ]
 

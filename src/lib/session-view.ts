@@ -23,8 +23,11 @@ function gearOf(info: ServerSession['setup_info']): Gear | null {
 
 /** The notes of a session from the server; null when nothing was written. */
 function detailsOf(s: ServerSession): SessionDetails | undefined {
-  const details = { weather: s.weather ?? '', physical_rating: s.physical_rating ?? null, mental_rating: s.mental_rating ?? null, goals: s.goals ?? '', notes: s.notes ?? '' };
-  const empty = !details.weather && details.physical_rating === null && details.mental_rating === null && !details.goals && !details.notes;
+  const details = {
+    weather: s.weather ?? '', physical_rating: s.physical_rating ?? null, mental_rating: s.mental_rating ?? null, goals: s.goals ?? '', notes: s.notes ?? '',
+    title: s.title ?? '', description: s.description ?? '',
+  };
+  const empty = !details.weather && details.physical_rating === null && details.mental_rating === null && !details.goals && !details.notes && !details.title && !details.description;
   return empty ? undefined : details;
 }
 

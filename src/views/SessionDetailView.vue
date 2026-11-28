@@ -43,7 +43,8 @@ const mediaLink = computed(() => ({
       <ErrorText :message="error" />
     </div>
     <div v-else class="screen">
-      <h2 class="h5 m-0">{{ session.owner_name }} · {{ $t(sessionTypeKey(session.type)) }}</h2>
+      <h2 class="h5 m-0">{{ session.owner_name }} · {{ session.details?.title || $t(sessionTypeKey(session.type)) }}</h2>
+      <div v-if="session.details?.description" class="text-pre">{{ session.details.description }}</div>
       <div class="muted">
         {{ new Date(session.started_at).toLocaleString() }}{{ session.location ? ` · ${session.location}` : '' }}{{ session.ended_at ? ` · ${$t('session.finished')}` : ` · ${$t('training.inProgress')}` }}
       </div>

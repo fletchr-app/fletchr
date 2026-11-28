@@ -357,6 +357,30 @@ def test_the_coach_of_the_archer_reads_the_notes_too(api, client_for, club):
     assert got["notes"] == "Felt steady" and got["weather"] == "sunny,wind;15 °C"
 
 
+# --- title and description ------------------------------------------------------------------------------------------
+
+
+def test_title_and_description_are_saved_and_in_the_summary(api):
+    res = api["client"].put(api["url"], {**SESSION, "title": "Evening at the lake", "description": "Wind from the left"}, format="json")
+    assert res.status_code == 200
+    got = api["client"].get(api["url"]).data
+    assert (got["title"], got["description"]) == ("Evening at the lake", "Wind from the left")
+    listed = api["client"].get("/api/sessions/").data
+    row = next(r for r in (listed["results"] if isinstance(listed, dict) else listed) if r["id"] == got["id"])
+    assert (row["title"], row["description"]) == ("Evening at the lake", "Wind from the left")
+
+
+def test_an_upload_without_a_title_keeps_it(api):
+    api["client"].put(api["url"], {**SESSION, "title": "Indoor"}, format="json")
+    api["client"].put(api["url"], {**SESSION, "location": "Field"}, format="json")
+    assert api["client"].get(api["url"]).data["title"] == "Indoor"
+
+
+def test_a_title_is_at_most_120_characters(api):
+    res = api["client"].put(api["url"], {**SESSION, "title": "x" * 121}, format="json")
+    assert res.status_code == 400 and "title" in res.data
+
+
 # --- numbered arrows -------------------------------------------------------------------------------------------------
 
 

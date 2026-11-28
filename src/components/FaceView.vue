@@ -11,14 +11,14 @@ import { fitScale, sceneOf } from '@/lib/plot'
 const MAX_HEIGHT_PX = 380
 
 // The face with the arrows that have a position, and for each spot the centre and spread of its group. Read-only.
-// With `fill` it is drawn as large as fits the height its parent gives it, instead of at most MAX_HEIGHT_PX.
-const props = defineProps<{ face: Face; shots: LogShot[]; fill?: boolean; numbers?: boolean }>()
+// With `fill` it is drawn as large as fits the height its parent gives it, instead of at most `maxHeight` (MAX_HEIGHT_PX).
+const props = defineProps<{ face: Face; shots: LogShot[]; fill?: boolean; numbers?: boolean; maxHeight?: number }>()
 
 const box = ref<HTMLElement | null>(null)
 const boxSize = useElementSize(box)
 const boxWidth = computed(() => boxSize.value.width)
 const scene = computed(() => sceneOf(props.face))
-const scale = computed(() => (boxWidth.value > 0 && (!props.fill || boxSize.value.height > 0) ? fitScale(scene.value, boxWidth.value, props.fill ? boxSize.value.height : MAX_HEIGHT_PX) : 1))
+const scale = computed(() => (boxWidth.value > 0 && (!props.fill || boxSize.value.height > 0) ? fitScale(scene.value, boxWidth.value, props.fill ? boxSize.value.height : (props.maxHeight ?? MAX_HEIGHT_PX)) : 1))
 
 const at = (spot: number, x: number, y: number) => {
   const s = props.face.spots[Math.min(spot, props.face.spots.length - 1)]!

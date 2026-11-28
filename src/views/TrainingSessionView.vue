@@ -89,7 +89,8 @@ function finish() {
     <SessionSummary v-else-if="usesEnds(session.type)" :session="session" />
     <div v-else class="screen">
       <SyncBanner />
-      <h2 class="h5 m-0">{{ $t(sessionTypeKey(session.type)) }} · {{ new Date(session.started_at).toLocaleDateString() }}</h2>
+      <h2 class="h5 m-0">{{ session.details?.title || $t(sessionTypeKey(session.type)) }} · {{ new Date(session.started_at).toLocaleDateString() }}</h2>
+      <div v-if="session.details?.description" class="text-pre">{{ session.details.description }}</div>
       <div class="muted">
         {{ session.location ? `${session.location} · ` : '' }}{{ $t('count.arrows', totals.arrows) }}{{ session.ended_at ? ` · ${$t('session.finished')}` : '' }}
       </div>

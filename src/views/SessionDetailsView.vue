@@ -13,9 +13,10 @@ import { useAuth } from '@/composables/useAuth'
 import { useLog } from '@/composables/useLog'
 import { useTrainingVisibility } from '@/composables/useTrainingVisibility'
 import { type SessionDetails } from '@/lib/log-model'
+import { fallbackTitle } from '@/lib/session-card'
 import { decodeWeather, encodeWeather, WEATHER_TOKENS, type WeatherToken } from '@/lib/weather'
 
-// The archer's notes on a session: weather, how they felt (1 to 5), goals and notes. Any time, during or after the session.
+// The archer's notes on a session: title and description for its card, weather, how they felt (1 to 5), goals and notes. Any time, during or after the session.
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -26,7 +27,16 @@ const { visibility: defaultVisibility } = useTrainingVisibility()
 const sessionId = route.params.id as string
 const session = computed(() => sessions.value.find((s) => s.id === sessionId))
 
+const TITLE_MAX = 120 // as on the server: a longer one would stop the upload
+
 const start = session.value?.details
+const title = ref(start?.title ?? '')
+const description = ref(start?.description ?? '')
+const placeholder = computed(() => {
+  if (!session.value) return ''
+  const fallback = fallbackTitle(session.value)
+  return 'text' in fallback ? fallback.text : t(fallback.key)
+})
 const weather = decodeWeather(start?.weather ?? '')
 const chips = ref<WeatherToken[]>(weather.tokens)
 const weatherText = ref(weather.text)
@@ -50,6 +60,8 @@ function save() {
     mental_rating: mental.value,
     goals: goals.value.trim(),
     notes: notes.value.trim(),
+    title: title.value.trim().slice(0, TITLE_MAX),
+    description: description.value.trim(),
   }
   setDetails(sessionId, details)
   if (canChoose.value && shared.value !== startShared) setVisibility(sessionId, shared.value ? 'coaches' : 'me')
@@ -61,6 +73,11 @@ function save() {
   <AppPage :title="$t('details.title')">
     <div v-if="!session" class="screen">{{ loaded ? $t('session.notOnDevice') : $t('common.loading') }}</div>
     <div v-else class="screen">
+      <div>
+        <FormField v-model="title" :label="$t('details.sessionTitle')" :placeholder="placeholder" capitalize="sentences" />
+        <div class="faint">{{ $t('details.sessionTitleHint') }}</div>
+      </div>
+      <FormField v-model="description" :label="$t('details.description')" multiline capitalize="sentences" />
       <div>
         <div class="fw-semibold mb-1">{{ $t('details.weather') }}</div>
         <div class="d-flex flex-wrap gap-1">
