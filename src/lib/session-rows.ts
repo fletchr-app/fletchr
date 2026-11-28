@@ -23,6 +23,8 @@ export type SessionRow = {
   maxPoints?: number | null;
   /** The face the card draws; for sessions on this device only. */
   face?: CardFace | null;
+  /** Whose session it is, when that is not the viewer (the feed): their name and picture for the card's head. */
+  person?: { name: string; avatarUrl: string };
   /** A row for a team training that has notes or photos of the archer but no session of theirs: the training, and what is in it. */
   event?: { name: string; kind: string; notes: number; media: number };
 };

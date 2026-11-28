@@ -965,7 +965,7 @@ export default {
     storage: 'Storage for photos and videos',
     storageUsed: '{used} MB of {quota} MB used',
     profileVisibilityHint: 'Name and picture only, not your training. Coaches always see the names of the archers in their team. Needs a connection.',
-    trainingVisibilityHint: 'Applies to new sessions and to photos and videos that are in no session and have no choice of their own. A photo or video you set yourself keeps it. You can change a session on its notes screen and a photo or video in its full-screen view. Needs a connection.',
+    trainingVisibilityHint: 'Applies to new sessions and to photos and videos that are in no session and have no choice of their own. A photo or video you set yourself keeps it. For photos and videos in no session, "My team" works like "Me and my coaches". You can change a session on its notes screen and a photo or video in its full-screen view. Needs a connection.',
     teams: 'Teams',
     joinTeam: 'Join a team',
     createTeam: 'Create a team',
@@ -1021,9 +1021,15 @@ export default {
   visibility: {
     me: 'Only me',
     coaches: 'Me and my coaches',
-    sessionToggle: 'Coaches can see this session',
-    sessionHint: 'Off keeps the session, its results, photos and videos from your coaches. Notes a coach wrote on it are hidden from them too, until you turn this on again.',
+    team: 'My team',
+    sessionLabel: 'Who can see this session',
+    sessionHint: {
+      me: 'Nobody but you sees the session, its results, photos and videos. Notes a coach wrote on it are hidden from them too, until you share it again.',
+      coaches: 'Your coaches see everything, including your notes, ratings and goals.',
+      team: 'Your coaches see everything. Everyone in your teams sees it in their feed: results, title, description, photos and videos, but not your notes, ratings, goals, weather or equipment.',
+    },
     private: 'Private, your coaches cannot see this session',
+    shared: 'Shared with your team',
     clipLabel: 'Who can see this photo or video',
     clipFollowsSession: 'This photo or video follows its training. Change who sees the training on its notes screen.',
     clipFailed: 'Not changed. This needs a connection.',
@@ -1055,10 +1061,16 @@ export default {
   errors: {
     generic: 'Something went wrong',
   },
+  feed: {
+    title: 'Fletchr',
+    offline: 'Sessions of your team need a connection. Your own are all here.',
+    empty: 'Nothing here yet. Start a session with the plus button, or share one with your team.',
+  },
   tabs: {
     brand: 'Fletchr',
     home: 'Home',
     training: 'Training',
+    you: 'You',
     statistics: 'Statistics',
     team: 'Team',
     settings: 'Settings',

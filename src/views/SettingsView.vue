@@ -26,7 +26,7 @@ import { useUnits } from '@/composables/useUnits'
 import { useUploadSettings } from '@/composables/useUploadSettings'
 import { t } from '@/i18n'
 import { CAP_CHOICES_MB } from '@/lib/media-keep'
-import type { Visibility } from '@/lib/log-model'
+import { VISIBILITIES } from '@/lib/log-model'
 import type { Units } from '@/lib/units'
 
 // The tab for everything that is not training: equipment, teams, account and data, and how the app looks and
@@ -66,7 +66,6 @@ const health = useServerHealth()
 const { units, saveUnits } = useUnits()
 const UNITS: Units[] = ['metric', 'imperial']
 const { visibility: trainingVisibility, error: visibilityError, save: saveVisibility } = useTrainingVisibility()
-const VISIBILITIES: Visibility[] = ['coaches', 'me']
 const { storage, visibility: profileVisibility, error: profileVisibilityError, save: saveProfileVisibility } = useProfileVisibility()
 const push = usePush()
 const PUSH_TYPES = ['notes', 'evaluations', 'team'] as const

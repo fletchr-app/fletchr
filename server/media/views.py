@@ -19,7 +19,7 @@ from training.merge import resolve_session_id
 from training.models import TrainingSession
 from training.schedule import rows_of_session
 
-from .access import can_add_for, can_change, visible_media
+from .access import can_add_for, can_change, readable_media, visible_media
 from .files import read_link, serve
 from .models import Media
 from .moves import move_to_session
@@ -27,8 +27,9 @@ from .serializers import MediaSerializer, MediaWriteSerializer
 
 
 def get_media(request, media_id, write=False):
-    """Clips of archers you can't see are 404. Ones you can see but may not change are read-only."""
-    media = visible_media(request.user).filter(pk=media_id).first()
+    """Clips of archers you can't see are 404. Ones you can see but may not change are read-only. A teammate reads the
+    clips of a session shared with the team, and changes none."""
+    media = (visible_media if write else readable_media)(request.user).filter(pk=media_id).first()
     if media is None:
         raise NotFound()
     if write and not can_change(request.user, media):
@@ -62,7 +63,8 @@ class MediaFilter(django_filters.FilterSet):
 
 
 class MediaListView(generics.ListAPIView):
-    """Photos and videos you may see: your own and those of the archers you coach, newest first."""
+    """Photos and videos you may see: your own, those of the archers you coach, and those in sessions your teammates
+    shared with the team; newest first."""
 
     serializer_class = MediaSerializer
     filterset_class = MediaFilter
@@ -70,7 +72,7 @@ class MediaListView(generics.ListAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Media.objects.none()
-        return visible_media(self.request.user)
+        return readable_media(self.request.user)
 
 
 class MediaDetailView(APIView):
@@ -162,7 +164,7 @@ class MediaFileView(APIView):
             user = User.objects.filter(pk=user_id, is_active=True).first() if user_id else None
         if user is None:
             raise NotFound()  # the same answer as for a clip that is not yours
-        media = visible_media(user).filter(pk=media_id).first()
+        media = readable_media(user).filter(pk=media_id).first()
         if media is None:
             raise NotFound()
         if self.part == "thumbnail":

@@ -15,9 +15,10 @@ declare module 'vue-router' {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { title: 'Fletchr', auth: 'in', tab: true } },
+    { path: '/', name: 'home', component: () => import('@/views/FeedView.vue'), meta: { title: 'Fletchr', auth: 'in', tab: true } },
+    { path: '/you', component: () => import('@/views/YouView.vue'), meta: { title: 'You', auth: 'in', tab: true } },
     { path: '/join-team', component: () => import('@/views/JoinTeamView.vue'), meta: { title: 'Join a team', auth: 'account' } },
-    { path: '/training', component: () => import('@/views/TrainingListView.vue'), meta: { title: 'Training', auth: 'in', tab: true } },
+    { path: '/training', component: () => import('@/views/TrainingListView.vue'), meta: { title: 'Training', auth: 'in' } },
     { path: '/training/new', component: () => import('@/views/NewSessionView.vue'), meta: { title: 'New session', auth: 'in' } },
     { path: '/training/:id', component: () => import('@/views/TrainingSessionView.vue'), meta: { title: 'Session', auth: 'in' } },
     { path: '/events/:id', component: () => import('@/views/EventView.vue'), meta: { title: 'Training', auth: 'account' } },

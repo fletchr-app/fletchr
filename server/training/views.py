@@ -10,7 +10,7 @@ from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import generics, status
+from rest_framework import generics, pagination, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -37,7 +37,9 @@ from .serializers import (
     RankingSerializer,
     StatsSerializer,
     EndSerializer,
+    FeedSessionSerializer,
     SessionSerializer,
+    SharedSessionSerializer,
     SessionSummarySerializer,
     SessionTombstoneSerializer,
     SessionWriteSerializer,
@@ -55,6 +57,11 @@ def visible_sessions(user):
     return TrainingSession.objects.visible_to(user).select_related(
         "owner__profile", "opened_by__profile", "setup__bow_revision", "setup__arrow_set_revision", "event__team"
     )
+
+
+def shared_sessions(user):
+    """Sessions teammates shared with the team: the feed and its pages only."""
+    return TrainingSession.objects.shared_with(user).select_related("owner__profile", "event__team")
 
 
 def get_session(request, session_id, write=False):
@@ -110,12 +117,44 @@ class SessionListView(generics.ListAPIView):
         )
 
 
+class FeedPagination(pagination.CursorPagination):
+    page_size = 20
+    max_page_size = 50
+    page_size_query_param = "limit"
+    ordering = ("-started_at", "-id")
+
+
+class FeedView(generics.ListAPIView):
+    """Sessions your teammates shared with the team, newest first: the cards of the feed. Your own sessions are not
+    in it (the app has them). Weather, ratings, goals, notes and equipment are not part of it."""
+
+    serializer_class = FeedSessionSerializer
+    pagination_class = FeedPagination
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return TrainingSession.objects.none()
+        volume = VolumeEntry.objects.filter(session=OuterRef("pk")).values("session").annotate(total=Sum("arrow_count")).values("total")
+        return (
+            shared_sessions(self.request.user)
+            .prefetch_related("ends__shots")
+            .annotate(volume_arrows=Coalesce(Subquery(volume, output_field=IntegerField()), 0))
+        )
+
+
 class SessionDetailView(APIView):
     @extend_schema(responses=SessionSerializer)
     def get(self, request, session_id):
-        session = get_session(request, session_id)
-        session = visible_sessions(request.user).prefetch_related("ends__shots", "volume_entries").get(pk=session.pk)
-        return Response(SessionSerializer(session).data)
+        """The owner and their coaches get everything; a teammate gets a session shared with the team without what the
+        archer wrote for themselves and their coaches (weather, ratings, goals, notes, equipment come back empty)."""
+        session_id = resolve_session_id(session_id) or session_id
+        session = visible_sessions(request.user).prefetch_related("ends__shots", "volume_entries").filter(pk=session_id).first()
+        if session is not None:
+            return Response(SessionSerializer(session).data)
+        shared = shared_sessions(request.user).prefetch_related("ends__shots", "volume_entries").filter(pk=session_id).first()
+        if shared is None:
+            raise NotFound()
+        return Response(SharedSessionSerializer(shared).data)
 
     @extend_schema(
         request=SessionWriteSerializer,

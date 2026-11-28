@@ -46,8 +46,8 @@ const goals = ref(start?.goals ?? '')
 const notes = ref(start?.notes ?? '')
 // Coaches are the archer's to keep out of a session; not on a session logged for another archer, nor a coach's copy of one they opened, nor without an account.
 const canChoose = computed(() => !isLocal.value && !!session.value && !session.value.owner && !session.value.noResults)
-const startShared = (session.value?.visibility ?? defaultVisibility.value) === 'coaches'
-const shared = ref(startShared)
+const startLevel = session.value?.visibility ?? defaultVisibility.value
+const level = ref(startLevel)
 
 // Several weather chips can be on at once.
 const WEATHER_CHIPS = computed(() => WEATHER_TOKENS.map((w) => ({ value: w, label: t(`details.weatherWord.${w}`) })))
@@ -64,7 +64,7 @@ function save() {
     description: description.value.trim(),
   }
   setDetails(sessionId, details)
-  if (canChoose.value && shared.value !== startShared) setVisibility(sessionId, shared.value ? 'coaches' : 'me')
+  if (canChoose.value && level.value !== startLevel) setVisibility(sessionId, level.value)
   router.back()
 }
 </script>
@@ -92,7 +92,7 @@ function save() {
       <div class="faint">{{ $t('details.ratingHint') }}</div>
       <FormField v-model="goals" :label="$t('details.goals')" multiline capitalize="sentences" />
       <FormField v-model="notes" :label="$t('details.notes')" multiline capitalize="sentences" />
-      <SessionVisibility v-if="canChoose" v-model="shared" />
+      <SessionVisibility v-if="canChoose" v-model="level" />
       <AppButton @click="save">{{ $t('common.save') }}</AppButton>
     </div>
   </AppPage>

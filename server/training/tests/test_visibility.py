@@ -256,7 +256,8 @@ NO_TRAINING_DATA = {
     "api/notes/<uuid:uid>/",  # write only, author only: tested below
     "api/evaluations/<uuid:uid>/",  # write only, author only: evaluations/tests/test_evaluation_put.py
 }
-COVERED_ELSEWHERE = {"api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/"}
+COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test_feed.py
+    "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/"}
 
 
 def all_routes():

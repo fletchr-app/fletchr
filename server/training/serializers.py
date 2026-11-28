@@ -11,7 +11,8 @@ from equipment.models import ArrowSetRevision, BowRevision, Setup
 from targets.catalogue import get_face
 from targets.scoring import score
 
-from core.access import can_tag, check_visibility, starting_visibility, teams_of
+from core.access import can_see_avatar, can_tag, check_visibility, starting_visibility, teams_of
+from core.serializers import avatar_url
 
 from .merge import has_results, resolve_session_id
 from .models import End, SessionTombstone, Shot, TrainingEvent, TrainingSession, TrainingSlot, VolumeEntry
@@ -205,7 +206,7 @@ class SessionWriteSerializer(EventLinkSerializer, serializers.ModelSerializer):
             "bow_revision", "arrow_set_revision", "bow_revision_uid", "arrow_set_revision_uid",
             "physical_rating", "mental_rating", "goals", "notes", "event", "event_slot", "event_date", "visibility",
         ]
-        extra_kwargs = {"visibility": {"help_text": "Who sees the session: `me` or `coaches`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses."}}
+        extra_kwargs = {"visibility": {"help_text": "Who sees the session: `me`, `coaches` or `team`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses."}}
 
     def validate_visibility(self, value):
         owner = self.instance.owner if self.instance else self.context["owner"]
@@ -324,6 +325,41 @@ class SessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
             "arrow_set_revision": arrows.pk if arrows else None,
             "arrow_set_revision_number": arrows.number if arrows else None,
         }
+
+
+class SharedSessionSerializer(SessionSerializer):
+    """A session a teammate shared with the team (`TrainingSession.objects.shared_with`), for its page: the results,
+    title, description and training, not what the archer wrote for themselves and their coaches. Same shape as
+    `SessionSerializer`, with those fields empty, so the app reads both the same way."""
+
+    PRIVATE_EMPTY = {"weather": "", "physical_rating": None, "mental_rating": None, "goals": "", "notes": "", "setup": None, "setup_info": None}
+
+    def to_representation(self, session):
+        return {**super().to_representation(session), **self.PRIVATE_EMPTY}
+
+
+class FeedSessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
+    """A teammate's session in the feed: what its card shows. The ends go with it, so the app picks the face and the
+    best possible score with the same code as for the archer's own sessions."""
+
+    owner_name = serializers.SerializerMethodField()
+    owner_avatar_url = serializers.SerializerMethodField(help_text="Empty without a picture the viewer may see; opens for an hour")
+    ends = EndSerializer(many=True, read_only=True)
+    volume_arrows = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = TrainingSession
+        fields = [
+            "id", "owner", "owner_name", "owner_avatar_url", "started_at", "ended_at", "type", "location", "title", "description",
+            "visibility", "event", "event_info", "ends", "volume_arrows",
+        ]
+
+    def get_owner_name(self, session) -> str:
+        return owner_name(session)
+
+    def get_owner_avatar_url(self, session) -> str:
+        request = self.context["request"]
+        return avatar_url(request, session.owner_id) if can_see_avatar(request.user, session.owner) else ""
 
 
 class SessionSummarySerializer(EventInfoSerializerMixin, serializers.ModelSerializer):

@@ -42,7 +42,7 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <AppPage :title="$t('training.title')" :back="false">
+  <AppPage :title="$t('training.title')">
     <div class="screen">
       <SyncBanner />
       <ErrorText :message="remote.error.value" />

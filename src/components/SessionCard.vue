@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IonCard, IonCardContent, IonIcon } from '@ionic/vue'
-import { lockClosedOutline } from 'ionicons/icons'
+import { lockClosedOutline, peopleOutline } from 'ionicons/icons'
 import { computed } from 'vue'
 
 import AppAvatar from '@/components/AppAvatar.vue'
@@ -16,6 +16,8 @@ const FACE_MAX_PX = 260
 const props = defineProps<{ row: SessionRow; name?: string; avatarUrl?: string }>()
 
 const face = computed(() => (props.row.face ? getFace(props.row.face.face) : undefined))
+// A teammate's row brings its owner; the archer's own rows take the name and picture the list passes.
+const who = computed(() => props.row.person ?? { name: props.name ?? '', avatarUrl: props.avatarUrl ?? '' })
 const when = computed(() => new Date(props.row.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))
 </script>
 
@@ -23,15 +25,16 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
   <IonCard :router-link="row.to" button class="session-card">
     <IonCardContent class="d-flex flex-column gap-2">
       <div class="d-flex align-items-center gap-2">
-        <AppAvatar v-if="name" :name="name" :url="avatarUrl" :size="36" />
+        <AppAvatar v-if="who.name" :name="who.name" :url="who.avatarUrl" :size="36" />
         <div class="flex-grow-1 min-w-0">
-          <div v-if="name" class="fw-semibold text-truncate">{{ name }}</div>
+          <div v-if="who.name" class="fw-semibold text-truncate">{{ who.name }}</div>
           <div class="faint meta">
             {{ when }}{{ row.location ? ` · ${row.location}` : '' }}
             <template v-if="!row.finished"> · {{ $t('training.inProgress') }}</template>
           </div>
         </div>
         <IonIcon v-if="row.visibility === 'me'" :icon="lockClosedOutline" :aria-label="$t('visibility.private')" :title="$t('visibility.private')" />
+        <IonIcon v-else-if="row.visibility === 'team'" :icon="peopleOutline" :aria-label="$t('visibility.shared')" :title="$t('visibility.shared')" />
       </div>
 
       <div>

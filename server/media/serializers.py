@@ -2,7 +2,7 @@ from django.conf import settings
 from django.utils.translation import gettext
 from rest_framework import serializers
 
-from core.access import check_visibility
+from core.access import can_view, check_visibility
 from core.audience import AUDIENCES
 from core.models import display_name
 from training.models import TrainingSession
@@ -46,6 +46,14 @@ class MediaSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
     def get_can_edit(self, media) -> bool:
         return can_change(self.context["request"].user, media)
 
+    def to_representation(self, media):
+        data = super().to_representation(media)
+        viewer = self.context["request"].user
+        # A teammate sees a clip of a session shared with the team, not what was written on it (notes stay with coaches).
+        if viewer.pk not in (media.owner_id, media.uploaded_by_id) and not can_view(viewer, media.owner, media.session.visibility if media.session else "coaches"):
+            data["note"] = ""
+        return data
+
 
 class MediaWriteSerializer(EventLinkSerializer):
     """A new clip needs everything but `note`, `session` and `event`. Repeating the request for a clip that exists changes only those three."""
@@ -63,7 +71,7 @@ class MediaWriteSerializer(EventLinkSerializer):
     session = SessionRefField(required=False, allow_null=True)
     visibility = serializers.ChoiceField(
         choices=AUDIENCES, required=False, allow_null=True,
-        help_text="Only for a clip in no session: `me` or `coaches`; null follows the archer's default. A clip in a session follows the session. Only the archer chooses.",
+        help_text="Only for a clip in no session: `me` or `coaches` (`team` reaches the coaches only: clips without a session are not shared with the team); null follows the archer's default. A clip in a session follows the session. Only the archer chooses.",
     )
 
     CREATE_ONLY = ["kind", "file", "thumbnail", "taken_at", "width", "height"]

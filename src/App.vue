@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IonApp, IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/vue'
-import { home, listCircle, people, settings, statsChart } from 'ionicons/icons'
+import { home, people, personCircle, settings, statsChart } from 'ionicons/icons'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -43,10 +43,6 @@ const showTabs = computed(() => route.meta.tab === true && (status.value === 'si
           <IonIcon :icon="home" />
           <IonLabel>{{ $t('tabs.home') }}</IonLabel>
         </IonTabButton>
-        <IonTabButton tab="training" href="/training">
-          <IonIcon :icon="listCircle" />
-          <IonLabel>{{ $t('tabs.training') }}</IonLabel>
-        </IonTabButton>
         <IonTabButton tab="stats" href="/stats">
           <IonIcon :icon="statsChart" />
           <IonLabel>{{ $t('tabs.statistics') }}</IonLabel>
@@ -54,6 +50,10 @@ const showTabs = computed(() => route.meta.tab === true && (status.value === 'si
         <IonTabButton v-if="status === 'signedIn'" tab="team" href="/team">
           <IonIcon :icon="people" />
           <IonLabel>{{ $t('tabs.team') }}</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="you" href="/you">
+          <IonIcon :icon="personCircle" />
+          <IonLabel>{{ $t('tabs.you') }}</IonLabel>
         </IonTabButton>
         <IonTabButton tab="settings" href="/settings">
           <IonIcon :icon="settings" />
