@@ -29,6 +29,7 @@ from targets.catalogue import get_face
 
 from .arrow_stats import compute_arrow_stats
 from .ranking import compute_ranking
+from .social import social_for
 from .stats import compute_stats, spot_radius_cm
 from .serializers import (
     ArcherOverviewSerializer,
@@ -140,6 +141,12 @@ class FeedView(generics.ListAPIView):
             .prefetch_related("ends__shots")
             .annotate(volume_arrows=Coalesce(Subquery(volume, output_field=IntegerField()), 0))
         )
+
+    def list(self, request, *args, **kwargs):
+        page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
+        social = social_for(request.user, [s.pk for s in page])
+        serializer = self.get_serializer(page, many=True, context={**self.get_serializer_context(), "social": social})
+        return self.get_paginated_response(serializer.data)
 
 
 class SessionDetailView(APIView):

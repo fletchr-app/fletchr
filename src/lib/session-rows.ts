@@ -2,6 +2,7 @@
 import type { components } from './api-types.ts';
 import { isVisibility, type LogSession, sessionTotals, type Visibility } from './log-model.ts';
 import { cardFace, type CardFace, fallbackTitle, maxScore } from './session-card.ts';
+import type { Social } from './social.ts';
 
 export type SessionRow = {
   id: string;
@@ -25,6 +26,8 @@ export type SessionRow = {
   face?: CardFace | null;
   /** Whose session it is, when that is not the viewer (the feed): their name and picture for the card's head. */
   person?: { name: string; avatarUrl: string };
+  /** Thumbs up and comments; set on the feed (online, with an account). */
+  social?: Social;
   /** A row for a team training that has notes or photos of the archer but no session of theirs: the training, and what is in it. */
   event?: { name: string; kind: string; notes: number; media: number };
 };

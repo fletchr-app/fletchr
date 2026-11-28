@@ -197,6 +197,13 @@ DE = {
     "This team has reached the limit of %(n)s members on this server.": "Dieses Team hat die Grenze von %(n)s Mitgliedern auf diesem Server erreicht.",
     "This server takes no new accounts at the moment.": "Dieser Server nimmt im Moment keine neuen Konten an.",
     "Creating teams is not open on this server yet. Ask its operator.": "Auf diesem Server können noch nicht alle Teams anlegen. Frag den Betreiber.",
+    "Team member": "Teammitglied",
+    "Write something first": "Schreib zuerst etwas",
+    "Only the author, the archer and their coaches can delete a comment": "Nur der Autor, der Schütze und seine Coaches können einen Kommentar löschen",
+    "Thumbs up for your session": "Daumen hoch für deine Einheit",
+    "Tap to see who.": "Tippe, um zu sehen, von wem.",
+    "New comment on your session": "Neuer Kommentar zu deiner Einheit",
+    "Tap to read the comment.": "Tippe, um den Kommentar zu lesen.",
 }
 
 PATH ="locale/de/LC_MESSAGES/django.po"

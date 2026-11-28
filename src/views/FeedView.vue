@@ -22,7 +22,9 @@ import { useAuth } from '@/composables/useAuth'
 import { useLog } from '@/composables/useLog'
 import { useRemote } from '@/composables/useRemote'
 import { useTrainingVisibility } from '@/composables/useTrainingVisibility'
+import { errorMessage } from '@/lib/errors'
 import { feedRow, mergeFeed, nextCursor } from '@/lib/feed'
+import { type Social, socialById, toggledThumb, withSocial } from '@/lib/social'
 import { sessionRows, type SessionRow } from '@/lib/session-rows'
 
 const PAGE = 20
@@ -73,12 +75,39 @@ async function loadPage(reset: boolean) {
   }
 }
 
-const rows = computed(() => mergeFeed(own.value, others.value))
+// Thumbs and comments on your own sessions (the phone has the sessions, not what others did with them), and thumbs given here.
+const ownSocial = useRemote(async () => (isLocal.value ? [] : ((await api.GET('/api/me/social/')).data ?? null)), { watch: [isLocal] })
+const changed = ref<Record<string, Social>>({})
+const merged = computed(() => mergeFeed(own.value, others.value))
+const rows = computed(() => (isLocal.value ? merged.value : withSocial(merged.value, socialById(ownSocial.data.value ?? []), changed.value)))
+
+// The thumb shows at once and goes back if the server says no (offline, or a session not sent yet).
+async function thumb(row: SessionRow) {
+  const before = row.social
+  if (!before) return
+  const next = toggledThumb(before)
+  changed.value = { ...changed.value, [row.id]: next }
+  const path = { params: { path: { session_id: row.id } } }
+  try {
+    const { data, error } = await (next.mine ? api.PUT('/api/sessions/{session_id}/thumb/', path) : api.DELETE('/api/sessions/{session_id}/thumb/', path))
+    if (data) changed.value = { ...changed.value, [row.id]: { ...next, ...data } }
+    else throw new Error(errorMessage(error))
+  } catch {
+    changed.value = { ...changed.value, [row.id]: before }
+  }
+}
 
 function reloadAll() {
   void loadPage(true)
   remote.reload()
   me.reload()
+  reloadSocial()
+}
+
+// Fresh counts from the server replace what was changed on this screen.
+function reloadSocial() {
+  changed.value = {}
+  ownSocial.reload()
 }
 
 void loadPage(true)
@@ -93,6 +122,7 @@ onIonViewWillEnter(() => {
 async function refresh(event: RefresherCustomEvent) {
   await loadPage(true)
   remote.reload()
+  reloadSocial()
   await event.target.complete()
 }
 
@@ -111,7 +141,7 @@ async function more(event: InfiniteScrollCustomEvent) {
       <SyncBanner />
       <div v-if="offline" class="faint">{{ $t('feed.offline') }}</div>
       <div v-if="rows.length === 0" class="faint">{{ $t('feed.empty') }}</div>
-      <SessionCard v-for="row in rows" :key="row.id" :row="row" :name="name" :avatar-url="avatarUrl" />
+      <SessionCard v-for="row in rows" :key="row.id" :row="row" :name="name" :avatar-url="avatarUrl" :offline="!reachable" @thumb="thumb" />
     </div>
     <IonInfiniteScroll :disabled="done" @ion-infinite="more">
       <IonInfiniteScrollContent />

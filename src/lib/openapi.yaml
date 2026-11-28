@@ -604,6 +604,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/CodePreview'
           description: ''
+  /api/comments/{comment_id}/:
+    delete:
+      operationId: comments_destroy
+      description: 'Delete a comment: its author, the session''s owner, or a coach
+        or admin of a team the owner is in.'
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - comments
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/devices/:
     put:
       operationId: devices_update
@@ -1518,6 +1537,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
           description: ''
+  /api/me/social/:
+    get:
+      operationId: me_social_list
+      description: |-
+        Your sessions that have at least one thumbs up or comment, for the cards of your own sessions (the phone knows
+        the sessions, not what others did with them).
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnSocial'
+          description: ''
   /api/media/:
     get:
       operationId: media_list
@@ -2273,6 +2311,64 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/sessions/{session_id}/comments/:
+    get:
+      operationId: sessions_comments_list
+      description: The comments under a session, oldest first.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+          description: ''
+    post:
+      operationId: sessions_comments_create
+      description: Write a comment. The session's owner is told, unless they wrote
+        it.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
   /api/sessions/{session_id}/ends/{end_id}/:
     put:
       operationId: sessions_ends_update
@@ -2342,6 +2438,69 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/sessions/{session_id}/thumb/:
+    put:
+      operationId: sessions_thumb_update
+      description: 'Your thumbs up for a session: PUT gives it, DELETE takes it back.
+        Both may be repeated.'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThumbState'
+          description: ''
+    delete:
+      operationId: sessions_thumb_destroy
+      description: 'Your thumbs up for a session: PUT gives it, DELETE takes it back.
+        Both may be repeated.'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/sessions/{session_id}/thumbs/:
+    get:
+      operationId: sessions_thumbs_retrieve
+      description: How many, whether you gave one, and who, oldest first.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThumbList'
+          description: ''
   /api/sessions/{session_id}/volume/{entry_id}/:
     put:
       operationId: sessions_volume_update
@@ -4441,6 +4600,55 @@ components:
       description: |-
         * `invite` - invite
         * `claim` - claim
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        author_avatar_url:
+          type: string
+          readOnly: true
+          description: Empty without a picture the viewer may see; opens for an hour
+        mine:
+          type: boolean
+          readOnly: true
+          description: Written by the viewer
+        can_delete:
+          type: boolean
+          readOnly: true
+          description: The author, the session's owner and the owner's coaches may
+            delete
+        text:
+          type: string
+          description: Plain text, at most 1000 characters
+          maxLength: 1000
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_avatar_url
+      - author_name
+      - can_delete
+      - created_at
+      - id
+      - mine
+      - text
+    CommentRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          description: Plain text, at most 1000 characters
+          maxLength: 1000
+      required:
+      - text
     CriterionRequest:
       type: object
       properties:
@@ -5135,6 +5343,10 @@ components:
         volume_arrows:
           type: integer
           readOnly: true
+        social:
+          allOf:
+          - $ref: '#/components/schemas/Social'
+          readOnly: true
       required:
       - ends
       - event
@@ -5143,6 +5355,7 @@ components:
       - owner
       - owner_avatar_url
       - owner_name
+      - social
       - started_at
       - volume_arrows
     GoogleSignInRequest:
@@ -5260,6 +5473,17 @@ components:
       - started_at
       - type
       - updated_at
+    LatestComment:
+      type: object
+      properties:
+        author_name:
+          type: string
+        text:
+          type: string
+          description: The beginning of the comment; the card cuts it to one line
+      required:
+      - author_name
+      - text
     Me:
       type: object
       properties:
@@ -5790,6 +6014,31 @@ components:
     NullEnum:
       enum:
       - null
+    OwnSocial:
+      type: object
+      description: Thumbs up and comments of a session, as a card shows them.
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+          description: Whether the viewer gave a thumbs up
+        comments:
+          type: integer
+        latest:
+          allOf:
+          - $ref: '#/components/schemas/LatestComment'
+          nullable: true
+          description: The newest comment, or null
+        session:
+          type: string
+          format: uuid
+      required:
+      - comments
+      - latest
+      - mine
+      - session
+      - thumbs
     PaginatedFeedSessionList:
       type: object
       required:
@@ -6184,6 +6433,12 @@ components:
         push_team:
           type: boolean
           description: Notify me when somebody uses an invite or claim code I made
+        push_thumbs:
+          type: boolean
+          description: Notify me when somebody gives one of my sessions a thumbs up
+        push_comments:
+          type: boolean
+          description: Notify me when somebody comments on one of my sessions
         video_allowed:
           type: boolean
           readOnly: true
@@ -6262,6 +6517,12 @@ components:
         push_team:
           type: boolean
           description: Notify me when somebody uses an invite or claim code I made
+        push_thumbs:
+          type: boolean
+          description: Notify me when somebody gives one of my sessions a thumbs up
+        push_comments:
+          type: boolean
+          description: Notify me when somebody comments on one of my sessions
     Ranking:
       type: object
       properties:
@@ -7233,6 +7494,27 @@ components:
       - time_zone
       - valid_from
       - weekday
+    Social:
+      type: object
+      description: Thumbs up and comments of a session, as a card shows them.
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+          description: Whether the viewer gave a thumbs up
+        comments:
+          type: integer
+        latest:
+          allOf:
+          - $ref: '#/components/schemas/LatestComment'
+          nullable: true
+          description: The newest comment, or null
+      required:
+      - comments
+      - latest
+      - mine
+      - thumbs
     Spot:
       type: object
       properties:
@@ -7358,6 +7640,33 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CriterionRequest'
+    ThumbList:
+      type: object
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+        names:
+          type: array
+          items:
+            type: string
+          description: Oldest first, as the roster shows them; "Team member" for someone
+            who hides their name
+      required:
+      - mine
+      - names
+      - thumbs
+    ThumbState:
+      type: object
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+      required:
+      - mine
+      - thumbs
     TokenBlacklistRequest:
       type: object
       properties:

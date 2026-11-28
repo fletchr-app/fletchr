@@ -33,6 +33,10 @@ export function pushTarget(data: PushData, context: PushContext): string | null 
       return evaluation ? `/evaluations/${evaluation}` : null;
     case 'team':
       return team ? `/team/${team}` : '/team';
+    case 'thumb':
+    case 'comment':
+      if (!session) return null;
+      return `${context.hasLocalSession(session) ? '/training' : '/sessions'}/${session}?comments=1`;
     default:
       return null;
   }

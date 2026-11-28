@@ -46,6 +46,8 @@ HANDLERS: dict[str, object] = {
     "evaluations.Evaluation.author": MOVE,
     "media.Media.owner": MOVE,
     "media.Media.uploaded_by": MOVE,
+    "training.Comment.author": MOVE,
+    "training.Thumb.user": SPECIAL,  # one per person and session: see _thumbs
     "push.Device.user": (IGNORE, "the source is deactivated and sends skip inactive users; the target registers its own phones"),
     "core.SocialIdentity.user": (IGNORE, "stays with the old account: its Google ID then points at a deactivated user and cannot sign in"),
     "core.PasswordReset.user": (IGNORE, "dead after the move"),
@@ -58,7 +60,7 @@ HANDLERS: dict[str, object] = {
 }
 
 # Profile fields: copied from the source (the source wins), or left alone. A field in neither list fails the guard test.
-COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "push_notes", "push_evaluations", "push_team", "video_consent_at", "video_consent_by"]
+COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "video_consent_at", "video_consent_by"]
 SKIP_FIELDS = ["id", "user", "avatar", "avatar_updated_at", "media_quota_mb"]  # an admin sets the quota of the account, it does not move with the data; the avatar is a file: see FILE_FIELDS
 
 # Every FileField of the project and what happens to its file.
@@ -188,6 +190,16 @@ def _profile(source, target, report, dry_run):
     src.save()
 
 
+def _thumbs(source, target, report):
+    """A thumbs up the target already gave the same session is kept once; the others move."""
+    from training.models import Thumb
+
+    Thumb.objects.filter(user=source, session__in=Thumb.objects.filter(user=target).values("session")).delete()
+    count = Thumb.objects.filter(user=source).update(user=target)
+    if count:
+        report.moved["training.Thumb.user"] = count
+
+
 def transfer_account(source, target, *, dry_run=False) -> Report:
     """Move the data of `source` to `target`, deactivate `source`. All or nothing; `dry_run` does everything and rolls back, so the counts are real."""
     report = Report(dry_run=dry_run)
@@ -197,6 +209,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         check(source, target)
         _memberships(source, target, report)
         _profile(source, target, report, dry_run)
+        _thumbs(source, target, report)
         for key, relation in relations():
             handler, _ = _handler(key)
             if handler != MOVE:

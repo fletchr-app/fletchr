@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from media.models import Media
 
-from .models import SessionTombstone, TrainingSession
+from .models import Comment, SessionTombstone, Thumb, TrainingSession
 
 # A session without `ended_at` counts as ending this long after it started, or a coach's session that
 # is never ended would overlap every later session.
@@ -77,6 +77,9 @@ def merge(loser, winner):
     now = timezone.now()  # `update()` does not set `updated_at`, and the phones pull by it
     Media.objects.filter(session=loser).update(session=winner, updated_at=now)
     Note.objects.filter(session=loser).update(session=winner, updated_at=now)
+    Comment.objects.filter(session=loser).update(session=winner)
+    # A thumbs up for both counts once: the loser's go with it where the winner has one from the same person.
+    Thumb.objects.filter(session=loser).exclude(user__in=Thumb.objects.filter(session=winner).values("user")).update(session=winner)
     changed = []
     for field in FILLED_FIELDS:
         mine, theirs = getattr(winner, field), getattr(loser, field)

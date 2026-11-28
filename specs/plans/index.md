@@ -31,3 +31,4 @@ Implementation plans, checklist-style. Files are named `YYYY-MM-DD-topic.md`. Ne
 - [2026-11-16-skeleton-on-frame.md](2026-11-16-skeleton-on-frame.md): skeleton on a photo or paused frame, on the phone with MediaPipe in the WebView, added as line shapes to the drawing (#50, first step). **plan, prototype first**
 - [2026-11-28-session-cards.md](2026-11-28-session-cards.md): Training tab as cards (title, description, place, score/max, face with the most arrows), `title` and `description` on sessions. **implemented, not yet checked on a phone**
 - [2026-11-28-feed.md](2026-11-28-feed.md): feed on Start, tab Du, Training tab goes, `team` accepted, `/api/feed/` and the shared session page (#77). **implemented**
+- [2026-11-28-thumbs-comments.md](2026-11-28-thumbs-comments.md): thumbs up and comments, `/api/me/social/`, `social` on feed items, pushes `thumb` and `comment` (#77). **implemented**
