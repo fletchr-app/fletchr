@@ -354,6 +354,7 @@ export default {
     title: 'Training',
     start: 'Training starten',
     inProgress: 'läuft',
+    score: '{points} / {max}',
     chooseType: 'Was hast du geschossen?',
     openedBy: 'Angelegt von {name}',
   },
@@ -1034,6 +1035,9 @@ export default {
   details: {
     title: 'Notizen zum Training',
     link: 'Notizen zum Training',
+    sessionTitle: 'Titel',
+    sessionTitleHint: 'Steht auf der Karte in der Trainingsliste',
+    description: 'Beschreibung',
     weather: 'Wetter',
     weatherText: 'Details (Temperatur, Wind)',
     physical: 'Körperliche Verfassung',

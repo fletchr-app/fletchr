@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { IonList } from '@ionic/vue'
-
 import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
 import { computed } from 'vue'
 
 import ErrorText from '@/components/ErrorText.vue'
-import SessionListItem from '@/components/SessionListItem.vue'
+import SessionCard from '@/components/SessionCard.vue'
 import SyncBanner from '@/components/SyncBanner.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useLog } from '@/composables/useLog'
@@ -24,6 +22,11 @@ const remote = useRemote(async () => (isLocal.value ? [] : ((await api.GET('/api
   keepPolling: () => !isLocal.value,
   watch: [isLocal], // the screen stays alive when someone signs out: it must not keep the account's list
 })
+
+// Your name and picture for the head of each card; without an account there is none.
+const me = useRemote(async () => (isLocal.value ? null : ((await api.GET('/api/me/')).data ?? null)), { watch: [isLocal] })
+const name = computed(() => (me.data.value ? me.data.value.profile.name || me.data.value.email : ''))
+const avatarUrl = computed(() => me.data.value?.profile.avatar_url ?? '')
 
 // Trainings of your team with notes or photos of yours and no session of yours: they show between the sessions.
 const events = useRemote(async () => (isLocal.value ? [] : ((await api.GET('/api/events/mine/', { params: { query: { archer: Number(userId.value) } } })).data ?? null)), {
@@ -43,12 +46,18 @@ const rows = computed(() =>
     <div class="screen">
       <SyncBanner />
       <ErrorText :message="remote.error.value" />
-      <IonList v-if="rows.length > 0" inset>
-        <SessionListItem v-for="row in rows" :key="row.id" :row="row" />
-      </IonList>
+      <div v-if="rows.length > 0" class="cards">
+        <SessionCard v-for="row in rows" :key="row.id" :row="row" :name="name" :avatar-url="avatarUrl" />
+      </div>
     </div>
     <template #footer>
       <AppButton router-link="/training/new">{{ $t('training.start') }}</AppButton>
     </template>
   </AppPage>
 </template>
+
+<style scoped>
+.cards {
+  padding: 0 16px;
+}
+</style>

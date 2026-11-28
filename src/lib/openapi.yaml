@@ -6470,6 +6470,11 @@ components:
         location:
           type: string
           maxLength: 150
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
         weather:
           type: string
           maxLength: 150
@@ -6655,6 +6660,11 @@ components:
         location:
           type: string
           maxLength: 150
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
         visibility:
           $ref: '#/components/schemas/VisibilityA4eEnum'
         setup:
@@ -6754,6 +6764,11 @@ components:
         location:
           type: string
           maxLength: 150
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
         weather:
           type: string
           maxLength: 150

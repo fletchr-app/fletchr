@@ -2909,6 +2909,8 @@ export interface components {
             type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
             environment?: components["schemas"]["EnvironmentEnum"] | components["schemas"]["BlankEnum"];
             location?: string;
+            title?: string;
+            description?: string;
             weather?: string;
             visibility?: components["schemas"]["VisibilityA4eEnum"];
             setup?: number | null;
@@ -2988,6 +2990,8 @@ export interface components {
             type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
             environment?: components["schemas"]["EnvironmentEnum"] | components["schemas"]["BlankEnum"];
             location?: string;
+            title?: string;
+            description?: string;
             visibility?: components["schemas"]["VisibilityA4eEnum"];
             setup?: number | null;
             /** Format: uuid */
@@ -3030,6 +3034,8 @@ export interface components {
             type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
             environment?: components["schemas"]["EnvironmentEnum"] | components["schemas"]["BlankEnum"];
             location?: string;
+            title?: string;
+            description?: string;
             weather?: string;
             bow_revision?: number | null;
             arrow_set_revision?: number | null;

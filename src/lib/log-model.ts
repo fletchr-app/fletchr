@@ -48,7 +48,16 @@ export type CachedArrowSet = { key: string; id: number | null; name: string; rev
 export type Equipment = { bows: CachedBow[]; arrowSets: CachedArrowSet[] };
 
 /** What the archer notes about a session (weather as written by `encodeWeather`, ratings 1 to 5). */
-export type SessionDetails = { weather: string; physical_rating: number | null; mental_rating: number | null; goals: string; notes: string };
+export type SessionDetails = {
+  weather: string;
+  physical_rating: number | null;
+  mental_rating: number | null;
+  goals: string;
+  notes: string;
+  /** Shown on the session's card. Optional: details saved before they existed have neither, and an upload without them keeps the server's. */
+  title?: string;
+  description?: string;
+};
 
 export type LogSession = {
   id: string;

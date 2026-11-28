@@ -350,6 +350,7 @@ export default {
     title: 'Training',
     start: 'Start a session',
     inProgress: 'in progress',
+    score: '{points} / {max}',
     chooseType: 'What did you shoot?',
     openedBy: 'Opened by {name}',
   },
@@ -1030,6 +1031,9 @@ export default {
   details: {
     title: 'Session notes',
     link: 'Session notes',
+    sessionTitle: 'Title',
+    sessionTitleHint: 'Shown on the card in the training list',
+    description: 'Description',
     weather: 'Weather',
     weatherText: 'Details (temperature, wind)',
     physical: 'Physical form',

@@ -113,6 +113,8 @@ class TrainingSession(models.Model):
     opened_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     environment = models.CharField(max_length=7, choices=Environment.choices, blank=True)
     location = models.CharField(max_length=150, blank=True)
+    title = models.CharField(max_length=120, blank=True)
+    description = models.TextField(blank=True)
     weather = models.CharField(max_length=150, blank=True)
     setup = models.ForeignKey("equipment.Setup", null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
     physical_rating = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
