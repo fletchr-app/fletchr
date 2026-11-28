@@ -230,6 +230,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comments/{comment_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete a comment: its author, the session's owner, or a coach or admin of a team the owner is in. */
+        delete: operations["comments_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/": {
         parameters: {
             query?: never;
@@ -667,6 +684,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/social/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Your sessions that have at least one thumbs up or comment, for the cards of your own sessions (the phone knows
+         *     the sessions, not what others did with them).
+         */
+        get: operations["me_social_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/": {
         parameters: {
             query?: never;
@@ -935,6 +972,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The comments under a session, oldest first. */
+        get: operations["sessions_comments_list"];
+        put?: never;
+        /** @description Write a comment. The session's owner is told, unless they wrote it. */
+        post: operations["sessions_comments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/ends/{end_id}/": {
         parameters: {
             query?: never;
@@ -947,6 +1002,41 @@ export interface paths {
         put: operations["sessions_ends_update"];
         post?: never;
         delete: operations["sessions_ends_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/thumb/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Your thumbs up for a session: PUT gives it, DELETE takes it back. Both may be repeated. */
+        put: operations["sessions_thumb_update"];
+        post?: never;
+        /** @description Your thumbs up for a session: PUT gives it, DELETE takes it back. Both may be repeated. */
+        delete: operations["sessions_thumb_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/thumbs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How many, whether you gave one, and who, oldest first. */
+        get: operations["sessions_thumbs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1945,6 +2035,25 @@ export interface components {
          * @enum {string}
          */
         CodePreviewKindEnum: "invite" | "claim";
+        Comment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly author_name: string;
+            /** @description Empty without a picture the viewer may see; opens for an hour */
+            readonly author_avatar_url: string;
+            /** @description Written by the viewer */
+            readonly mine: boolean;
+            /** @description The author, the session's owner and the owner's coaches may delete */
+            readonly can_delete: boolean;
+            /** @description Plain text, at most 1000 characters */
+            text: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        CommentRequest: {
+            /** @description Plain text, at most 1000 characters */
+            text: string;
+        };
         CriterionRequest: {
             /** @description Stays the same through the versions; made from the label for a new criterion */
             key?: string;
@@ -2260,6 +2369,7 @@ export interface components {
             readonly event_info: components["schemas"]["EventInfo"] | null;
             readonly ends: components["schemas"]["End"][];
             readonly volume_arrows: number;
+            readonly social: components["schemas"]["Social"];
         };
         GoogleSignInRequest: {
             /** @description From the Google sign-in on the phone */
@@ -2315,6 +2425,11 @@ export interface components {
             type: string;
             /** @description Not finished and changed in the last few hours */
             live: boolean;
+        };
+        LatestComment: {
+            author_name: string;
+            /** @description The beginning of the comment; the card cuts it to one line */
+            text: string;
         };
         Me: {
             readonly id: number;
@@ -2572,6 +2687,17 @@ export interface components {
         NoteVisibilityEnum: "private" | "coach_only" | "shared";
         /** @enum {unknown} */
         NullEnum: null;
+        /** @description Thumbs up and comments of a session, as a card shows them. */
+        OwnSocial: {
+            thumbs: number;
+            /** @description Whether the viewer gave a thumbs up */
+            mine: boolean;
+            comments: number;
+            /** @description The newest comment, or null */
+            latest: components["schemas"]["LatestComment"] | null;
+            /** Format: uuid */
+            session: string;
+        };
         PaginatedFeedSessionList: {
             /**
              * Format: uri
@@ -2788,6 +2914,10 @@ export interface components {
             push_evaluations?: boolean;
             /** @description Notify me when somebody uses an invite or claim code I made */
             push_team?: boolean;
+            /** @description Notify me when somebody gives one of my sessions a thumbs up */
+            push_thumbs?: boolean;
+            /** @description Notify me when somebody comments on one of my sessions */
+            push_comments?: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
             readonly video_allowed: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
@@ -2830,6 +2960,10 @@ export interface components {
             push_evaluations?: boolean;
             /** @description Notify me when somebody uses an invite or claim code I made */
             push_team?: boolean;
+            /** @description Notify me when somebody gives one of my sessions a thumbs up */
+            push_thumbs?: boolean;
+            /** @description Notify me when somebody comments on one of my sessions */
+            push_comments?: boolean;
         };
         Ranking: {
             days: number;
@@ -3283,6 +3417,15 @@ export interface components {
              */
             pause_until?: string | null;
         };
+        /** @description Thumbs up and comments of a session, as a card shows them. */
+        Social: {
+            thumbs: number;
+            /** @description Whether the viewer gave a thumbs up */
+            mine: boolean;
+            comments: number;
+            /** @description The newest comment, or null */
+            latest: components["schemas"]["LatestComment"] | null;
+        };
         Spot: {
             /**
              * Format: double
@@ -3332,6 +3475,16 @@ export interface components {
             /** @description Ratings go from 1 to this; set when the form is made and not changed later, so ratings stay comparable */
             scale?: number;
             criteria?: components["schemas"]["CriterionRequest"][];
+        };
+        ThumbList: {
+            thumbs: number;
+            mine: boolean;
+            /** @description Oldest first, as the roster shows them; "Team member" for someone who hides their name */
+            names: string[];
+        };
+        ThumbState: {
+            thumbs: number;
+            mine: boolean;
         };
         TokenBlacklistRequest: {
             refresh: string;
@@ -3997,6 +4150,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CodePreview"];
                 };
+            };
+        };
+    };
+    comments_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4851,6 +5024,25 @@ export interface operations {
             };
         };
     };
+    me_social_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnSocial"][];
+                };
+            };
+        };
+    };
     media_list: {
         parameters: {
             query?: {
@@ -5443,6 +5635,54 @@ export interface operations {
             };
         };
     };
+    sessions_comments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+        };
+    };
+    sessions_comments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommentRequest"];
+                "multipart/form-data": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+        };
+    };
     sessions_ends_update: {
         parameters: {
             query?: never;
@@ -5497,6 +5737,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sessions_thumb_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThumbState"];
+                };
+            };
+        };
+    };
+    sessions_thumb_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sessions_thumbs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThumbList"];
+                };
             };
         };
     };

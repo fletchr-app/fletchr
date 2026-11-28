@@ -8,7 +8,7 @@ from evaluations.models import Evaluation
 from equipment.models import ArrowSet, Bow, Setup
 from equipment.serializers import ArrowSetRevisionSerializer, ArrowSetSerializer, BowRevisionSerializer, BowSerializer
 from notes.models import Note
-from training.models import TrainingSession
+from training.models import Comment, Thumb, TrainingSession
 from training.serializers import SessionSerializer
 
 from . import media_zip
@@ -132,6 +132,8 @@ def export_user_data(user) -> dict:
             "push_notes": profile.push_notes,
             "push_evaluations": profile.push_evaluations,
             "push_team": profile.push_team,
+            "push_thumbs": profile.push_thumbs,
+            "push_comments": profile.push_comments,
             "avatar": media_zip.AVATAR_NAME if profile.avatar else None,  # the name in the zip of the files
             "avatar_updated_at": profile.avatar_updated_at,
             "video_consent_at": profile.video_consent_at,
@@ -171,4 +173,21 @@ def export_user_data(user) -> dict:
             _note(n, author=display_name(n.author) if n.author else "Former coach") for n in about
         ],
         "notes_i_wrote": [_note(n, about=display_name(n.archer)) for n in wrote],
+        # Comments and thumbs up under the user's own sessions (data about their sessions), and those the user gave others.
+        "comments_on_my_sessions": [
+            {"session": c.session_id, "author": display_name(c.author), "text": c.text, "created_at": c.created_at}
+            for c in Comment.objects.filter(session__owner=user).select_related("author__profile").order_by("created_at")
+        ],
+        "thumbs_on_my_sessions": [
+            {"session": t.session_id, "by": display_name(t.user), "created_at": t.created_at}
+            for t in Thumb.objects.filter(session__owner=user).select_related("user__profile").order_by("created_at")
+        ],
+        "comments_i_wrote": [
+            {"session_of": display_name(c.session.owner), "session_started_at": c.session.started_at, "text": c.text, "created_at": c.created_at}
+            for c in Comment.objects.filter(author=user).exclude(session__owner=user).select_related("session__owner__profile").order_by("created_at")
+        ],
+        "thumbs_i_gave": [
+            {"session_of": display_name(t.session.owner), "session_started_at": t.session.started_at, "created_at": t.created_at}
+            for t in Thumb.objects.filter(user=user).exclude(session__owner=user).select_related("session__owner__profile").order_by("created_at")
+        ],
     }

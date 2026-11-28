@@ -28,6 +28,7 @@ export function feedRow(s: FeedSession): SessionRow {
     maxPoints: maxScore(ends),
     face: cardFace({ ends }),
     person: { name: s.owner_name, avatarUrl: s.owner_avatar_url },
+    social: s.social,
   };
 }
 

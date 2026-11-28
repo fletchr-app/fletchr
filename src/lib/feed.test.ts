@@ -7,7 +7,7 @@ import type { SessionRow } from './session-rows.ts';
 const shot = (id: string, value: number, x?: number) => ({ id, value, is_x: false, is_miss: false, is_manual: false, ...(x === undefined ? {} : { x, y: 0, spot: 0 }) });
 const session = (extra: Partial<FeedSession> = {}): FeedSession => ({
   id: 's1', owner: 7, owner_name: 'Robin', owner_avatar_url: 'https://x/avatar', started_at: '2026-11-28T10:00:00Z', ended_at: '2026-11-28T11:00:00Z',
-  type: 'scoring', location: 'Kiessee', title: 'Evening', description: 'Calm', event: '', event_info: null, volume_arrows: 4,
+  type: 'scoring', location: 'Kiessee', title: 'Evening', description: 'Calm', event: '', event_info: null, volume_arrows: 4, social: { thumbs: 0, mine: false, comments: 0, latest: null },
   ends: [{ id: 'e1', index: 0, distance_m: '18.0', face: 'wa-40', arrows_per_end: 3, shots: [shot('a', 10, 0.1), shot('b', 9, 0.2), shot('c', 8)] }],
   ...extra,
 });

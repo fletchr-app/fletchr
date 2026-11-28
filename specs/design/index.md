@@ -24,3 +24,4 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [session-cards.md](session-cards.md): Training tab as big cards (title, description, place, score, face), the base for the feed (#77). **implemented, not yet checked on a phone**
 - [feed.md](feed.md): Start becomes a feed of own and teammates' sessions, tab Du for the profile, level `team`, a second narrower read for teammates (#77). **implemented**
 - [competitions.md](competitions.md): tournaments and championships with organizers, judges and archers, per-end confirmation by a target mate or judge (#173). **proposed**
+- [thumbs-comments.md](thumbs-comments.md): thumbs up and comments on sessions, on the feed cards and session pages, two new push types, moderation by owner and coaches (#77). **implemented**

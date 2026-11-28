@@ -21,10 +21,10 @@ log = logging.getLogger(__name__)
 BUDGET_S = 5  # all devices of one event together; what is left over is dropped
 STALE_AFTER = timedelta(days=270)  # Google treats a token that was not used for this long as stale
 
-NOTE, EVALUATION, TEAM = "note", "evaluation", "team"
+NOTE, EVALUATION, TEAM, THUMB, COMMENT = "note", "evaluation", "team", "thumb", "comment"
 # The Profile switch of each type, and the Android channel it shows in (the app creates the channels).
-SWITCH = {NOTE: "push_notes", EVALUATION: "push_evaluations", TEAM: "push_team"}
-CHANNEL = {NOTE: "notes", EVALUATION: "evaluations", TEAM: "team"}
+SWITCH = {NOTE: "push_notes", EVALUATION: "push_evaluations", TEAM: "push_team", THUMB: "push_thumbs", COMMENT: "push_comments"}
+CHANNEL = {NOTE: "notes", EVALUATION: "evaluations", TEAM: "team", THUMB: "thumbs", COMMENT: "comments"}
 
 
 def _texts(kind):
@@ -33,6 +33,8 @@ def _texts(kind):
         NOTE: (gettext("New note from your coach"), gettext("Tap to read it.")),
         EVALUATION: (gettext("New evaluation"), gettext("Your coach shared an evaluation with you.")),
         TEAM: (gettext("Someone joined your team"), gettext("Tap to see your team.")),
+        THUMB: (gettext("Thumbs up for your session"), gettext("Tap to see who.")),
+        COMMENT: (gettext("New comment on your session"), gettext("Tap to read the comment.")),
     }[kind]
 
 
@@ -43,7 +45,7 @@ def _message(kind, data, language):
         "notification": {"title": title, "body": body},
         "android": {
             "ttl": "604800s",
-            "notification": {"channel_id": CHANNEL[kind], "tag": f"{kind}-{data.get(kind, data.get('team', ''))}"},
+            "notification": {"channel_id": CHANNEL[kind], "tag": f"{kind}-{data.get(kind) or data.get('session') or data.get('team', '')}"},
         },
         "data": {"type": kind, **{k: str(v) for k, v in data.items() if v not in (None, "")}},
     }
@@ -108,3 +110,15 @@ def code_used(created_by_id, team, user):
         return
     if TeamMember.objects.filter(team=team, user_id=created_by_id, role__in=COACH_ROLES).exists():
         notify(created_by_id, TEAM, team=team.pk)
+
+
+def thumb_given(session, user):
+    """A new thumbs up (not a repeated one): the owner hears of it, unless it is their own. One notification per session
+    on the phone: the tag makes the next one replace it."""
+    if session.owner_id != user.pk:
+        notify(session.owner_id, THUMB, session=session.pk)
+
+
+def comment_written(comment, session):
+    if session.owner_id != comment.author_id:
+        notify(session.owner_id, COMMENT, session=session.pk, comment=comment.pk)

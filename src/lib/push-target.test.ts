@@ -27,6 +27,12 @@ describe('pushTarget', () => {
     expect(pushTarget({ ...base, type: 'team' }, context)).toBe('/team');
   });
 
+  it('opens the comments of the session a thumb or comment is about', () => {
+    expect(pushTarget({ ...base, type: 'thumb', session: 'mine' }, context)).toBe('/training/mine?comments=1');
+    expect(pushTarget({ ...base, type: 'comment', session: '5f0c-aa', comment: 'c1' }, context)).toBe('/sessions/5f0c-aa?comments=1');
+    expect(pushTarget({ ...base, type: 'comment' }, context)).toBeNull();
+  });
+
   it('ignores a notification for another account, or when nobody is signed in', () => {
     expect(pushTarget({ type: 'note', user: '8' }, context)).toBeNull();
     expect(pushTarget({ type: 'note' }, context)).toBeNull();

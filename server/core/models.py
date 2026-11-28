@@ -101,7 +101,7 @@ class Profile(models.Model):
     avatar_updated_at = models.DateTimeField(null=True, blank=True)
     # What this person may upload, in MB (an admin sets it in the Django admin); empty follows the server's `MEDIA_QUOTA_BYTES`.
     media_quota_mb = models.PositiveIntegerField(null=True, blank=True, help_text="Empty: the server's default")
-    # The visibility new sessions start with (specs/design/session-visibility.md). Never above `coaches` for now.
+    # The visibility new sessions start with (specs/design/session-visibility.md). Never above `team` for now.
     training_visibility = models.CharField(max_length=10, choices=audience.CHOICES, default=audience.DEFAULT)
     # Who sees this person's name and picture in the team roster (not their training data, that is `training_visibility`).
     visibility = models.CharField(max_length=10, choices=audience.CHOICES, default=audience.PROFILE_DEFAULT)
@@ -109,6 +109,8 @@ class Profile(models.Model):
     push_notes = models.BooleanField(default=True)
     push_evaluations = models.BooleanField(default=True)
     push_team = models.BooleanField(default=True)
+    push_thumbs = models.BooleanField(default=True)
+    push_comments = models.BooleanField(default=True)
 
     def __str__(self):
         return display_name(self.user)

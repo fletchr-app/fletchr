@@ -1,3 +1,4 @@
+import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
@@ -207,3 +208,33 @@ class VolumeEntry(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class Thumb(models.Model):
+    """A thumbs up for a session: one per person and session. Whoever can see the session may give one (see
+    `social.py`); it goes with the session and with the person's account."""
+
+    session = models.ForeignKey(TrainingSession, on_delete=models.CASCADE, related_name="thumbs")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="thumbs")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [models.UniqueConstraint(fields=["session", "user"], name="one_thumb_per_person")]
+
+
+class Comment(models.Model):
+    """A comment under a session. No editing. Deleted with the session and with the author's account (unlike coach
+    notes, which stay as written by a former coach): comments are chatter, not records."""
+
+    MAX_LENGTH = 1000
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    session = models.ForeignKey(TrainingSession, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="session_comments")
+    text = models.TextField(max_length=MAX_LENGTH)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["session", "-created_at"])]

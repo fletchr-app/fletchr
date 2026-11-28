@@ -6,6 +6,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import EndRows from '@/components/EndRows.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import NotesSection from '@/components/NotesSection.vue'
+import SessionComments from '@/components/SessionComments.vue'
 import SessionDetailsText from '@/components/SessionDetailsText.vue'
 import SessionPlots from '@/components/SessionPlots.vue'
 import UnattachedHint from '@/components/UnattachedHint.vue'
@@ -22,6 +23,7 @@ const route = useRoute()
 const { formatDistance } = useUnits()
 const { api, userId } = useAuth()
 const id = route.params.id as string
+const toComments = route.query.comments === '1' // from a card's comment line or a notification
 // An unfinished session is still being shot: keep fetching it, so a coach watches it fill up.
 const { data, error, loading } = useRemote(
   async () => (await api.GET('/api/sessions/{session_id}/', { params: { path: { session_id: id } } })).data ?? null,
@@ -60,6 +62,7 @@ const mediaLink = computed(() => ({
       <EndRows v-if="session.ends.length > 0" :ends="session.ends" :event="session.event" />
       <NotesSection :archer-id="data.owner" :session-id="data.id" :ends="session.ends" :event="session.event" />
       <div v-for="v in session.volume" :key="v.id">{{ $t('volume.entry', { n: v.arrow_count, d: formatDistance(v.distance_m) }, v.arrow_count) }}</div>
+      <SessionComments :session-id="data.id" :focus="toComments" />
     </div>
   </AppPage>
 </template>

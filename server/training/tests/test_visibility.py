@@ -257,6 +257,8 @@ NO_TRAINING_DATA = {
     "api/evaluations/<uuid:uid>/",  # write only, author only: evaluations/tests/test_evaluation_put.py
 }
 COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test_feed.py
+    "api/sessions/<uuid:session_id>/thumb/", "api/sessions/<uuid:session_id>/thumbs/", "api/sessions/<uuid:session_id>/comments/",
+    "api/comments/<uuid:comment_id>/", "api/me/social/",  # coach read plus teammates' read: tests/test_social.py
     "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/"}
 
 

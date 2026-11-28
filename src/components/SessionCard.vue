@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { IonCard, IonCardContent, IonIcon } from '@ionic/vue'
-import { lockClosedOutline, peopleOutline } from 'ionicons/icons'
+import { IonButton, IonCard, IonCardContent, IonIcon } from '@ionic/vue'
+import { chatbubbleOutline, lockClosedOutline, peopleOutline, thumbsUp, thumbsUpOutline } from 'ionicons/icons'
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import FaceView from '@/components/FaceView.vue'
 import { getFace } from '@/lib/faces'
 import type { SessionRow } from '@/lib/session-rows'
+import { latestLine } from '@/lib/social'
 
 const FACE_MAX_PX = 260
 
 // One session as a card, like an activity in a feed: who and when, title and description, the score and the face with the
 // most arrows. Everything else is on the session page, which a tap opens. A team training without a session of the archer
 // shows the training and what is in it.
-const props = defineProps<{ row: SessionRow; name?: string; avatarUrl?: string }>()
+// With `social` (the feed): a thumb button with the count, the number of comments and the latest comment in one line.
+const props = defineProps<{ row: SessionRow; name?: string; avatarUrl?: string; offline?: boolean }>()
+const emit = defineEmits<{ thumb: [row: SessionRow] }>()
+const latest = computed(() => (props.row.social ? latestLine(props.row.social) : ''))
+const router = useRouter()
+const toComments = () => void router.push(`${props.row.to}?comments=1`)
 
 const face = computed(() => (props.row.face ? getFace(props.row.face.face) : undefined))
 // A teammate's row brings its owner; the archer's own rows take the name and picture the list passes.
@@ -47,6 +54,28 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
       <div v-else-if="row.arrows > 0" class="score">{{ $t('count.arrows', row.arrows) }}</div>
 
       <FaceView v-if="face && row.face" :face="face" :shots="row.face.shots" :max-height="FACE_MAX_PX" />
+
+      <template v-if="row.social">
+        <div v-if="latest" class="latest text-truncate" @click.stop.prevent="toComments">{{ latest }}</div>
+        <div class="d-flex align-items-center gap-3 social">
+          <IonButton
+            fill="clear"
+            size="small"
+            class="thumb"
+            :disabled="offline"
+            :aria-pressed="row.social.mine"
+            :aria-label="$t(row.social.mine ? 'social.thumbTakeBack' : 'social.thumbGive')"
+            @click.stop.prevent="emit('thumb', row)"
+          >
+            <IonIcon slot="start" :icon="row.social.mine ? thumbsUp : thumbsUpOutline" />
+            {{ row.social.thumbs }}
+          </IonButton>
+          <IonButton fill="clear" size="small" class="faint" :aria-label="$t('count.comments', row.social.comments)" @click.stop.prevent="toComments">
+            <IonIcon slot="start" :icon="chatbubbleOutline" />
+            {{ row.social.comments }}
+          </IonButton>
+        </div>
+      </template>
     </IonCardContent>
   </IonCard>
 </template>
@@ -78,5 +107,14 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
 }
 .min-w-0 {
   min-width: 0;
+}
+.latest {
+  font-size: 0.875rem;
+}
+.social {
+  margin: -0.5rem 0 -0.5rem -0.75rem; /* the clear button brings its own padding */
+}
+.social > ion-button {
+  flex: none; /* main.css stretches buttons in a row */
 }
 </style>
