@@ -58,4 +58,4 @@ Today the coach view polls and shows the device's copies of notes and evaluation
 
 ## Not in this step
 
-Statistics for friends (could follow a setting like equipment), blocking (#181).
+Statistics for friends (could follow a setting like equipment), blocking (#181, done in [blocking.md](blocking.md)).

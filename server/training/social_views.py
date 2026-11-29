@@ -15,12 +15,12 @@ from push import notify
 from .merge import resolve_session_id
 from .models import Comment, Thumb
 from .serializers import CommentSerializer, OwnSocialSerializer, ThumbListSerializer, ThumbStateSerializer
-from .social import active_own_sessions, author_name, can_delete, reactable_sessions, readable_sessions, shows_name, social_for
+from .social import active_own_sessions, author_name, can_delete, comments_for, reactable_sessions, readable_sessions, shows_name, social_for, thumbs_for
 
 
 def readable_session(request, session_id, react=False):
     """A session the viewer may see, or 404. A merged id gives the session it went into. With `react`: one the viewer may
-    also give a thumbs up on and comment; a stranger reading a public session gets 403 (#181)."""
+    also give a thumbs up on and comment; a stranger reading a public session gets 403 (strangers only read)."""
     pk = resolve_session_id(session_id) or session_id
     session = readable_sessions(request.user).filter(pk=pk).first()
     if session is None:
@@ -31,7 +31,7 @@ def readable_session(request, session_id, react=False):
 
 
 def thumb_state(session, viewer):
-    return {"thumbs": Thumb.objects.filter(session=session).count(), "mine": Thumb.objects.filter(session=session, user=viewer).exists()}
+    return {"thumbs": thumbs_for(viewer).filter(session=session).count(), "mine": Thumb.objects.filter(session=session, user=viewer).exists()}
 
 
 class ThumbView(APIView):
@@ -62,7 +62,7 @@ class ThumbListView(APIView):
         """How many, whether you gave one, and who, oldest first."""
         session = readable_session(request, session_id)
         relations = relations_of(request.user)
-        thumbs = list(Thumb.objects.filter(session=session).select_related("user__profile"))
+        thumbs = list(thumbs_for(request.user).filter(session=session).select_related("user__profile"))
         return Response({
             "thumbs": len(thumbs),
             "mine": any(t.user_id == request.user.pk for t in thumbs),
@@ -97,7 +97,7 @@ class CommentListView(APIView):
         """The comments under a session, oldest first."""
         session = readable_session(request, session_id)
         relations = relations_of(request.user)
-        comments = Comment.objects.filter(session=session).select_related("author__profile")
+        comments = comments_for(request.user).filter(session=session).select_related("author__profile")
         return Response([comment_data(request, c, session, relations) for c in comments])
 
     @extend_schema(request=CommentSerializer, responses={201: CommentSerializer})

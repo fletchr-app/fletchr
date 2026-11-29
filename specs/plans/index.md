@@ -35,3 +35,4 @@ Implementation plans, checklist-style. Files are named `YYYY-MM-DD-topic.md`. Ne
 - [2026-11-29-friends.md](2026-11-29-friends.md): `Friendship`, search, requests, level `friends`, Friends screen (#77). **implemented**
 - [2026-11-29-person-profile.md](2026-11-29-person-profile.md): `/api/people/<id>/` and its sessions, `TrainingSession.objects.public()`, level `everyone`, profile page and links (#183). **implemented**
 - [2026-11-29-one-profile.md](2026-11-29-one-profile.md): `usePersonProfile`, `Profile.equipment_visibility`, session card on the profile, `PersonView` removed. **implemented**
+- [2026-11-29-blocking.md](2026-11-29-blocking.md): `Block`, `shut_out`, removing friends, block routes, profile buttons and Settings list (#181). **implemented**

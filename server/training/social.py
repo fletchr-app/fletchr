@@ -7,7 +7,7 @@ longer see them either.
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils.translation import gettext
 
-from core.access import relations_of, sees_person
+from core.access import relations_of, sees_person, shut_out
 from core.models import COACH_ROLES, TeamMember, display_name
 
 from .models import Comment, Thumb, TrainingSession
@@ -17,7 +17,7 @@ LATEST_CHARS = 140  # what a card shows of the latest comment; the app cuts it t
 
 def reactable_sessions(viewer):
     """The sessions `viewer` may give a thumbs up on and comment: the coach read (`visible_to`) and the read of teammates
-    and friends (`shared_with`). Not a stranger's read of a public session, until blocking exists (#181)."""
+    and friends (`shared_with`). Not a stranger's read of a public session: strangers only read (specs/design/person-profile.md)."""
     sessions = TrainingSession.objects
     return sessions.filter(Q(pk__in=sessions.visible_to(viewer).values("pk")) | Q(pk__in=sessions.shared_with(viewer).values("pk")))
 
@@ -25,7 +25,17 @@ def reactable_sessions(viewer):
 def readable_sessions(viewer):
     """The sessions `viewer` may see at all, thumbs and comments included: `reactable_sessions` and public sessions."""
     sessions = TrainingSession.objects
-    return sessions.filter(Q(pk__in=reactable_sessions(viewer).values("pk")) | Q(pk__in=sessions.public().values("pk")))
+    return sessions.filter(Q(pk__in=reactable_sessions(viewer).values("pk")) | Q(pk__in=sessions.public_for(viewer).values("pk")))
+
+
+def thumbs_for(viewer):
+    """Thumbs `viewer` sees: not those of people behind a block (`shut_out`, specs/design/blocking.md)."""
+    return Thumb.objects.exclude(user__in=shut_out(viewer))
+
+
+def comments_for(viewer):
+    """Comments `viewer` sees: not those of people behind a block."""
+    return Comment.objects.exclude(author__in=shut_out(viewer))
 
 
 def shows_name(viewer, author, relations):
@@ -53,10 +63,12 @@ def social_for(viewer, session_ids):
     ids = list(session_ids)
     if not ids:
         return {}
-    thumbs = dict(Thumb.objects.filter(session__in=ids).values("session").annotate(n=Count("id")).values_list("session", "n"))
+    thumbs = dict(thumbs_for(viewer).filter(session__in=ids).values("session").annotate(n=Count("id")).values_list("session", "n"))
     mine = set(Thumb.objects.filter(session__in=ids, user=viewer).values_list("session", flat=True))
-    newest = Comment.objects.filter(session=OuterRef("pk")).order_by("-created_at", "-id").values("pk")[:1]
-    rows = TrainingSession.objects.filter(pk__in=ids).annotate(n=Count("comments"), latest=Subquery(newest)).values_list("pk", "n", "latest")
+    shown = comments_for(viewer)
+    newest = shown.filter(session=OuterRef("pk")).order_by("-created_at", "-id").values("pk")[:1]
+    hidden = Q(comments__author__in=shut_out(viewer))
+    rows = TrainingSession.objects.filter(pk__in=ids).annotate(n=Count("comments", filter=~hidden), latest=Subquery(newest)).values_list("pk", "n", "latest")
     latest_ids = [latest for _, _, latest in rows if latest]
     latest = {c.pk: c for c in Comment.objects.filter(pk__in=latest_ids).select_related("author__profile")}
     relations = relations_of(viewer) if latest else {}

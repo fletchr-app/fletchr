@@ -33,7 +33,14 @@ export type ProfileNote = { created_at: string; body: string; author_name?: stri
 type PersonAnswer = components['schemas']['PersonProfile']
 
 /** Where you stand with someone else, for the friend buttons; null on your own profile. */
-export type ProfileFriend = { state: PersonAnswer['state']; request: number | null; canAsk: boolean }
+export type ProfileFriend = {
+  state: PersonAnswer['state']
+  request: number | null
+  canAsk: boolean
+  /** You blocked them (seen only inside a shared team) and whether you may (specs/design/blocking.md). */
+  blocked: boolean
+  canBlock: boolean
+}
 
 /**
  * Everything the profile component shows (specs/design/one-profile.md). The two sources below fill it: the device first for
@@ -48,7 +55,7 @@ export type ProfileData = {
   /** How you stand to them (`team`, `friends`, `coaches`), null for a stranger or yourself. */
   relation: string | null
   friend: ProfileFriend | null
-  /** A stranger reads but gives no thumbs up and writes no comments (#181). */
+  /** A stranger reads but gives no thumbs up and writes no comments (specs/design/person-profile.md). */
   readOnly: boolean
   /** The profile cannot be opened (404). */
   missing: boolean
@@ -168,7 +175,11 @@ export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
     coach,
     equipmentShown,
     relation: computed(() => (answer.value?.relation === 'me' ? null : (answer.value?.relation ?? null))),
-    friend: computed<ProfileFriend | null>(() => (answer.value ? { state: answer.value.state, request: answer.value.request ?? null, canAsk: answer.value.can_ask } : null)),
+    // `?? false`: an answer kept on the device from before blocking existed has neither field.
+    friend: computed<ProfileFriend | null>(() => {
+      const a = answer.value
+      return a ? { state: a.state, request: a.request ?? null, canAsk: a.can_ask, blocked: a.blocked ?? false, canBlock: a.can_block ?? false } : null
+    }),
     readOnly: computed(() => !!answer.value && !answer.value.relation),
     missing,
     latest,

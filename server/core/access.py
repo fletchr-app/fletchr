@@ -80,6 +80,14 @@ def teammates_of(user):
     return TeamMember.objects.filter(team__in=teams).exclude(user=user).values("user")
 
 
+def shut_out(viewer):
+    """Users hidden from `viewer` by a block either way, unless they share a team: the team rules win
+    (specs/design/blocking.md). A queryset of users, for filters in queries."""
+    from .friends import blocked_either_way
+
+    return blocked_either_way(viewer).exclude(pk__in=teammates_of(viewer))
+
+
 def can_view(viewer, owner, visibility):
     """Whether `viewer` may see training data of `owner` that has this `visibility`: the owner always; a coach of the
     owner when the level reaches coaches. Rows of a model go through its `visible_to`, which says the same in a query."""
@@ -179,7 +187,8 @@ def sees_person(relation, profile, managed=False):
 def openable_person(viewer, user_id):
     """The person whose profile page `viewer` may open, with the relation, or (None, None): whoever the viewer sees by
     name (`sees_person`), so friends always, anyone whose profile is `everyone`, and profiles without an account only
-    for their coaches. Inactive accounts never, and minors never for strangers. The same answer for an id that does not exist."""
+    for their coaches. Inactive accounts never, minors never for strangers, and nobody behind a block outside a shared
+    team (`shut_out`). The same answer for an id that does not exist."""
     person = User.objects.filter(pk=user_id, is_active=True).select_related("profile").first()
     if person is None:
         return None, None
@@ -187,6 +196,8 @@ def openable_person(viewer, user_id):
     if not sees_person(relation, person.profile, person.is_managed):
         return None, None
     if relation is None and is_minor(person):  # a minor's `everyone` from before a corrected birth date
+        return None, None
+    if relation is None and shut_out(viewer).filter(pk=person.pk).exists():  # a block ended any friendship
         return None, None
     return person, relation
 
@@ -201,7 +212,11 @@ def equipment_owners_for(viewer):
     others = User.objects.filter(is_managed=False, is_active=True)
     team = Q(pk__in=teammates_of(viewer), profile__equipment_visibility__in=at_least("team"))
     friends = Q(pk__in=friends_of(viewer), profile__equipment_visibility__in=at_least("friends"))
-    everyone = Q(profile__equipment_visibility="everyone", profile__visibility="everyone") & ~Q(profile__date_of_birth__gt=adult_born_before())
+    everyone = (
+        Q(profile__equipment_visibility="everyone", profile__visibility="everyone")
+        & ~Q(profile__date_of_birth__gt=adult_born_before())
+        & ~Q(pk__in=shut_out(viewer).values("pk"))
+    )
     return User.objects.filter(Q(pk__in=archers_visible_to(viewer)) | Q(pk__in=others.filter(team | friends | everyone).values("pk")))
 
 

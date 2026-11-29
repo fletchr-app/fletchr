@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { IonButton, IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/vue'
+import { alertController, IonButton, IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/vue'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -32,15 +34,18 @@ const latest = computed(() => (props.data.latest ? social.apply([props.data.late
 
 // Friend requests from the profile, as on the Friends screen; the page loads the answer again afterwards.
 const friendError = ref('')
-async function friendAction(run: () => Promise<{ error?: unknown; response: Response }>) {
+async function friendAction(run: () => Promise<{ error?: unknown; response: Response }>): Promise<boolean> {
   friendError.value = ''
+  let ok = false
   try {
     const { error, response } = await run()
-    if (!response.ok) friendError.value = errorMessage(error)
+    ok = response.ok
+    if (!ok) friendError.value = errorMessage(error)
   } catch {
     friendError.value = errorMessage(undefined)
   }
   props.data.reloadArcher()
+  return ok
 }
 const ask = () => props.data.id !== null && friendAction(() => api.POST('/api/friends/requests/', { body: { user: props.data.id! } }))
 function answer(accept: boolean) {
@@ -48,6 +53,38 @@ function answer(accept: boolean) {
   if (request == null) return
   const p = { params: { path: { request_id: request } } }
   void friendAction(() => (accept ? api.POST('/api/friends/requests/{request_id}/accept/', p) : api.DELETE('/api/friends/requests/{request_id}/', p)))
+}
+
+// Ending a friendship and blocking (specs/design/blocking.md), each after a question. A block outside a shared team hides the
+// person, so the page goes back; inside a team it stays and offers to lift the block.
+const { t } = useI18n()
+const router = useRouter()
+async function confirm(header: string, message: string, button: string, then: () => void) {
+  const alert = await alertController.create({
+    header,
+    message,
+    buttons: [
+      { text: t('common.cancel'), role: 'cancel' },
+      { text: button, role: 'destructive', handler: then },
+    ],
+  })
+  await alert.present()
+}
+const unfriend = () =>
+  confirm(t('block.removeHeader'), t('block.removeMessage', { name: props.data.name }), t('block.remove'), () => answer(false))
+const inTeam = () => props.data.relation === 'team' || props.data.relation === 'coaches'
+function block() {
+  const id = props.data.id
+  if (id === null) return
+  confirm(t('block.blockHeader'), t('block.blockMessage', { name: props.data.name }), t('block.block'), async () => {
+    const path = { params: { path: { user_id: id } } }
+    const stays = inTeam()
+    if ((await friendAction(() => api.PUT('/api/people/{user_id}/block/', path))) && !stays) router.back()
+  })
+}
+function unblock() {
+  const id = props.data.id
+  if (id !== null) void friendAction(() => api.DELETE('/api/people/{user_id}/block/', { params: { path: { user_id: id } } }))
 }
 
 const own = computed(() => props.data.own)
@@ -116,14 +153,18 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
     </div>
     <template v-if="!own && data.friend">
       <div v-if="data.relation" class="muted">{{ $t(`person.relation.${data.relation}`) }}</div>
-      <div class="d-flex gap-2 friend-buttons">
+      <div class="d-flex flex-wrap gap-2 friend-buttons">
         <IonButton v-if="data.friend.state === 'none' && data.friend.canAsk" size="small" @click="ask">{{ $t('friends.ask') }}</IonButton>
         <template v-else-if="data.friend.state === 'received'">
           <IonButton size="small" @click="answer(true)">{{ $t('friends.accept') }}</IonButton>
           <IonButton size="small" fill="outline" @click="answer(false)">{{ $t('friends.decline') }}</IonButton>
         </template>
         <IonButton v-else-if="data.friend.state === 'sent'" size="small" fill="outline" @click="answer(false)">{{ $t('friends.takeBack') }}</IonButton>
+        <IonButton v-else-if="data.friend.state === 'friend'" size="small" fill="outline" @click="unfriend">{{ $t('block.remove') }}</IonButton>
+        <IonButton v-if="data.friend.blocked" size="small" fill="outline" @click="unblock">{{ $t('block.lift') }}</IonButton>
+        <IonButton v-else-if="data.friend.canBlock" size="small" fill="clear" color="danger" @click="block">{{ $t('block.block') }}</IonButton>
       </div>
+      <div v-if="data.friend.blocked" class="muted">{{ $t('block.blockedInTeam') }}</div>
       <ErrorText :message="friendError" />
     </template>
     <div v-if="data.missing" class="muted">{{ $t('person.notFound') }}</div>

@@ -10,7 +10,7 @@ from datetime import date
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Friendship, User
+from .models import Block, Friendship, User
 
 SEARCH_MIN = 2  # characters before a search runs
 SEARCH_LIMIT = 20
@@ -44,6 +44,14 @@ def friends_of(user):
     return User.objects.filter(Q(pk__in=sent) | Q(pk__in=received))
 
 
+def blocked_either_way(user):
+    """Users `user` blocked or who blocked `user`, as a queryset of users, teammates included (specs/design/blocking.md).
+    `access.shut_out` is the same without teammates: what hides people and their rows."""
+    made = Block.objects.filter(blocker=user).values("blocked")
+    received = Block.objects.filter(blocked=user).values("blocker")
+    return User.objects.filter(Q(pk__in=made) | Q(pk__in=received))
+
+
 def pair(a, b):
     """The friendship or request between `a` and `b`, whoever asked, or None."""
     return Friendship.objects.filter(Q(from_user=a, to_user=b) | Q(from_user=b, to_user=a)).first()
@@ -52,13 +60,13 @@ def pair(a, b):
 def findable_by(viewer):
     """The people `viewer` may find and ask: accounts other than the viewer whose name the viewer sees already (a
     teammate the roster shows, a friend), and adults who show their name to everyone. A minor viewer finds only the
-    first kind, so a minor's friends come from their teams."""
+    first kind, so a minor's friends come from their teams. Never someone blocked either way, a teammate included."""
     from .access import relations_of, sees_person
 
     relations = relations_of(viewer)
     known = User.objects.filter(pk__in=[pk for pk in relations if pk != viewer.pk], is_active=True, is_managed=False).select_related("profile")
     shown = [u.pk for u in known if sees_person(relations[u.pk], u.profile)]
-    people = User.objects.filter(is_active=True, is_managed=False).exclude(pk=viewer.pk)
+    people = User.objects.filter(is_active=True, is_managed=False).exclude(pk=viewer.pk).exclude(pk__in=blocked_either_way(viewer).values("pk"))
     if is_minor(viewer):
         return people.filter(pk__in=shown)
     strangers = Q(profile__visibility="everyone") & ~Q(profile__date_of_birth__gt=adult_born_before())

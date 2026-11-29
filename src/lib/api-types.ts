@@ -126,6 +126,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/blocks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The people you blocked, newest first, to lift a block in Settings. */
+        get: operations["blocks_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bows/": {
         parameters: {
             query?: never;
@@ -528,7 +545,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Decline a request you received, or take back one you sent. Nobody is told. */
+        /** @description Decline a request you received, take back one you sent, or end a friendship (either side). Nobody is told. */
         delete: operations["friends_requests_destroy"];
         options?: never;
         head?: never;
@@ -993,6 +1010,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{user_id}/block/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Block someone whose profile you may open (specs/design/blocking.md). Ends a friendship or open request between
+         *     you. Outside a shared team you then see nothing of each other. Nobody is told. Repeatable.
+         */
+        put: operations["people_block_update"];
+        post?: never;
+        /** @description Lift your block. A block the other person made stays. Repeatable. */
+        delete: operations["people_block_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1957,6 +1995,10 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        Blocked: {
+            id: number;
+            name: string;
+        };
         BlockingTeam: {
             id: number;
             name: string;
@@ -3068,6 +3110,10 @@ export interface components {
             coach_view: boolean;
             /** @description Their equipment level reaches you (or you coach them, or it is you): the page shows bows and arrows */
             equipment: boolean;
+            /** @description You blocked them. Seen only inside a shared team: outside, a block hides the page */
+            blocked: boolean;
+            /** @description You may block them: an account other than yours */
+            can_block: boolean;
         };
         Positions: {
             owner: number;
@@ -4122,6 +4168,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegisterResponse"];
+                };
+            };
+        };
+    };
+    blocks_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Blocked"][];
                 };
             };
         };
@@ -5823,6 +5888,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PersonProfile"];
                 };
+            };
+        };
+    };
+    people_block_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    people_block_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

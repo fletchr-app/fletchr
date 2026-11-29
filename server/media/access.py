@@ -18,7 +18,7 @@ def visible_media(user):
 
 def shared_media(user, public=True):
     """Photos and clips in sessions teammates or friends shared (`TrainingSession.objects.shared_with`) and in public
-    sessions (`public`), read only.
+    sessions (`public_for`, without people behind a block), read only.
     Not those of an archer under 18 whose parents' consent is not on record (photos follow the rule of the profile
     picture, videos the rule for filming). Clips in no session are never shared with the team."""
     from training.models import TrainingSession
@@ -30,7 +30,7 @@ def shared_media(user, public=True):
     shared = Q(allowed, session__in=TrainingSession.objects.shared_with(user))
     if not public:
         return Media.objects.filter(shared)
-    everyone = Media.objects.filter(session__in=TrainingSession.objects.public())  # adults only: no consent needed
+    everyone = Media.objects.filter(session__in=TrainingSession.objects.public_for(user))  # adults only: no consent needed
     return Media.objects.filter(shared | Q(pk__in=everyone.values("pk")))
 
 

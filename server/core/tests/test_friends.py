@@ -153,7 +153,7 @@ def test_decline_and_take_back(club, client_for):
     f = Friendship.objects.create(from_user=me, to_user=other)
     assert client_for(me).delete(f"/api/friends/requests/{f.pk}/").status_code == 204
     befriend(me, other)
-    assert client_for(me).delete(f"/api/friends/requests/{Friendship.objects.get().pk}/").status_code == 404  # ending a friendship is #181
+    assert client_for(me).delete(f"/api/friends/requests/{Friendship.objects.get().pk}/").status_code == 204  # ends it: test_blocking.py
 
 
 def test_requests_are_throttled(club, client_for, monkeypatch):
