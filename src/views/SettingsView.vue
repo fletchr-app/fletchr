@@ -238,7 +238,8 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
         <IonListHeader>{{ $t('settings.account') }}</IonListHeader>
         <IonItem router-link="/profile" detail lines="full"><IonLabel>{{ $t('settings.profileRow') }}</IonLabel></IonItem>
         <IonItem router-link="/account" detail lines="full"><IonLabel>{{ $t('settings.signInRow') }}</IonLabel></IonItem>
-        <IonItem router-link="/privacy" detail lines="none"><IonLabel>{{ $t('settings.yourData') }}</IonLabel></IonItem>
+        <IonItem router-link="/privacy" detail lines="full"><IonLabel>{{ $t('settings.yourData') }}</IonLabel></IonItem>
+        <IonItem router-link="/settings/blocked" detail lines="none"><IonLabel>{{ $t('block.listRow') }}</IonLabel></IonItem>
       </IonList>
       </template>
 

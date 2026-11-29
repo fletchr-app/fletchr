@@ -12,7 +12,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 
 - **Alle is not in the feed** of people who are neither team nor friends (decided 2026-11-29). Its place is the profile. Team and friends still get such a session in the feed, since `everyone` includes them (the scale is ordered).
 - **Profile page and Alle in one step** (decided 2026-11-29): without the page, Alle would do nothing.
-- **Strangers only read** Alle sessions (decided 2026-11-29): the card, the session page, thumbs and comments, but they give no thumbs up and write no comments until blocking exists (#181).
+- **Strangers only read** Alle sessions (decided 2026-11-29): the card, the session page, thumbs and comments, but they give no thumbs up and write no comments. Blocking (#181, [blocking.md](blocking.md)) did not change that (decided 2026-11-29).
 - **One page** for everyone (decided 2026-11-29), its content by relation. A coach of the archer gets today's coach view unchanged; everyone else gets the narrow profile. In code: every link goes to `/archers/:id`; a route guard (`coachOrPerson`) asks the server and sends everyone without the coach view to `/people/:id` (`PersonView`) and the viewer themselves to `/you`. Ionic needs one page component per route, so the two views stay two components. Offline the guard lets the coach view open as before.
 - **Entry points** (decided 2026-11-29): Friends screen (friends, requests, search results), the head of a feed card, the author of a comment, the team roster.
 - **Minors** cannot share with Alle (`MINOR_MAX = "friends"`, already **[fact]** `core/audience.py`) and cannot be found by strangers (`MINOR_PROFILE_MAX = "team"`), so a stranger never sees a minor's profile.

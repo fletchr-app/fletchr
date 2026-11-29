@@ -15,7 +15,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 - **`everyone`** means every registered user of this server, not the web (decided 2026-11-29). For sessions it comes in the next step. For the profile it comes now: it is what makes someone findable.
 - **Search by name** (decided 2026-11-29). Someone who hides their name is not found.
 - **Minors** (under 18 by `date_of_birth`; unknown age counts as adult, as for video **[fact]** `Profile.video_allowed`): at most `team` for the profile, so never found by strangers; at most `friends` for sessions; friend requests only with people who share a team with them (decided 2026-11-29, until the legal review #63 says otherwise).
-- **Not in this step**: push for requests and acceptances (#180), removing a friend and blocking (#181), level `everyone` for sessions (done in [person-profile.md](person-profile.md), on the profile page rather than a place to browse).
+- **Not in this step**: push for requests and acceptances (#180), removing a friend and blocking (#181, done in [blocking.md](blocking.md)), level `everyone` for sessions (done in [person-profile.md](person-profile.md), on the profile page rather than a place to browse).
 
 ## Who is found
 
@@ -36,7 +36,7 @@ In code: `relation_to` and `relations_of` know a fourth relation, `friends`, for
 
 - `POST /api/friends/requests/ {user}`: the person must be one the search would find for the viewer; otherwise 404, the same answer as for an id that does not exist, so ids cannot be probed. A minor (either side) needs a shared team. When the other person has already asked the viewer, this accepts their request instead. Already friends or already asked: 400. Throttled (`friend_request`, 30 a day).
 - `POST /api/friends/requests/<id>/accept/`: only the person asked.
-- `DELETE /api/friends/requests/<id>/`: the person asked declines, or the sender takes it back. Only open requests; ending a friendship is #181. No notification either way.
+- `DELETE /api/friends/requests/<id>/`: the person asked declines, or the sender takes it back. Also ends an accepted friendship, either side ([blocking.md](blocking.md)). No notification either way.
 - `GET /api/friends/`: friends, requests received, requests sent, each with name and picture.
 - One row per pair, whoever asked (a unique constraint on the smaller and the larger id), so crossing requests cannot make two.
 

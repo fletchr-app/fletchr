@@ -311,3 +311,21 @@ class Friendship(models.Model):
 
     def __str__(self):
         return f"{self.from_user_id} -> {self.to_user_id}" + ("" if self.accepted_at else " (asked)")
+
+
+class Block(models.Model):
+    """`blocker` blocked `blocked` (specs/design/blocking.md). Works both ways and only outside shared teams: see
+    `access.shut_out`. One row per direction, so each side can lift only their own."""
+
+    blocker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocks_made")
+    blocked = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocks_received")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="one_block_per_direction"),
+            models.CheckConstraint(condition=~models.Q(blocker=models.F("blocked")), name="no_block_of_oneself"),
+        ]
+
+    def __str__(self):
+        return f"{self.blocker_id} blocks {self.blocked_id}"

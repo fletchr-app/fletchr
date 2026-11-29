@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from . import friends
 from .access import archers_visible_to, can_see_avatar, can_see_equipment, openable_person
-from .models import Friendship, User, display_name
+from .models import Block, Friendship, User, display_name
 from .serializers import avatar_url
 
 STATES = ["none", "friend", "sent", "received"]
@@ -32,6 +32,13 @@ class PersonProfileSerializer(PersonSerializer):
     can_ask = serializers.BooleanField(help_text="You may send them a friend request (when `state` is none)")
     coach_view = serializers.BooleanField(help_text="You coach them: the page adds statistics, evaluations, coach notes, details and the archer menu")
     equipment = serializers.BooleanField(help_text="Their equipment level reaches you (or you coach them, or it is you): the page shows bows and arrows")
+    blocked = serializers.BooleanField(help_text="You blocked them. Seen only inside a shared team: outside, a block hides the page")
+    can_block = serializers.BooleanField(help_text="You may block them: an account other than yours")
+
+
+class BlockedSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
 
 
 class FriendsSerializer(serializers.Serializer):
@@ -85,7 +92,39 @@ class PersonView(APIView):
             "can_ask": not me and not person.is_managed and state == "none" and friends.may_ask(request.user, person),
             "coach_view": not me and archers_visible_to(request.user).filter(pk=person.pk).exists(),
             "equipment": can_see_equipment(request.user, person),
+            "blocked": Block.objects.filter(blocker=request.user, blocked=person).exists(),
+            "can_block": not me and not person.is_managed,
         })
+
+
+class BlockView(APIView):
+    @extend_schema(request=None, responses={204: None})
+    def put(self, request, user_id):
+        """Block someone whose profile you may open (specs/design/blocking.md). Ends a friendship or open request between
+        you. Outside a shared team you then see nothing of each other. Nobody is told. Repeatable."""
+        if Block.objects.filter(blocker=request.user, blocked_id=user_id).exists():
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        person, _ = openable_person(request.user, user_id)
+        if person is None or person.pk == request.user.pk or person.is_managed:
+            raise NotFound()
+        with transaction.atomic():
+            Friendship.objects.filter(Q(from_user=request.user, to_user=person) | Q(from_user=person, to_user=request.user)).delete()
+            Block.objects.get_or_create(blocker=request.user, blocked=person)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, user_id):
+        """Lift your block. A block the other person made stays. Repeatable."""
+        Block.objects.filter(blocker=request.user, blocked_id=user_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BlockListView(APIView):
+    @extend_schema(responses=BlockedSerializer(many=True))
+    def get(self, request):
+        """The people you blocked, newest first, to lift a block in Settings."""
+        rows = Block.objects.filter(blocker=request.user).select_related("blocked__profile").order_by("-created_at", "-pk")
+        return Response([{"id": b.blocked_id, "name": display_name(b.blocked)} for b in rows])
 
 
 class FriendsView(APIView):
@@ -160,9 +199,9 @@ class FriendRequestAcceptView(APIView):
 class FriendRequestDetailView(APIView):
     @extend_schema(responses={204: None})
     def delete(self, request, request_id):
-        """Decline a request you received, or take back one you sent. Nobody is told."""
-        f = open_request(request_id)
-        if request.user.pk not in (f.from_user_id, f.to_user_id):
+        """Decline a request you received, take back one you sent, or end a friendship (either side). Nobody is told."""
+        f = Friendship.objects.filter(pk=request_id).first()
+        if f is None or request.user.pk not in (f.from_user_id, f.to_user_id):
             raise NotFound()
         f.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

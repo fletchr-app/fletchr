@@ -50,6 +50,8 @@ HANDLERS: dict[str, object] = {
     "training.Thumb.user": SPECIAL,  # one per person and session: see _thumbs
     "core.Friendship.from_user": SPECIAL,  # one per pair: see _friendships
     "core.Friendship.to_user": SPECIAL,
+    "core.Block.blocker": SPECIAL,  # one per direction: see _blocks
+    "core.Block.blocked": SPECIAL,
     "push.Device.user": (IGNORE, "the source is deactivated and sends skip inactive users; the target registers its own phones"),
     "core.SocialIdentity.user": (IGNORE, "stays with the old account: its Google ID then points at a deactivated user and cannot sign in"),
     "core.PasswordReset.user": (IGNORE, "dead after the move"),
@@ -230,6 +232,20 @@ def _friendships(source, target, report):
         report.moved["core.Friendship"] = count
 
 
+def _blocks(source, target, report):
+    """Blocks made by or against the source move to the target, once; a block between the two accounts goes."""
+    from django.db.models import Q
+
+    from .models import Block
+
+    Block.objects.filter(Q(blocker=source, blocked=target) | Q(blocker=target, blocked=source)).delete()
+    Block.objects.filter(blocker=source, blocked__in=Block.objects.filter(blocker=target).values("blocked")).delete()
+    Block.objects.filter(blocked=source, blocker__in=Block.objects.filter(blocked=target).values("blocker")).delete()
+    count = Block.objects.filter(blocker=source).update(blocker=target) + Block.objects.filter(blocked=source).update(blocked=target)
+    if count:
+        report.moved["core.Block"] = count
+
+
 def transfer_account(source, target, *, dry_run=False) -> Report:
     """Move the data of `source` to `target`, deactivate `source`. All or nothing; `dry_run` does everything and rolls back, so the counts are real."""
     report = Report(dry_run=dry_run)
@@ -241,6 +257,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         _profile(source, target, report, dry_run)
         _thumbs(source, target, report)
         _friendships(source, target, report)
+        _blocks(source, target, report)
         for key, relation in relations():
             handler, _ = _handler(key)
             if handler != MOVE:

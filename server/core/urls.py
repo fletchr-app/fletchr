@@ -17,6 +17,8 @@ urlpatterns = [
     path("me/", views.MeView.as_view()),
     path("people/", friend_views.PeopleView.as_view()),
     path("people/<int:user_id>/", friend_views.PersonView.as_view()),
+    path("people/<int:user_id>/block/", friend_views.BlockView.as_view()),
+    path("blocks/", friend_views.BlockListView.as_view()),
     path("friends/", friend_views.FriendsView.as_view()),
     path("friends/requests/", friend_views.FriendRequestListView.as_view()),
     path("friends/requests/<int:request_id>/", friend_views.FriendRequestDetailView.as_view()),

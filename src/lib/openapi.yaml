@@ -323,6 +323,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/RegisterResponse'
           description: ''
+  /api/blocks/:
+    get:
+      operationId: blocks_list
+      description: The people you blocked, newest first, to lift a block in Settings.
+      tags:
+      - blocks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Blocked'
+          description: ''
   /api/bows/:
     get:
       operationId: bows_list
@@ -1246,8 +1263,8 @@ paths:
   /api/friends/requests/{request_id}/:
     delete:
       operationId: friends_requests_destroy
-      description: Decline a request you received, or take back one you sent. Nobody
-        is told.
+      description: Decline a request you received, take back one you sent, or end
+        a friendship (either side). Nobody is told.
       parameters:
       - in: path
         name: request_id
@@ -2213,6 +2230,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/PersonProfile'
           description: ''
+  /api/people/{user_id}/block/:
+    put:
+      operationId: people_block_update
+      description: |-
+        Block someone whose profile you may open (specs/design/blocking.md). Ends a friendship or open request between
+        you. Outside a shared team you then see nothing of each other. Nobody is told. Repeatable.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: people_block_destroy
+      description: Lift your block. A block the other person made stays. Repeatable.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/people/{user_id}/sessions/:
     get:
       operationId: people_sessions_list
@@ -4366,6 +4418,16 @@ components:
     BlankEnum:
       enum:
       - ''
+    Blocked:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
     BlockingTeam:
       type: object
       properties:
@@ -6644,9 +6706,18 @@ components:
           type: boolean
           description: 'Their equipment level reaches you (or you coach them, or it
             is you): the page shows bows and arrows'
+        blocked:
+          type: boolean
+          description: 'You blocked them. Seen only inside a shared team: outside,
+            a block hides the page'
+        can_block:
+          type: boolean
+          description: 'You may block them: an account other than yours'
       required:
       - avatar_url
+      - blocked
       - can_ask
+      - can_block
       - coach_view
       - equipment
       - id

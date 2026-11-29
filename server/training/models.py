@@ -8,7 +8,7 @@ from django.db import models
 from django.utils import timezone
 
 from core import audience
-from core.access import archers_visible_to, teammates_of
+from core.access import archers_visible_to, shut_out, teammates_of
 from core.friends import adult_born_before, friends_of
 from core.audience import at_least
 
@@ -111,9 +111,13 @@ class TrainingSessionQuerySet(models.QuerySet):
             owner__profile__visibility="everyone",
         ).exclude(owner__profile__date_of_birth__gt=adult_born_before())
 
+    def public_for(self, viewer):
+        """`public` without the sessions of people behind a block (`shut_out`, specs/design/blocking.md)."""
+        return self.public().exclude(owner__in=shut_out(viewer))
+
     def readable_by(self, viewer):
         """Everything `viewer` may read of other people's sessions as a teammate, friend or stranger (no coach read)."""
-        return self.filter(models.Q(pk__in=self.shared_with(viewer).values("pk")) | models.Q(pk__in=self.public().values("pk")))
+        return self.filter(models.Q(pk__in=self.shared_with(viewer).values("pk")) | models.Q(pk__in=self.public_for(viewer).values("pk")))
 
 
 class TrainingSession(models.Model):

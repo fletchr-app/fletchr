@@ -3,7 +3,7 @@
 from django.db.models import Q
 from django.utils import timezone
 
-from core.models import Friendship, TeamMember, display_name
+from core.models import Block, Friendship, TeamMember, display_name
 from evaluations.defaults import localize
 from evaluations.models import Evaluation
 from equipment.models import ArrowSet, Bow, Setup
@@ -200,5 +200,10 @@ def export_user_data(user) -> dict:
                 "accepted_at": f.accepted_at,
             }
             for f in Friendship.objects.filter(Q(from_user=user) | Q(to_user=user)).select_related("from_user__profile", "to_user__profile").order_by("created_at")
+        ],
+        # Only the blocks you made: who blocked you is their private decision (specs/design/blocking.md).
+        "blocked": [
+            {"person": display_name(b.blocked), "blocked_at": b.created_at}
+            for b in Block.objects.filter(blocker=user).select_related("blocked__profile").order_by("created_at")
         ],
     }
