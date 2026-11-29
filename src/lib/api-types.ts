@@ -3178,6 +3178,8 @@ export interface components {
             push_thumbs?: boolean;
             /** @description Notify me when somebody comments on one of my sessions */
             push_comments?: boolean;
+            /** @description Notify me when somebody sends me a friend request or accepts mine */
+            push_friends?: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
             readonly video_allowed: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
@@ -3236,6 +3238,8 @@ export interface components {
             push_thumbs?: boolean;
             /** @description Notify me when somebody comments on one of my sessions */
             push_comments?: boolean;
+            /** @description Notify me when somebody sends me a friend request or accepts mine */
+            push_friends?: boolean;
         };
         Ranking: {
             days: number;

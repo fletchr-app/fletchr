@@ -23,6 +23,7 @@ export function pushTarget(data: PushData, context: PushContext): string | null 
   const event = id(data.event);
   const evaluation = id(data.evaluation);
   const team = id(data.team);
+  const friend = id(data.friend);
   switch (data.type) {
     case 'note':
       if (media) return `/media/${media}`;
@@ -37,6 +38,10 @@ export function pushTarget(data: PushData, context: PushContext): string | null 
     case 'comment':
       if (!session) return null;
       return `${context.hasLocalSession(session) ? '/training' : '/sessions'}/${session}?comments=1`;
+    case 'friend_request':
+      return '/friends';
+    case 'friend_accepted':
+      return friend ? `/archers/${friend}` : '/friends';
     default:
       return null;
   }

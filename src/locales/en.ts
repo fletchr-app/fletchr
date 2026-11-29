@@ -953,13 +953,14 @@ export default {
     entryNote: 'Team {team}, from the Fletchr app',
   },
   push: {
-    channel: { notes: 'Notes', evaluations: 'Evaluations', team: 'Team', thumbs: 'Thumbs up', comments: 'Comments' },
+    channel: { notes: 'Notes', evaluations: 'Evaluations', team: 'Team', thumbs: 'Thumbs up', comments: 'Comments', friends: 'Friends' },
     channelHint: {
       notes: 'A coach shared a note with you',
       evaluations: 'A coach shared an evaluation with you',
       team: 'Somebody used an invite or claim code you made',
       thumbs: 'Somebody gave one of your sessions a thumbs up',
       comments: 'Somebody commented on one of your sessions',
+      friends: 'Somebody sent you a friend request or accepted yours',
     },
     open: 'Open',
     settings: {
@@ -971,6 +972,7 @@ export default {
       team: 'Invites and codes used',
       thumbs: 'Thumbs up for my sessions',
       comments: 'Comments on my sessions',
+      friends: 'Friend requests',
       teamHint: 'For coaches: when somebody joins with an invite or claim code you made.',
       denied: 'Android did not allow notifications for Fletchr. Turn them on in the system settings of the phone, then try again here.',
       hint: 'The choice per kind is saved on the server and holds for all your phones. Needs a connection to change.',

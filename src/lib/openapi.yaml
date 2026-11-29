@@ -6832,6 +6832,10 @@ components:
         push_comments:
           type: boolean
           description: Notify me when somebody comments on one of my sessions
+        push_friends:
+          type: boolean
+          description: Notify me when somebody sends me a friend request or accepts
+            mine
         video_allowed:
           type: boolean
           readOnly: true
@@ -6929,6 +6933,10 @@ components:
         push_comments:
           type: boolean
           description: Notify me when somebody comments on one of my sessions
+        push_friends:
+          type: boolean
+          description: Notify me when somebody sends me a friend request or accepts
+            mine
     Ranking:
       type: object
       properties:

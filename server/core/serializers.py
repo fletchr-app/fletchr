@@ -29,7 +29,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Profile
-        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes"]
+        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes"]
         extra_kwargs = {
             "training_visibility": {"help_text": "Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`"},
             "equipment_visibility": {"help_text": "Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always"},
@@ -39,6 +39,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "push_team": {"help_text": "Notify me when somebody uses an invite or claim code I made"},
             "push_thumbs": {"help_text": "Notify me when somebody gives one of my sessions a thumbs up"},
             "push_comments": {"help_text": "Notify me when somebody comments on one of my sessions"},
+            "push_friends": {"help_text": "Notify me when somebody sends me a friend request or accepts mine"},
         }
 
     def validate_name(self, value):

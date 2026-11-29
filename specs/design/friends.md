@@ -15,7 +15,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 - **`everyone`** means every registered user of this server, not the web (decided 2026-11-29). For sessions it comes in the next step. For the profile it comes now: it is what makes someone findable.
 - **Search by name** (decided 2026-11-29). Someone who hides their name is not found.
 - **Minors** (under 18 by `date_of_birth`; unknown age counts as adult, as for video **[fact]** `Profile.video_allowed`): at most `team` for the profile, so never found by strangers; at most `friends` for sessions; friend requests only with people who share a team with them (decided 2026-11-29, until the legal review #63 says otherwise).
-- **Not in this step**: push for requests and acceptances (#180), removing a friend and blocking (#181, done in [blocking.md](blocking.md)), level `everyone` for sessions (done in [person-profile.md](person-profile.md), on the profile page rather than a place to browse).
+- **Not in this step**: push for requests and acceptances (#180, done in [push-notifications.md](push-notifications.md)), removing a friend and blocking (#181, done in [blocking.md](blocking.md)), level `everyone` for sessions (done in [person-profile.md](person-profile.md), on the profile page rather than a place to browse).
 
 ## Who is found
 
@@ -51,7 +51,7 @@ A comment on a friend's session by someone the viewer does not know shows as "Te
 - The visibility choice for a session and the default in Settings get **Team und Freunde** after **Mein Team** (the level includes the team, so the label says so), with a hint that friends see it in their feed with the name. On the session notes screen the choice became a select box, since four chips wrap (decided 2026-11-29). A card shared with friends shows a heart instead of the people icon.
 - The profile visibility in Settings gets **Alle (in der Suche zu finden)**. A minor who picks it gets the server's refusal as the error under the choice (the app does not hide it) **[check]** whether hiding it reads better.
 - A **Friends** screen (`/friends`), from the menu on Du: a search field (results as you type, from 2 characters), requests received (accept, decline), requests sent (take back), friends. Online only, like comments.
-- Start shows a line "n friend requests" above the cards while there are open requests, leading to the screen. Without push (#180) this is how someone learns of a request (proposed).
+- Start shows a line "n friend requests" above the cards while there are open requests, leading to the screen. With push off this is how someone learns of a request (proposed).
 
 ## Data
 
