@@ -1,6 +1,6 @@
 # Person profile and level Alle
 
-Status: implemented, checked on the phone (Dev app) with a friend and a stranger on the dev server
+Status: implemented; the page split (narrow `PersonView`, guard on `/archers/:id`) is replaced by [one-profile.md](one-profile.md). Level `everyone` and the stranger rules stay as described here.
 Date: 2026-11-29
 Builds on: [friends.md](friends.md), [feed.md](feed.md), [thumbs-comments.md](thumbs-comments.md). Issue #183, fourth step of #77. Plan: [2026-11-29-person-profile.md](../plans/2026-11-29-person-profile.md).
 

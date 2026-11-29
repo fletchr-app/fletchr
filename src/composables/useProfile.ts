@@ -16,6 +16,7 @@ import type { components } from '@/lib/api-types'
 import { loadThumbnail } from '@/lib/media-files'
 import { type GearItem, ageOn, currentGear, latestTiles, timeZone, type Tile } from '@/lib/profile'
 import { localStore } from '@/lib/local-store'
+import { feedRow } from '@/lib/feed'
 import { sessionRows, type SessionRow } from '@/lib/session-rows'
 import { computeStats, fromLog, type StatsResult } from '@/lib/stats'
 import { storeKey } from '@/lib/store-owner'
@@ -29,9 +30,32 @@ const TILES = 6
 
 export type ProfileNote = { created_at: string; body: string; author_name?: string }
 
-/** Everything the profile component shows. The two sources below fill it: the device first for yourself, the server for an archer. */
+type PersonAnswer = components['schemas']['PersonProfile']
+
+/** Where you stand with someone else, for the friend buttons; null on your own profile. */
+export type ProfileFriend = { state: PersonAnswer['state']; request: number | null; canAsk: boolean }
+
+/**
+ * Everything the profile component shows (specs/design/one-profile.md). The two sources below fill it: the device first for
+ * yourself, the server for anyone else, with only the sections the server allows.
+ */
 export type ProfileData = {
   own: boolean
+  /** You coach them: statistics, evaluations, coach notes, details and the archer menu. Always true for yourself. */
+  coach: boolean
+  /** Their equipment level reaches you. */
+  equipmentShown: boolean
+  /** How you stand to them (`team`, `friends`, `coaches`), null for a stranger or yourself. */
+  relation: string | null
+  friend: ProfileFriend | null
+  /** A stranger reads but gives no thumbs up and writes no comments (#181). */
+  readOnly: boolean
+  /** The profile cannot be opened (404). */
+  missing: boolean
+  /** The newest session as a card, with thumbs up and comments where they apply. */
+  latest: SessionRow | null
+  /** Where the arrow to all sessions goes; none when there is only the one. */
+  sessionsTo?: string
   /** The archer's id; null for yourself without an account. */
   id: number | null
   name: string
@@ -72,33 +96,86 @@ function lineOf(hand: string | undefined, eye: string | undefined, age: number |
   return [hand && t('archer.handIs', { side: side(hand) }), eye && t('archer.eyeIs', { side: side(eye) }), age !== null && age !== undefined && t('archer.ageIs', { n: age })].filter(Boolean).join(' · ')
 }
 
-/** An archer as their coach sees them: everything from the server, polled as before. */
-export function useArcherProfile(id: number, fallbackName = ''): ProfileData {
-  const { api } = useAuth()
-  const info = useRemote(async () => (await api.GET('/api/archers/{user_id}/', { params: { path: { user_id: id } } })).data ?? null)
-  const sessions = useArcherSessions(id)
-  const bows = useRemote(async () => (await api.GET('/api/bows/', { params: { query: { owner: id } } })).data ?? null)
-  const arrowSets = useRemote(async () => (await api.GET('/api/arrow-sets/', { params: { query: { owner: id } } })).data ?? null)
-  const evaluations = useRemote(async () => (await api.GET('/api/evaluations/', { params: { query: { archer: id } } })).data ?? null)
-  const stats = useRemote(async () => (await api.GET('/api/stats/', { params: { query: { owner: id, tz: timeZone(), weeks: 1 } } })).data ?? null)
-  const media = useRemote(async () => (await api.GET('/api/media/', { params: { query: { owner: id } } })).data ?? null)
-  const writable = useRemote(async () => (await api.GET('/api/notes/teams/', { params: { query: { archer: id } } })).data ?? null)
+/**
+ * Anyone but yourself, from the server: first who they are to you (`/api/people/<id>/`), then only the sections that answer
+ * allows. A coach of the archer gets everything as before, polled; the last answer is kept on the device so a coach still gets
+ * the coach sections without a connection.
+ */
+export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
+  const { api, storeOwner } = useAuth()
+  const key = computed(() => (storeOwner.value ? `${storeKey('people', storeOwner.value)}:${id}` : null))
+  const missing = ref(false)
+  const person = useRemote<PersonAnswer>(async () => {
+    try {
+      const { data, response } = await api.GET('/api/people/{user_id}/', { params: { path: { user_id: id } } })
+      missing.value = response.status === 404
+      if (data && key.value) void localStore.set(key.value, JSON.stringify(data)).catch(() => {})
+      return data ?? null
+    } catch (e) {
+      const saved = key.value ? await localStore.get(key.value).catch(() => null) : null
+      if (saved) return JSON.parse(saved) as PersonAnswer
+      throw e
+    }
+  })
+  const coach = computed(() => !!person.data.value?.coach_view)
+  const equipmentShown = computed(() => !!person.data.value?.equipment)
+  // A section's load does nothing until the answer allows it, and runs once it does.
+  const when = <T>(allowed: () => boolean, load: () => Promise<T | null>, polled = false) =>
+    useRemote<T>(async () => (allowed() ? load() : null), { watch: [person.data], ...(polled ? { pollMs: REFRESH_MS, keepPolling: () => allowed() } : {}) })
+  const isCoach = () => coach.value
+  const seesGear = () => equipmentShown.value
+
+  const info = when(isCoach, async () => (await api.GET('/api/archers/{user_id}/', { params: { path: { user_id: id } } })).data ?? null)
+  const sessions = useArcherSessions(id, isCoach)
+  const cards = useRemote(async () => (person.data.value ? ((await api.GET('/api/people/{user_id}/sessions/', { params: { path: { user_id: id }, query: { limit: 2 } } })).data ?? null) : null), {
+    watch: [person.data],
+  })
+  const bows = when(seesGear, async () => (await api.GET('/api/bows/', { params: { query: { owner: id } } })).data ?? null)
+  const arrowSets = when(seesGear, async () => (await api.GET('/api/arrow-sets/', { params: { query: { owner: id } } })).data ?? null)
+  const evaluations = when(isCoach, async () => (await api.GET('/api/evaluations/', { params: { query: { archer: id } } })).data ?? null)
+  const stats = when(isCoach, async () => (await api.GET('/api/stats/', { params: { query: { owner: id, tz: timeZone(), weeks: 1 } } })).data ?? null)
+  const media = useRemote(async () => (person.data.value ? ((await api.GET('/api/media/', { params: { query: { owner: id } } })).data ?? null) : null), { watch: [person.data] })
+  const writable = when(isCoach, async () => (await api.GET('/api/notes/teams/', { params: { query: { archer: id } } })).data ?? null)
   const noteLibrary = useNoteLibrary()
-  const notes = useRemote(async () => noteLibrary.list({ archer: id }), { pollMs: REFRESH_MS, keepPolling: () => true })
+  const notes = when(isCoach, async () => noteLibrary.list({ archer: id }), true)
 
   const archer = computed(() => info.data.value)
   const underage = computed(() => archer.value?.age !== null && archer.value?.age !== undefined && archer.value.age < 18)
   const gear = computed(() => currentGear((bows.data.value ?? []) as never[], (arrowSets.data.value ?? []) as never[]))
+  // The coach's own photo screens take the owner; others only look at the photo.
   const tiles = computed<Tile[]>(() =>
     (media.data.value ?? []).slice(0, TILES).map((m) => ({ id: m.id, kind: m.kind, src: m.thumbnail_url, queued: false, to: `/media/${m.id}?owner=${id}` })),
   )
   const latestNote = computed(() => [...(notes.data.value ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0])
+  const card = computed(() => (cards.data.value?.results ?? []).map(feedRow)[0] ?? null)
+  // A coach's newest row may be one logged on this device for the archer (editable, maybe not sent): it wins. When it is the
+  // same session as the server's card, the card is shown (it has the ends for the face, and the thumbs and comments), opening
+  // where the coach's row opens.
+  const latest = computed<SessionRow | null>(() => {
+    if (!coach.value) return card.value
+    const row = sessions.rows.value[0]
+    if (!row) return card.value
+    return card.value && card.value.id === row.id ? { ...card.value, to: row.to } : row
+  })
+  const sessionsTo = computed(() => {
+    if (coach.value) return sessions.rows.value.length > 1 ? `/archers/${id}/sessions?name=${encodeURIComponent(archer.value?.name || fallbackName)}` : undefined
+    return cards.data.value?.next ? `/archers/${id}/cards` : undefined
+  })
+  const answer = computed(() => person.data.value)
 
   return reactive({
     own: false,
+    coach,
+    equipmentShown,
+    relation: computed(() => (answer.value?.relation === 'me' ? null : (answer.value?.relation ?? null))),
+    friend: computed<ProfileFriend | null>(() => (answer.value ? { state: answer.value.state, request: answer.value.request ?? null, canAsk: answer.value.can_ask } : null)),
+    readOnly: computed(() => !!answer.value && !answer.value.relation),
+    missing,
+    latest,
+    sessionsTo,
     id,
-    name: computed(() => archer.value?.name || fallbackName),
-    avatarUrl: computed(() => archer.value?.avatar_url ?? ''),
+    name: computed(() => archer.value?.name || answer.value?.name || fallbackName),
+    avatarUrl: computed(() => archer.value?.avatar_url ?? answer.value?.avatar_url ?? ''),
     avatarAllowed: computed(() => archer.value?.avatar_allowed ?? true),
     profileLine: computed(() => lineOf(archer.value?.dominant_hand, archer.value?.dominant_eye, archer.value?.age)),
     consent: computed(() => {
@@ -110,9 +187,9 @@ export function useArcherProfile(id: number, fallbackName = ''): ProfileData {
     }),
     managed: computed(() => !!archer.value?.managed),
     archer,
-    sessions: sessions.rows,
-    sessionsLoading: sessions.loading,
-    sessionsError: sessions.error,
+    sessions: computed(() => (coach.value ? sessions.rows.value : card.value ? [card.value] : [])),
+    sessionsLoading: computed(() => (coach.value ? sessions.loading.value : cards.loading.value) && !latest.value),
+    sessionsError: computed(() => (coach.value ? sessions.error.value : cards.error.value)),
     bow: computed(() => gear.value.bow),
     arrows: computed(() => gear.value.arrows),
     gearLoaded: computed(() => !bows.loading.value && !arrowSets.loading.value),
@@ -130,8 +207,11 @@ export function useArcherProfile(id: number, fallbackName = ''): ProfileData {
     teamsLoaded: false,
     canEvaluate: computed(() => !!writable.data.value?.length),
     canNote: computed(() => !!writable.data.value?.length),
-    reloadArcher: () => info.reload(),
-    reload: () => [info, bows, arrowSets, evaluations, stats, media, writable, notes].forEach((r) => r.reload()),
+    reloadArcher: () => {
+      person.reload()
+      info.reload()
+    },
+    reload: () => [person, info, cards, bows, arrowSets, evaluations, stats, media, writable, notes].forEach((r) => r.reload()),
   }) as ProfileData
 }
 
@@ -219,6 +299,14 @@ export function useOwnProfile(): ProfileData {
 
   return reactive({
     own: true,
+    coach: true,
+    equipmentShown: true,
+    relation: null,
+    friend: null,
+    readOnly: false,
+    missing: false,
+    latest: computed(() => rows.value[0] ?? null),
+    sessionsTo: computed(() => (rows.value.length > 1 ? '/training' : undefined)),
     id: me,
     name,
     avatarUrl: computed(() => profile.data.value?.profile.avatar_url ?? ''),

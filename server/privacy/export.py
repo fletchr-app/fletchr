@@ -130,6 +130,7 @@ def export_user_data(user) -> dict:
             "units": profile.units,
             "training_visibility": profile.training_visibility,
             "visibility": profile.visibility,
+            "equipment_visibility": profile.equipment_visibility,
             "push_notes": profile.push_notes,
             "push_evaluations": profile.push_evaluations,
             "push_team": profile.push_team,

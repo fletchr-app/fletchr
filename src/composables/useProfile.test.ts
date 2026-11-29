@@ -92,17 +92,41 @@ test('signing out while the screen lives drops what the account loaded', async (
   scope.stop()
 })
 
-test('an archer: the server is asked for their data by id', async () => {
-  GET.mockResolvedValue({ data: [] })
-  const { useArcherProfile } = await import('./useProfile')
+async function personProfile(answer: object) {
+  GET.mockImplementation(async (path: string) => ({ data: path === '/api/people/{user_id}/' ? answer : path === '/api/people/{user_id}/sessions/' ? { results: [], next: null } : [], response: { status: 200 } }))
+  const { usePersonProfile } = await import('./useProfile')
   const scope = effectScope()
-  const data = scope.run(() => useArcherProfile(42, 'Bea'))!
+  const data = scope.run(() => usePersonProfile(42, 'Bea'))!
   await settle()
+  const asked = GET.mock.calls.map(([path, options]) => [path, options?.params?.query?.owner ?? options?.params?.query?.archer ?? options?.params?.path?.user_id])
+  return { data, scope, asked: (path: string) => asked.some(([p, id]) => p === path && id === 42) }
+}
+
+const PERSON = { id: 42, name: 'Bea', avatar_url: '', state: 'none', request: null, can_ask: true }
+
+test('their coach: the server is asked for every section by id', async () => {
+  const { data, scope, asked } = await personProfile({ ...PERSON, relation: 'coaches', coach_view: true, equipment: true })
   assert.equal(data.own, false)
+  assert.equal(data.coach, true)
   assert.equal(data.name, 'Bea')
-  const owners = GET.mock.calls.map(([path, options]) => [path, options?.params?.query?.owner ?? options?.params?.query?.archer ?? options?.params?.path?.user_id])
-  for (const path of ['/api/bows/', '/api/arrow-sets/', '/api/media/', '/api/stats/', '/api/evaluations/', '/api/archers/{user_id}/']) {
-    assert.ok(owners.some(([p, id]) => p === path && id === 42), `${path} asked for 42`)
+  for (const path of ['/api/bows/', '/api/arrow-sets/', '/api/media/', '/api/stats/', '/api/evaluations/', '/api/archers/{user_id}/', '/api/people/{user_id}/sessions/']) {
+    assert.ok(asked(path), `${path} asked for 42`)
   }
+  scope.stop()
+})
+
+test('a stranger: only what the answer allows is asked for', async () => {
+  const { data, scope, asked } = await personProfile({ ...PERSON, relation: null, coach_view: false, equipment: false })
+  assert.equal(data.coach, false)
+  assert.equal(data.readOnly, true)
+  assert.ok(asked('/api/media/') && asked('/api/people/{user_id}/sessions/'))
+  for (const path of ['/api/bows/', '/api/stats/', '/api/evaluations/', '/api/archers/{user_id}/']) assert.ok(!asked(path), `${path} not asked`)
+  scope.stop()
+})
+
+test('a teammate whose equipment level reaches you: the equipment is asked for', async () => {
+  const { data, scope, asked } = await personProfile({ ...PERSON, relation: 'team', coach_view: false, equipment: true })
+  assert.equal(data.readOnly, false)
+  assert.ok(asked('/api/bows/') && !asked('/api/stats/'))
   scope.stop()
 })

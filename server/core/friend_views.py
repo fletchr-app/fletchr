@@ -12,7 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from . import friends
-from .access import archers_visible_to, can_see_avatar, openable_person
+from .access import archers_visible_to, can_see_avatar, can_see_equipment, openable_person
 from .models import Friendship, User, display_name
 from .serializers import avatar_url
 
@@ -30,7 +30,8 @@ class PersonSerializer(serializers.Serializer):
 class PersonProfileSerializer(PersonSerializer):
     relation = serializers.ChoiceField(choices=["me", "coaches", "team", "friends"], allow_null=True, help_text="How you stand to them; null for nobody")
     can_ask = serializers.BooleanField(help_text="You may send them a friend request (when `state` is none)")
-    coach_view = serializers.BooleanField(help_text="You may read their training as their coach: the page shows the coach view")
+    coach_view = serializers.BooleanField(help_text="You coach them: the page adds statistics, evaluations, coach notes, details and the archer menu")
+    equipment = serializers.BooleanField(help_text="Their equipment level reaches you (or you coach them, or it is you): the page shows bows and arrows")
 
 
 class FriendsSerializer(serializers.Serializer):
@@ -83,6 +84,7 @@ class PersonView(APIView):
             "relation": relation,
             "can_ask": not me and not person.is_managed and state == "none" and friends.may_ask(request.user, person),
             "coach_view": not me and archers_visible_to(request.user).filter(pk=person.pk).exists(),
+            "equipment": can_see_equipment(request.user, person),
         })
 
 

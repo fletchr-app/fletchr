@@ -29,6 +29,9 @@ import { CAP_CHOICES_MB } from '@/lib/media-keep'
 import { VISIBILITIES } from '@/lib/log-model'
 import type { Units } from '@/lib/units'
 
+// Coaches always see the equipment, so `me` would do what `coaches` does: it is not offered.
+const EQUIPMENT_VISIBILITIES = VISIBILITIES.filter((v) => v !== 'me')
+
 // The tab for everything that is not training: equipment, teams, account and data, and how the app looks and
 // where it connects. Theme and language are picked in a sheet; the server address has its own page.
 const { signOut, isLocal } = useAuth()
@@ -66,7 +69,7 @@ const health = useServerHealth()
 const { units, saveUnits } = useUnits()
 const UNITS: Units[] = ['metric', 'imperial']
 const { visibility: trainingVisibility, error: visibilityError, save: saveVisibility } = useTrainingVisibility()
-const { storage, visibility: profileVisibility, error: profileVisibilityError, save: saveProfileVisibility } = useProfileVisibility()
+const { storage, visibility: profileVisibility, error: profileVisibilityError, save: saveProfileVisibility, equipment: equipmentVisibility, equipmentError, saveEquipment } = useProfileVisibility()
 const push = usePush()
 const PUSH_TYPES = ['notes', 'evaluations', 'thumbs', 'comments', 'team'] as const
 // Android asks when the switch is turned on. After two refusals it shows no dialog, and only the system settings help.
@@ -139,6 +142,20 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
       </IonList>
       <div v-if="!isLocal && profileVisibility" class="muted px-3">{{ $t('settings.profileVisibilityHint') }}</div>
       <ErrorText :message="profileVisibilityError" />
+      <IonList v-if="!isLocal && equipmentVisibility" inset>
+        <IonItem lines="none">
+          <IonSelect
+            :value="equipmentVisibility"
+            :label="$t('settings.equipmentVisibility')"
+            interface="action-sheet" :cancel-text="$t('common.cancel')"
+            @ion-change="$event.detail.value !== equipmentVisibility && saveEquipment($event.detail.value)"
+          >
+            <IonSelectOption v-for="v in EQUIPMENT_VISIBILITIES" :key="v" :value="v">{{ $t(`visibility.${v}`) }}</IonSelectOption>
+          </IonSelect>
+        </IonItem>
+      </IonList>
+      <div v-if="!isLocal && equipmentVisibility" class="muted px-3">{{ $t('settings.equipmentVisibilityHint') }}</div>
+      <ErrorText :message="equipmentError" />
       <IonList v-if="!isLocal && storage" inset>
         <IonItem lines="none" class="ion-text-wrap">
           <IonLabel>

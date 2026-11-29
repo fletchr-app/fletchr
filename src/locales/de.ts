@@ -985,6 +985,8 @@ export default {
     training: 'Training',
     equipment: 'Meine Ausrüstung',
     trainingVisibility: 'Neue Trainings sehen',
+    equipmentVisibility: 'Ausrüstung sehen',
+    equipmentVisibilityHint: 'Bögen und Pfeile auf deinem Profil und die Ausrüstung auf deinen geteilten Trainings. Deine Trainer sehen sie immer. Braucht eine Verbindung.',
     profileVisibility: 'Mein Name und mein Bild sehen',
     profileVisibilityOptions: { everyone: 'Alle (in der Suche zu finden)', team: 'Mein Team', coaches: 'Meine Trainer', me: 'Nur ich' },
     storage: 'Speicher für Fotos und Videos',

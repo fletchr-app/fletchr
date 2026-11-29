@@ -72,8 +72,9 @@ class MediaListView(generics.ListAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Media.objects.none()
-        # Public sessions of strangers only when asking for one session (their page).
-        return readable_media(self.request.user, public="session" in self.request.query_params)
+        # Public sessions of strangers only when asking for one session or one person (their pages).
+        params = self.request.query_params
+        return readable_media(self.request.user, public="session" in params or "owner" in params)
 
 
 class MediaDetailView(APIView):

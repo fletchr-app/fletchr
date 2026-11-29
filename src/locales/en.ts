@@ -981,6 +981,8 @@ export default {
     training: 'Training',
     equipment: 'My equipment',
     trainingVisibility: 'New sessions are seen by',
+    equipmentVisibility: 'Equipment is seen by',
+    equipmentVisibilityHint: 'Bows and arrows on your profile and the equipment on your shared sessions. Your coaches always see it. Needs a connection.',
     profileVisibility: 'My name and picture are seen by',
     profileVisibilityOptions: { everyone: 'Everyone (found in search)', team: 'My team', coaches: 'My coaches', me: 'Only me' },
     storage: 'Storage for photos and videos',
