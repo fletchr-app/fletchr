@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core import access
-from core.access import archers_visible_to, is_coach_in, openable_person
+from core.access import archers_visible_to, can_see_equipment, is_coach_in, openable_person
 from core.claims import can_write_sessions_of
 from core.serializers import avatar_url
 from core.models import COACH_ROLES, Role, Team, TeamMember, User, display_name
@@ -155,8 +155,9 @@ class FeedView(generics.ListAPIView):
 
 
 class PersonSessionsView(FeedView):
-    """A person's sessions on their profile page, newest first, as feed cards: those they shared with you as teammate or
-    friend, and those shared with everyone. 404 for someone whose profile you may not open (`/api/people/<id>/`)."""
+    """A person's sessions on their profile page, newest first, as feed cards: for their coach (and for yourself) all
+    from `coaches` up, for everyone else those shared with them as teammate or friend and those shared with everyone.
+    404 for someone whose profile you may not open (`/api/people/<id>/`)."""
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
@@ -165,9 +166,11 @@ class PersonSessionsView(FeedView):
         if person is None:
             raise NotFound()
         volume = VolumeEntry.objects.filter(session=OuterRef("pk")).values("session").annotate(total=Sum("arrow_count")).values("total")
+        user = self.request.user
+        readable = Q(pk__in=TrainingSession.objects.visible_to(user).values("pk")) | Q(pk__in=TrainingSession.objects.readable_by(user).values("pk"))
         return (
-            readable_shared_sessions(self.request.user)
-            .filter(owner=person)
+            TrainingSession.objects.filter(readable, owner=person)
+            .select_related("owner__profile", "event__team")
             .prefetch_related("ends__shots")
             .annotate(volume_arrows=Coalesce(Subquery(volume, output_field=IntegerField()), 0))
         )
@@ -186,7 +189,7 @@ class SessionDetailView(APIView):
         shared = readable_shared_sessions(request.user).prefetch_related("ends__shots", "volume_entries").filter(pk=session_id).first()
         if shared is None:
             raise NotFound()
-        return Response(SharedSessionSerializer(shared).data)
+        return Response(SharedSessionSerializer(shared, context={"equipment": can_see_equipment(request.user, shared.owner)}).data)
 
     @extend_schema(
         request=SessionWriteSerializer,

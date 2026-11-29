@@ -191,6 +191,24 @@ def openable_person(viewer, user_id):
     return person, relation
 
 
+def equipment_owners_for(viewer):
+    """Users whose equipment `viewer` may read: the archers they coach (and themselves), and others by the owner's
+    `equipment_visibility` (specs/design/one-profile.md): teammates from `team` up, friends from `friends` up, anyone
+    from `everyone` up when the owner shows their name to everyone and is not a minor (a stranger cannot open the
+    profile otherwise). Profiles without an account have no say: only their coaches."""
+    from .friends import adult_born_before, friends_of
+
+    others = User.objects.filter(is_managed=False, is_active=True)
+    team = Q(pk__in=teammates_of(viewer), profile__equipment_visibility__in=at_least("team"))
+    friends = Q(pk__in=friends_of(viewer), profile__equipment_visibility__in=at_least("friends"))
+    everyone = Q(profile__equipment_visibility="everyone", profile__visibility="everyone") & ~Q(profile__date_of_birth__gt=adult_born_before())
+    return User.objects.filter(Q(pk__in=archers_visible_to(viewer)) | Q(pk__in=others.filter(team | friends | everyone).values("pk")))
+
+
+def can_see_equipment(viewer, owner):
+    return equipment_owners_for(viewer).filter(pk=owner.pk).exists()
+
+
 def can_see_avatar(viewer, person):
     """The picture follows the person's `visibility` (`sees_person`). Hidden for an archer under 18 without consent on
     record. MemberSerializer and the roster apply the same rule through `relations_of`: keep them together."""

@@ -328,14 +328,18 @@ class SessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
 
 
 class SharedSessionSerializer(SessionSerializer):
-    """A session a teammate shared with the team (`TrainingSession.objects.shared_with`), for its page: the results,
-    title, description and training, not what the archer wrote for themselves and their coaches. Same shape as
+    """A session shared with the viewer as teammate, friend or stranger (`TrainingSession.objects.readable_by`), for its
+    page: the results, title, description and training, not what the archer wrote for themselves and their coaches.
+    The equipment only by the owner's equipment level (specs/design/one-profile.md). Same shape as
     `SessionSerializer`, with those fields empty, so the app reads both the same way."""
 
-    PRIVATE_EMPTY = {"weather": "", "physical_rating": None, "mental_rating": None, "goals": "", "notes": "", "setup": None, "setup_info": None}
+    PRIVATE_EMPTY = {"weather": "", "physical_rating": None, "mental_rating": None, "goals": "", "notes": ""}
+    EQUIPMENT_EMPTY = {"setup": None, "setup_info": None}
 
     def to_representation(self, session):
-        return {**super().to_representation(session), **self.PRIVATE_EMPTY}
+        """The equipment stays when the owner's equipment level reaches the viewer (`context["equipment"]`)."""
+        hidden = {} if self.context.get("equipment") else self.EQUIPMENT_EMPTY
+        return {**super().to_representation(session), **self.PRIVATE_EMPTY, **hidden}
 
 
 class LatestCommentSerializer(serializers.Serializer):

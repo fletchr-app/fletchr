@@ -2217,8 +2217,9 @@ paths:
     get:
       operationId: people_sessions_list
       description: |-
-        A person's sessions on their profile page, newest first, as feed cards: those they shared with you as teammate or
-        friend, and those shared with everyone. 404 for someone whose profile you may not open (`/api/people/<id>/`).
+        A person's sessions on their profile page, newest first, as feed cards: for their coach (and for yourself) all
+        from `coaches` up, for everyone else those shared with them as teammate or friend and those shared with everyone.
+        404 for someone whose profile you may not open (`/api/people/<id>/`).
       parameters:
       - name: cursor
         required: false
@@ -5110,6 +5111,20 @@ components:
       description: |-
         * `indoor` - Indoor
         * `outdoor` - Outdoor
+    EquipmentVisibilityEnum:
+      enum:
+      - me
+      - coaches
+      - team
+      - friends
+      - everyone
+      type: string
+      description: |-
+        * `me` - me
+        * `coaches` - coaches
+        * `team` - team
+        * `friends` - friends
+        * `everyone` - everyone
     Evaluation:
       type: object
       properties:
@@ -5512,7 +5527,7 @@ components:
         description:
           type: string
         visibility:
-          $ref: '#/components/schemas/VisibilityD42Enum'
+          $ref: '#/components/schemas/EquipmentVisibilityEnum'
         event:
           type: string
           format: uuid
@@ -5801,7 +5816,7 @@ components:
         visibility:
           nullable: true
           oneOf:
-          - $ref: '#/components/schemas/VisibilityD42Enum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           - $ref: '#/components/schemas/BlankEnum'
           - $ref: '#/components/schemas/NullEnum'
         created_at:
@@ -5937,7 +5952,7 @@ components:
             * `friends` - friends
             * `everyone` - everyone
           oneOf:
-          - $ref: '#/components/schemas/VisibilityD42Enum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           - $ref: '#/components/schemas/NullEnum'
     Member:
       type: object
@@ -6623,12 +6638,17 @@ components:
           description: You may send them a friend request (when `state` is none)
         coach_view:
           type: boolean
-          description: 'You may read their training as their coach: the page shows
-            the coach view'
+          description: 'You coach them: the page adds statistics, evaluations, coach
+            notes, details and the archer menu'
+        equipment:
+          type: boolean
+          description: 'Their equipment level reaches you (or you coach them, or it
+            is you): the page shows bows and arrows'
       required:
       - avatar_url
       - can_ask
       - coach_view
+      - equipment
       - id
       - name
       - relation
@@ -6695,9 +6715,9 @@ components:
           $ref: '#/components/schemas/UnitsEnum'
         training_visibility:
           allOf:
-          - $ref: '#/components/schemas/TrainingVisibilityEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
-            Who sees a new session unless the session says otherwise: `me`, `coaches` or `team`. `everyone` is refused for now
+            Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
 
             * `me` - me
             * `coaches` - coaches
@@ -6706,9 +6726,20 @@ components:
             * `everyone` - everyone
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityD42Enum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
             Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
+
+            * `me` - me
+            * `coaches` - coaches
+            * `team` - team
+            * `friends` - friends
+            * `everyone` - everyone
+        equipment_visibility:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
+          description: |-
+            Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
 
             * `me` - me
             * `coaches` - coaches
@@ -6781,9 +6812,9 @@ components:
           $ref: '#/components/schemas/UnitsEnum'
         training_visibility:
           allOf:
-          - $ref: '#/components/schemas/TrainingVisibilityEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
-            Who sees a new session unless the session says otherwise: `me`, `coaches` or `team`. `everyone` is refused for now
+            Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
 
             * `me` - me
             * `coaches` - coaches
@@ -6792,9 +6823,20 @@ components:
             * `everyone` - everyone
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityD42Enum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
             Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
+
+            * `me` - me
+            * `coaches` - coaches
+            * `team` - team
+            * `friends` - friends
+            * `everyone` - everyone
+        equipment_visibility:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
+          description: |-
+            Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
 
             * `me` - me
             * `coaches` - coaches
@@ -7165,7 +7207,7 @@ components:
           type: string
           maxLength: 150
         visibility:
-          $ref: '#/components/schemas/VisibilityD42Enum'
+          $ref: '#/components/schemas/EquipmentVisibilityEnum'
         setup:
           type: integer
           nullable: true
@@ -7352,7 +7394,7 @@ components:
         description:
           type: string
         visibility:
-          $ref: '#/components/schemas/VisibilityD42Enum'
+          $ref: '#/components/schemas/EquipmentVisibilityEnum'
         setup:
           type: integer
           nullable: true
@@ -7507,7 +7549,7 @@ components:
             zone of the slot'
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityD42Enum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
             Who sees the session: `me`, `coaches` or `team`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
 
@@ -8079,20 +8121,6 @@ components:
         * `media` - Media
         * `note` - Note
         * `evaluation` - Evaluation
-    TrainingVisibilityEnum:
-      enum:
-      - me
-      - coaches
-      - team
-      - friends
-      - everyone
-      type: string
-      description: |-
-        * `me` - me
-        * `coaches` - coaches
-        * `team` - team
-        * `friends` - friends
-        * `everyone` - everyone
     UnitsEnum:
       enum:
       - metric
@@ -8128,20 +8156,6 @@ components:
       - video_allowed
       - video_consent_at
       - video_consent_by
-    VisibilityD42Enum:
-      enum:
-      - me
-      - coaches
-      - team
-      - friends
-      - everyone
-      type: string
-      description: |-
-        * `me` - me
-        * `coaches` - coaches
-        * `team` - team
-        * `friends` - friends
-        * `everyone` - everyone
     VolumeEntry:
       type: object
       properties:

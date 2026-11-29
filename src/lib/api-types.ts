@@ -1006,8 +1006,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description A person's sessions on their profile page, newest first, as feed cards: those they shared with you as teammate or
-         *     friend, and those shared with everyone. 404 for someone whose profile you may not open (`/api/people/<id>/`).
+         * @description A person's sessions on their profile page, newest first, as feed cards: for their coach (and for yourself) all
+         *     from `coaches` up, for everyone else those shared with them as teammate or friend and those shared with everyone.
+         *     404 for someone whose profile you may not open (`/api/people/<id>/`).
          */
         get: operations["people_sessions_list"];
         put?: never;
@@ -2308,6 +2309,15 @@ export interface components {
          * @enum {string}
          */
         EnvironmentEnum: "indoor" | "outdoor";
+        /**
+         * @description * `me` - me
+         *     * `coaches` - coaches
+         *     * `team` - team
+         *     * `friends` - friends
+         *     * `everyone` - everyone
+         * @enum {string}
+         */
+        EquipmentVisibilityEnum: "me" | "coaches" | "team" | "friends" | "everyone";
         Evaluation: {
             readonly id: number;
             /** Format: uuid */
@@ -2500,7 +2510,7 @@ export interface components {
             location?: string;
             title?: string;
             description?: string;
-            visibility?: components["schemas"]["VisibilityD42Enum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /** Format: uuid */
             readonly event: string;
             readonly event_info: components["schemas"]["EventInfo"] | null;
@@ -2618,7 +2628,7 @@ export interface components {
             /** Format: int64 */
             frame_count?: number | null;
             note?: string;
-            visibility?: (components["schemas"]["VisibilityD42Enum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            visibility?: (components["schemas"]["EquipmentVisibilityEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -2689,7 +2699,7 @@ export interface components {
              *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: (components["schemas"]["VisibilityD42Enum"] | components["schemas"]["NullEnum"]) | null;
+            visibility?: (components["schemas"]["EquipmentVisibilityEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         Member: {
             readonly user_id: number;
@@ -3054,8 +3064,10 @@ export interface components {
             relation: (components["schemas"]["RelationEnum"] | components["schemas"]["NullEnum"]) | null;
             /** @description You may send them a friend request (when `state` is none) */
             can_ask: boolean;
-            /** @description You may read their training as their coach: the page shows the coach view */
+            /** @description You coach them: the page adds statistics, evaluations, coach notes, details and the archer menu */
             coach_view: boolean;
+            /** @description Their equipment level reaches you (or you coach them, or it is you): the page shows bows and arrows */
+            equipment: boolean;
         };
         Positions: {
             owner: number;
@@ -3081,7 +3093,7 @@ export interface components {
             date_of_birth?: string | null;
             units?: components["schemas"]["UnitsEnum"];
             /**
-             * @description Who sees a new session unless the session says otherwise: `me`, `coaches` or `team`. `everyone` is refused for now
+             * @description Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
              *
              *     * `me` - me
              *     * `coaches` - coaches
@@ -3089,7 +3101,7 @@ export interface components {
              *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            training_visibility?: components["schemas"]["TrainingVisibilityEnum"];
+            training_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /**
              * @description Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
              *
@@ -3099,7 +3111,17 @@ export interface components {
              *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityD42Enum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
+            /**
+             * @description Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
+             *
+             *     * `me` - me
+             *     * `coaches` - coaches
+             *     * `team` - team
+             *     * `friends` - friends
+             *     * `everyone` - everyone
+             */
+            equipment_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /** @description Notify me when a coach shares a note with me */
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
@@ -3129,7 +3151,7 @@ export interface components {
             date_of_birth?: string | null;
             units?: components["schemas"]["UnitsEnum"];
             /**
-             * @description Who sees a new session unless the session says otherwise: `me`, `coaches` or `team`. `everyone` is refused for now
+             * @description Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
              *
              *     * `me` - me
              *     * `coaches` - coaches
@@ -3137,7 +3159,7 @@ export interface components {
              *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            training_visibility?: components["schemas"]["TrainingVisibilityEnum"];
+            training_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /**
              * @description Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
              *
@@ -3147,7 +3169,17 @@ export interface components {
              *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityD42Enum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
+            /**
+             * @description Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
+             *
+             *     * `me` - me
+             *     * `coaches` - coaches
+             *     * `team` - team
+             *     * `friends` - friends
+             *     * `everyone` - everyone
+             */
+            equipment_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /** @description Notify me when a coach shares a note with me */
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
@@ -3314,7 +3346,7 @@ export interface components {
             title?: string;
             description?: string;
             weather?: string;
-            visibility?: components["schemas"]["VisibilityD42Enum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             setup?: number | null;
             readonly setup_info: components["schemas"]["SetupInfo"] | null;
             physical_rating?: number | null;
@@ -3394,7 +3426,7 @@ export interface components {
             location?: string;
             title?: string;
             description?: string;
-            visibility?: components["schemas"]["VisibilityD42Enum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             setup?: number | null;
             /** Format: uuid */
             readonly event: string;
@@ -3473,7 +3505,7 @@ export interface components {
              *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityD42Enum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
         };
         Setup: {
             readonly id: number;
@@ -3739,15 +3771,6 @@ export interface components {
          */
         TombstoneKindEnum: "media" | "note" | "evaluation";
         /**
-         * @description * `me` - me
-         *     * `coaches` - coaches
-         *     * `team` - team
-         *     * `friends` - friends
-         *     * `everyone` - everyone
-         * @enum {string}
-         */
-        TrainingVisibilityEnum: "me" | "coaches" | "team" | "friends" | "everyone";
-        /**
          * @description * `metric` - Metric
          *     * `imperial` - Imperial
          * @enum {string}
@@ -3764,15 +3787,6 @@ export interface components {
             video_consent_at: string | null;
             video_consent_by: string | null;
         };
-        /**
-         * @description * `me` - me
-         *     * `coaches` - coaches
-         *     * `team` - team
-         *     * `friends` - friends
-         *     * `everyone` - everyone
-         * @enum {string}
-         */
-        VisibilityD42Enum: "me" | "coaches" | "team" | "friends" | "everyone";
         VolumeEntry: {
             /** Format: uuid */
             readonly id: string;
