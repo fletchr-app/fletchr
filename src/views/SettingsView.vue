@@ -71,7 +71,7 @@ const UNITS: Units[] = ['metric', 'imperial']
 const { visibility: trainingVisibility, error: visibilityError, save: saveVisibility } = useTrainingVisibility()
 const { storage, visibility: profileVisibility, error: profileVisibilityError, save: saveProfileVisibility, equipment: equipmentVisibility, equipmentError, saveEquipment } = useProfileVisibility()
 const push = usePush()
-const PUSH_TYPES = ['notes', 'evaluations', 'thumbs', 'comments', 'team'] as const
+const PUSH_TYPES = ['notes', 'evaluations', 'thumbs', 'comments', 'friends', 'team'] as const
 // Android asks when the switch is turned on. After two refusals it shows no dialog, and only the system settings help.
 const deniedHint = ref(false)
 async function toggleNotifications(event: CustomEvent<{ checked: boolean }>) {

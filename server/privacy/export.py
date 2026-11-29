@@ -136,6 +136,7 @@ def export_user_data(user) -> dict:
             "push_team": profile.push_team,
             "push_thumbs": profile.push_thumbs,
             "push_comments": profile.push_comments,
+            "push_friends": profile.push_friends,
             "avatar": media_zip.AVATAR_NAME if profile.avatar else None,  # the name in the zip of the files
             "avatar_updated_at": profile.avatar_updated_at,
             "video_consent_at": profile.video_consent_at,

@@ -52,6 +52,8 @@ HANDLERS: dict[str, object] = {
     "core.Friendship.to_user": SPECIAL,
     "core.Block.blocker": SPECIAL,  # one per direction: see _blocks
     "core.Block.blocked": SPECIAL,
+    "push.RequestNotice.asker": (IGNORE, "only stops a second push within a day; the source is deactivated"),
+    "push.RequestNotice.asked": (IGNORE, "only stops a second push within a day; the source is deactivated"),
     "push.Device.user": (IGNORE, "the source is deactivated and sends skip inactive users; the target registers its own phones"),
     "core.SocialIdentity.user": (IGNORE, "stays with the old account: its Google ID then points at a deactivated user and cannot sign in"),
     "core.PasswordReset.user": (IGNORE, "dead after the move"),
@@ -64,7 +66,7 @@ HANDLERS: dict[str, object] = {
 }
 
 # Profile fields: copied from the source (the source wins), or left alone. A field in neither list fails the guard test.
-COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "video_consent_at", "video_consent_by"]
+COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "video_consent_at", "video_consent_by"]
 SKIP_FIELDS = ["id", "user", "avatar", "avatar_updated_at", "media_quota_mb"]  # an admin sets the quota of the account, it does not move with the data; the avatar is a file: see FILE_FIELDS
 
 # Every FileField of the project and what happens to its file.

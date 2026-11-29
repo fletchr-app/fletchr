@@ -113,6 +113,7 @@ class Profile(models.Model):
     push_team = models.BooleanField(default=True)
     push_thumbs = models.BooleanField(default=True)
     push_comments = models.BooleanField(default=True)
+    push_friends = models.BooleanField(default=True)
 
     def __str__(self):
         return display_name(self.user)

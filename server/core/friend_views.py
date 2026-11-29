@@ -11,6 +11,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from push import notify
+
 from . import friends
 from .access import archers_visible_to, can_see_avatar, can_see_equipment, openable_person
 from .models import Block, Friendship, User, display_name
@@ -168,12 +170,14 @@ class FriendRequestListView(APIView):
             if existing:
                 existing.accepted_at = timezone.now()
                 existing.save(update_fields=["accepted_at"])
+                notify.friend_accepted(existing)
                 return Response(person_data(request, person, "friend", existing.pk))
             try:
                 with transaction.atomic():
                     f = Friendship.objects.create(from_user=request.user, to_user=person)
             except IntegrityError:  # the other side asked at the same moment
                 raise ValidationError({"user": [gettext("You asked already")]})
+            notify.friend_asked(f)
         return Response(person_data(request, person, "sent", f.pk), status=status.HTTP_201_CREATED)
 
 
@@ -193,6 +197,7 @@ class FriendRequestAcceptView(APIView):
             raise NotFound()
         f.accepted_at = timezone.now()
         f.save(update_fields=["accepted_at"])
+        notify.friend_accepted(f)
         return Response(person_data(request, f.from_user, "friend", f.pk))
 
 

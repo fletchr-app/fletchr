@@ -957,13 +957,14 @@ export default {
     entryNote: 'Team {team}, aus der Fletchr-App',
   },
   push: {
-    channel: { notes: 'Notizen', evaluations: 'Bewertungen', team: 'Team', thumbs: 'Daumen hoch', comments: 'Kommentare' },
+    channel: { notes: 'Notizen', evaluations: 'Bewertungen', team: 'Team', thumbs: 'Daumen hoch', comments: 'Kommentare', friends: 'Freunde' },
     channelHint: {
       notes: 'Ein Trainer hat eine Notiz mit dir geteilt',
       evaluations: 'Ein Trainer hat eine Bewertung mit dir geteilt',
       team: 'Jemand hat eine Einladung oder einen Übernahmecode von dir benutzt',
       thumbs: 'Jemand hat einer deiner Einheiten Daumen hoch gegeben',
       comments: 'Jemand hat eine deiner Einheiten kommentiert',
+      friends: 'Jemand hat dir eine Freundschaftsanfrage geschickt oder deine angenommen',
     },
     open: 'Öffnen',
     settings: {
@@ -975,6 +976,7 @@ export default {
       team: 'Einladungen und Codes benutzt',
       thumbs: 'Daumen hoch für meine Einheiten',
       comments: 'Kommentare zu meinen Einheiten',
+      friends: 'Freundschaftsanfragen',
       teamHint: 'Für Trainer: wenn jemand mit einer Einladung oder einem Übernahmecode von dir beitritt.',
       denied: 'Android hat Benachrichtigungen für Fletchr nicht erlaubt. Schalte sie in den Systemeinstellungen des Handys ein und versuche es hier noch einmal.',
       hint: 'Die Auswahl je Art wird auf dem Server gespeichert und gilt für alle deine Handys. Zum Ändern ist eine Verbindung nötig.',
