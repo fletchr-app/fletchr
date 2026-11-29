@@ -176,6 +176,21 @@ def sees_person(relation, profile, managed=False):
     return profile.visibility in at_least(relation)
 
 
+def openable_person(viewer, user_id):
+    """The person whose profile page `viewer` may open, with the relation, or (None, None): whoever the viewer sees by
+    name (`sees_person`), so friends always, anyone whose profile is `everyone`, and profiles without an account only
+    for their coaches. Inactive accounts never, and minors never for strangers. The same answer for an id that does not exist."""
+    person = User.objects.filter(pk=user_id, is_active=True).select_related("profile").first()
+    if person is None:
+        return None, None
+    relation = relation_to(viewer, person)
+    if not sees_person(relation, person.profile, person.is_managed):
+        return None, None
+    if relation is None and is_minor(person):  # a minor's `everyone` from before a corrected birth date
+        return None, None
+    return person, relation
+
+
 def can_see_avatar(viewer, person):
     """The picture follows the person's `visibility` (`sees_person`). Hidden for an archer under 18 without consent on
     record. MemberSerializer and the roster apply the same rule through `relations_of`: keep them together."""

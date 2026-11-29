@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from core import audience
 from core.access import archers_visible_to, teammates_of
-from core.friends import friends_of
+from core.friends import adult_born_before, friends_of
 from core.audience import at_least
 
 
@@ -99,6 +99,21 @@ class TrainingSessionQuerySet(models.QuerySet):
         team = models.Q(owner__in=teammates_of(viewer), owner__profile__visibility__in=at_least("team"), visibility__in=at_least("team"))
         friends = models.Q(owner__in=friends_of(viewer), visibility__in=at_least("friends"))
         return self.filter(team | friends, owner__is_managed=False)
+
+    def public(self):
+        """Sessions shared with everyone that anyone signed in may read on the owner's profile page, never in the feed of
+        strangers (specs/design/person-profile.md): the owner shows their name to everyone (otherwise a stranger cannot
+        open the profile) and is not under 18 (the level is refused for minors, but a birth date can be corrected)."""
+        return self.filter(
+            visibility="everyone",
+            owner__is_managed=False,
+            owner__is_active=True,
+            owner__profile__visibility="everyone",
+        ).exclude(owner__profile__date_of_birth__gt=adult_born_before())
+
+    def readable_by(self, viewer):
+        """Everything `viewer` may read of other people's sessions as a teammate, friend or stranger (no coach read)."""
+        return self.filter(models.Q(pk__in=self.shared_with(viewer).values("pk")) | models.Q(pk__in=self.public().values("pk")))
 
 
 class TrainingSession(models.Model):

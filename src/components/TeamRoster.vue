@@ -46,7 +46,7 @@ const savedAt = computed(() => {
     <div v-if="offline" class="muted">{{ $t('schedule.savedAsOf', { time: savedAt }) }}</div>
     <ErrorText :message="error" />
     <div v-for="m in data ?? []" :key="m.user_id">
-      <IonItem :detail="false" lines="full">
+      <IonItem :detail="false" lines="full" button :disabled="offline" :router-link="`/archers/${m.user_id}`">
         <AppAvatar slot="start" :name="m.name || $t('team.noName')" :url="m.avatar_url" />
         <IonLabel class="ion-text-wrap">
           <h3>{{ m.name || $t('team.noName') }}{{ String(m.user_id) === String(userId) ? ` (${$t('teams.you')})` : '' }}</h3>

@@ -15,14 +15,18 @@ from push import notify
 from .merge import resolve_session_id
 from .models import Comment, Thumb
 from .serializers import CommentSerializer, OwnSocialSerializer, ThumbListSerializer, ThumbStateSerializer
-from .social import active_own_sessions, author_name, can_delete, readable_sessions, shows_name, social_for
+from .social import active_own_sessions, author_name, can_delete, reactable_sessions, readable_sessions, shows_name, social_for
 
 
-def readable_session(request, session_id):
-    """A session the viewer may see, or 404. A merged id gives the session it went into."""
-    session = readable_sessions(request.user).filter(pk=resolve_session_id(session_id) or session_id).first()
+def readable_session(request, session_id, react=False):
+    """A session the viewer may see, or 404. A merged id gives the session it went into. With `react`: one the viewer may
+    also give a thumbs up on and comment; a stranger reading a public session gets 403 (#181)."""
+    pk = resolve_session_id(session_id) or session_id
+    session = readable_sessions(request.user).filter(pk=pk).first()
     if session is None:
         raise NotFound()
+    if react and not reactable_sessions(request.user).filter(pk=pk).exists():
+        raise PermissionDenied(gettext("Only the archer's team and friends can react to this session"))
     return session
 
 
@@ -35,7 +39,7 @@ class ThumbView(APIView):
 
     @extend_schema(request=None, responses=ThumbStateSerializer)
     def put(self, request, session_id):
-        session = readable_session(request, session_id)
+        session = readable_session(request, session_id, react=True)
         try:
             with transaction.atomic():
                 Thumb.objects.create(session=session, user=request.user)
@@ -63,6 +67,7 @@ class ThumbListView(APIView):
             "thumbs": len(thumbs),
             "mine": any(t.user_id == request.user.pk for t in thumbs),
             "names": [author_name(request.user, t.user, relations) for t in thumbs],
+            "can_react": reactable_sessions(request.user).filter(pk=session.pk).exists(),
         })
 
 
@@ -71,6 +76,7 @@ def comment_data(request, comment, session, relations):
     shown = shows_name(request.user, author, relations)
     return {
         "id": comment.pk,
+        "author_id": author.pk if shown else None,
         "author_name": author_name(request.user, author, relations),
         "author_avatar_url": avatar_url(request, author.pk) if shown and can_see_avatar(request.user, author) else "",
         "mine": author.pk == request.user.pk,
@@ -97,7 +103,7 @@ class CommentListView(APIView):
     @extend_schema(request=CommentSerializer, responses={201: CommentSerializer})
     def post(self, request, session_id):
         """Write a comment. The session's owner is told, unless they wrote it."""
-        session = readable_session(request, session_id)
+        session = readable_session(request, session_id, react=True)
         serializer = CommentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         text = serializer.validated_data["text"]

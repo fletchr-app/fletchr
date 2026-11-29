@@ -172,16 +172,14 @@ def test_the_team_session_is_in_no_other_read_of_a_teammate(world, client_for):
     assert c.get(f"/api/teams/{world['club']['a'].pk}/overview/").status_code == 403
 
 
-# --- the level is accepted, `everyone` not yet -----------------------------------------------------------------------
+# --- the levels are accepted -----------------------------------------------------------------------------------------
 
 
-def test_team_is_accepted_and_everyone_refused(client_for, club):
+def test_team_and_everyone_are_accepted(client_for, club):
     c = client_for(club["archer1"])
-    assert c.put(f"/api/sessions/{uuid.uuid4()}/", {"started_at": "2026-10-18T09:00:00Z", "visibility": "team"}, format="json").status_code == 201
-    res = c.put(f"/api/sessions/{uuid.uuid4()}/", {"started_at": "2026-10-18T09:00:00Z", "visibility": "everyone"}, format="json")
-    assert res.status_code == 400 and "visibility" in res.data
-    assert c.patch("/api/me/", {"profile": {"training_visibility": "team"}}, format="json").status_code == 200
-    assert c.patch("/api/me/", {"profile": {"training_visibility": "everyone"}}, format="json").status_code == 400
+    for level in ("team", "everyone"):
+        assert c.put(f"/api/sessions/{uuid.uuid4()}/", {"started_at": "2026-10-18T09:00:00Z", "visibility": level}, format="json").status_code == 201
+        assert c.patch("/api/me/", {"profile": {"training_visibility": level}}, format="json").status_code == 200
 
 
 def test_the_feed_needs_an_account(client_for, db):

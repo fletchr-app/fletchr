@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 
 import { authReady, useAuth } from '@/composables/useAuth'
 
@@ -9,6 +10,24 @@ declare module 'vue-router' {
     auth?: 'in' | 'account' | 'out'
     /** A top-level screen, reached from the tab bar. */
     tab?: boolean
+  }
+}
+
+/**
+ * One profile page per person, its content by relation (specs/design/person-profile.md): a coach of the archer gets the
+ * coach view at `/archers/:id`, everyone else the narrow profile at `/people/:id`, yourself the Du tab. Every link goes to
+ * `/archers/:id`. Offline the coach view opens as before (it has its own copies); the narrow profile needs a connection.
+ */
+async function coachOrPerson(to: RouteLocationNormalized) {
+  const { api, status } = useAuth()
+  if (status.value !== 'signedIn') return
+  try {
+    const { data, response } = await api.GET('/api/people/{user_id}/', { params: { path: { user_id: Number(to.params.id) } } })
+    if (data?.relation === 'me') return '/you'
+    if (data?.coach_view) return
+    if (data || response.status === 404) return `/people/${to.params.id}`
+  } catch {
+    /* no connection: the coach view */
   }
 }
 
@@ -54,7 +73,8 @@ const router = createRouter({
     { path: '/archers/:id/details', component: () => import('@/views/ArcherDetailsView.vue'), meta: { title: 'Archer details', auth: 'account' } },
     { path: '/archers/:id/sessions', component: () => import('@/views/ArcherTrainingsView.vue'), meta: { title: 'Archer sessions', auth: 'account' } },
     { path: '/archers/:id/notes', component: () => import('@/views/ArcherNotesView.vue'), meta: { title: 'Coach notes', auth: 'account' } },
-    { path: '/archers/:id', component: () => import('@/views/ArcherProfileView.vue'), meta: { title: 'Archer', auth: 'account' } },
+    { path: '/archers/:id', component: () => import('@/views/ArcherProfileView.vue'), meta: { title: 'Archer', auth: 'account' }, beforeEnter: coachOrPerson },
+    { path: '/people/:id', component: () => import('@/views/PersonView.vue'), meta: { title: 'Profile', auth: 'account' } },
     { path: '/equipment', component: () => import('@/views/EquipmentListView.vue'), meta: { title: 'Equipment', auth: 'in' } },
     { path: '/equipment/bows/:id', component: () => import('@/views/BowView.vue'), meta: { title: 'Bow', auth: 'in' } },
     { path: '/equipment/arrow-sets/:id', component: () => import('@/views/ArrowSetView.vue'), meta: { title: 'Arrow set', auth: 'in' } },

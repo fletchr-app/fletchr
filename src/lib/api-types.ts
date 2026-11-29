@@ -783,8 +783,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Photos and videos you may see: your own, those of the archers you coach, and those in sessions your teammates
-         *     shared with the team; newest first.
+         * @description Photos and videos you may see: your own, those of the archers you coach, those in sessions teammates and friends
+         *     shared, and with `session` those of a session shared with everyone; newest first.
          */
         get: operations["media_list"];
         put?: never;
@@ -978,6 +978,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{user_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Who this is, for their profile page: someone whose name you see (a teammate as their profile allows, a friend,
+         *     anyone who shows their name to everyone). Otherwise 404. Their sessions: `/api/people/<id>/sessions/`.
+         */
+        get: operations["people_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{user_id}/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description A person's sessions on their profile page, newest first, as feed cards: those they shared with you as teammate or
+         *     friend, and those shared with everyone. 404 for someone whose profile you may not open (`/api/people/<id>/`).
+         */
+        get: operations["people_sessions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/register/": {
         parameters: {
             query?: never;
@@ -1042,8 +1082,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The owner and their coaches get everything; a teammate gets a session shared with the team without what the
-         *     archer wrote for themselves and their coaches (weather, ratings, goals, notes, equipment come back empty).
+         * @description The owner and their coaches get everything; a teammate, a friend or (for a session shared with everyone) anyone
+         *     else gets it without what the archer wrote for themselves and their coaches (weather, ratings, goals, notes,
+         *     equipment come back empty).
          */
         get: operations["sessions_retrieve"];
         /**
@@ -2132,6 +2173,8 @@ export interface components {
         Comment: {
             /** Format: uuid */
             readonly id: string;
+            /** @description For a link to the profile; null when the name is not shown */
+            readonly author_id: number | null;
             readonly author_name: string;
             /** @description Empty without a picture the viewer may see; opens for an hour */
             readonly author_avatar_url: string;
@@ -2984,6 +3027,36 @@ export interface components {
             /** @description The id of the friendship or request, null for none */
             request: number | null;
         };
+        PersonProfile: {
+            id: number;
+            name: string;
+            /** @description Empty without a picture or when it is not shown to you */
+            avatar_url: string;
+            /**
+             * @description Where you stand: none, friend, sent (you asked), received (they asked)
+             *
+             *     * `none` - none
+             *     * `friend` - friend
+             *     * `sent` - sent
+             *     * `received` - received
+             */
+            state: components["schemas"]["StateEnum"];
+            /** @description The id of the friendship or request, null for none */
+            request: number | null;
+            /**
+             * @description How you stand to them; null for nobody
+             *
+             *     * `me` - me
+             *     * `coaches` - coaches
+             *     * `team` - team
+             *     * `friends` - friends
+             */
+            relation: (components["schemas"]["RelationEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description You may send them a friend request (when `state` is none) */
+            can_ask: boolean;
+            /** @description You may read their training as their coach: the page shows the coach view */
+            coach_view: boolean;
+        };
         Positions: {
             owner: number;
             face: string;
@@ -3133,6 +3206,14 @@ export interface components {
             refresh: string;
             user: components["schemas"]["Me"];
         };
+        /**
+         * @description * `me` - me
+         *     * `coaches` - coaches
+         *     * `team` - team
+         *     * `friends` - friends
+         * @enum {string}
+         */
+        RelationEnum: "me" | "coaches" | "team" | "friends";
         Ring: {
             value: number;
             /**
@@ -3611,6 +3692,8 @@ export interface components {
             mine: boolean;
             /** @description Oldest first, as the roster shows them; "Team member" for someone who hides their name */
             names: string[];
+            /** @description You may give a thumbs up and comment; false for a stranger reading a session shared with everyone */
+            can_react: boolean;
         };
         ThumbState: {
             thumbs: number;
@@ -5704,6 +5787,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    people_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonProfile"];
+                };
+            };
+        };
+    };
+    people_sessions_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedFeedSessionList"];
                 };
             };
         };

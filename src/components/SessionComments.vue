@@ -3,6 +3,7 @@ import { alertController, IonButton, IonIcon, IonTextarea } from '@ionic/vue'
 import { thumbsUp, thumbsUpOutline, trashOutline } from 'ionicons/icons'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -27,11 +28,16 @@ const text = ref('')
 const busy = ref(false)
 const error = ref('')
 const root = ref<HTMLElement | null>(null)
+const router = useRouter()
+// The author's profile, when the server sent the id (only when the name is shown).
+const toAuthor = (id: number | null | undefined) => id && void router.push(`/archers/${id}`)
 
 const offline = computed(() => !reachable.value)
 const names = computed(() => thumbs.data.value?.names.join(', ') ?? '')
 const given = computed(() => thumbs.data.value?.mine ?? false)
 const thumbCount = computed(() => thumbs.data.value?.thumbs ?? 0)
+// A stranger reading a session shared with everyone reads only (#181).
+const canReact = computed(() => thumbs.data.value?.can_react ?? true)
 
 async function toggleThumb() {
   error.value = ''
@@ -107,17 +113,17 @@ if (props.focus) {
     <div v-if="offline" class="faint">{{ $t('social.offline') }}</div>
     <template v-if="comments.data.value">
       <div class="d-flex align-items-center gap-2 thumb-row">
-        <IonButton fill="outline" size="small" :disabled="offline" :aria-pressed="given" @click="toggleThumb">
+        <IonButton fill="outline" size="small" :disabled="offline || !canReact" :aria-pressed="given" @click="toggleThumb">
           <IonIcon slot="start" :icon="given ? thumbsUp : thumbsUpOutline" />
           {{ $t('social.thumb') }} · {{ thumbCount }}
         </IonButton>
       </div>
       <div v-if="names" class="faint">{{ $t('social.thumbsFrom', { names }) }}</div>
       <div v-for="c in comments.data.value" :key="c.id" class="d-flex gap-2 align-items-start comment">
-        <AppAvatar :name="c.author_name" :url="c.author_avatar_url" :size="32" />
+        <AppAvatar :name="c.author_name" :url="c.author_avatar_url" :size="32" @click="toAuthor(c.author_id)" />
         <div class="flex-grow-1 min-w-0">
           <div>
-            <span class="fw-semibold">{{ c.author_name }}</span>
+            <span class="fw-semibold" @click="toAuthor(c.author_id)">{{ c.author_name }}</span>
             <span class="faint small"> · {{ new Date(c.created_at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) }}</span>
           </div>
           <div class="text-pre">{{ c.text }}</div>
@@ -127,7 +133,9 @@ if (props.focus) {
         </IonButton>
       </div>
       <div v-if="comments.data.value.length === 0" class="faint">{{ $t('social.none') }}</div>
+      <div v-if="!canReact" class="faint">{{ $t('person.readOnly') }}</div>
       <IonTextarea
+        v-if="canReact"
         v-model="text"
         :placeholder="$t('social.placeholder')"
         :maxlength="MAX"
@@ -137,7 +145,7 @@ if (props.focus) {
         fill="outline"
         :rows="2"
       />
-      <AppButton :disabled="offline || busy || !text.trim()" @click="send">{{ $t('social.send') }}</AppButton>
+      <AppButton v-if="canReact" :disabled="offline || busy || !text.trim()" @click="send">{{ $t('social.send') }}</AppButton>
     </template>
     <div v-else-if="comments.loading.value" class="faint">{{ $t('common.loading') }}</div>
     <div v-else-if="!offline" class="faint">{{ $t('social.notYet') }}</div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { IonButton, IonItem, IonLabel, IonList, IonListHeader, IonSearchbar, onIonViewWillEnter } from '@ionic/vue'
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppPage from '@/components/AppPage.vue'
@@ -13,6 +14,8 @@ import { canSearch, type Person, withoutRequest, withPerson } from '@/lib/friend
 
 // Friends (specs/design/friends.md): search by name, requests received and sent, the friends. Online only, like comments.
 const { api } = useAuth()
+const router = useRouter()
+const open = (person: Person) => void router.push(`/archers/${person.id}`)
 const lists = useRemote(async () => (await api.GET('/api/friends/')).data ?? null)
 const query = ref('')
 const results = ref<Person[] | null>(null)
@@ -92,12 +95,12 @@ onIonViewWillEnter(() => {
 
       <IonList v-if="results" inset>
         <div v-if="results.length === 0" class="faint px-3 py-2">{{ $t('friends.noResults') }}</div>
-        <IonItem v-for="p in results" :key="p.id">
+        <IonItem v-for="p in results" :key="p.id" button :detail="false" @click="open(p)">
           <AppAvatar slot="start" :name="p.name" :url="p.avatar_url" :size="32" />
           <IonLabel>{{ p.name }}</IonLabel>
-          <IonButton v-if="p.state === 'none'" slot="end" size="small" @click="ask(p)">{{ $t('friends.ask') }}</IonButton>
-          <IonButton v-else-if="p.state === 'received'" slot="end" size="small" @click="accept(p)">{{ $t('friends.accept') }}</IonButton>
-          <IonButton v-else-if="p.state === 'sent'" slot="end" size="small" fill="outline" @click="drop(p)">{{ $t('friends.takeBack') }}</IonButton>
+          <IonButton v-if="p.state === 'none'" slot="end" size="small" @click.stop="ask(p)">{{ $t('friends.ask') }}</IonButton>
+          <IonButton v-else-if="p.state === 'received'" slot="end" size="small" @click.stop="accept(p)">{{ $t('friends.accept') }}</IonButton>
+          <IonButton v-else-if="p.state === 'sent'" slot="end" size="small" fill="outline" @click.stop="drop(p)">{{ $t('friends.takeBack') }}</IonButton>
           <span v-else slot="end" class="faint">{{ $t('friends.friend') }}</span>
         </IonItem>
       </IonList>
@@ -105,25 +108,25 @@ onIonViewWillEnter(() => {
       <template v-if="lists.data.value">
         <IonList v-if="lists.data.value.received.length" inset>
           <IonListHeader>{{ $t('friends.received') }}</IonListHeader>
-          <IonItem v-for="p in lists.data.value.received" :key="p.id">
+          <IonItem v-for="p in lists.data.value.received" :key="p.id" button :detail="false" @click="open(p)">
             <AppAvatar slot="start" :name="p.name" :url="p.avatar_url" :size="32" />
             <IonLabel>{{ p.name }}</IonLabel>
-            <IonButton slot="end" size="small" fill="outline" @click="drop(p)">{{ $t('friends.decline') }}</IonButton>
-            <IonButton slot="end" size="small" @click="accept(p)">{{ $t('friends.accept') }}</IonButton>
+            <IonButton slot="end" size="small" fill="outline" @click.stop="drop(p)">{{ $t('friends.decline') }}</IonButton>
+            <IonButton slot="end" size="small" @click.stop="accept(p)">{{ $t('friends.accept') }}</IonButton>
           </IonItem>
         </IonList>
         <IonList v-if="lists.data.value.sent.length" inset>
           <IonListHeader>{{ $t('friends.sent') }}</IonListHeader>
-          <IonItem v-for="p in lists.data.value.sent" :key="p.id">
+          <IonItem v-for="p in lists.data.value.sent" :key="p.id" button :detail="false" @click="open(p)">
             <AppAvatar slot="start" :name="p.name" :url="p.avatar_url" :size="32" />
             <IonLabel>{{ p.name }}</IonLabel>
-            <IonButton slot="end" size="small" fill="outline" @click="drop(p)">{{ $t('friends.takeBack') }}</IonButton>
+            <IonButton slot="end" size="small" fill="outline" @click.stop="drop(p)">{{ $t('friends.takeBack') }}</IonButton>
           </IonItem>
         </IonList>
         <IonList inset>
           <IonListHeader>{{ $t('friends.list') }}</IonListHeader>
           <div v-if="lists.data.value.friends.length === 0" class="faint px-3 py-2">{{ $t('friends.none') }}</div>
-          <IonItem v-for="p in lists.data.value.friends" :key="p.id">
+          <IonItem v-for="p in lists.data.value.friends" :key="p.id" button :detail="false" @click="open(p)">
             <AppAvatar slot="start" :name="p.name" :url="p.avatar_url" :size="32" />
             <IonLabel>{{ p.name }}</IonLabel>
           </IonItem>

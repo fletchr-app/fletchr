@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 18:43+0100\n"
+"POT-Creation-Date: 2026-11-29 19:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,15 +34,15 @@ msgstr ""
 msgid "You are already a member of this team"
 msgstr ""
 
-#: core/access.py:193 training/views.py:207
+#: core/access.py:208 training/views.py:232
 msgid "Only the archer can choose who sees this"
 msgstr ""
 
-#: core/access.py:195 core/serializers.py:55
+#: core/access.py:210 core/serializers.py:55
 msgid "Not available yet"
 msgstr ""
 
-#: core/access.py:197
+#: core/access.py:212
 msgid "Archers under 18 can share with their friends at most"
 msgstr ""
 
@@ -72,11 +72,11 @@ msgid ""
 "over by an archer."
 msgstr ""
 
-#: core/friend_views.py:100
+#: core/friend_views.py:124
 msgid "You are friends already"
 msgstr ""
 
-#: core/friend_views.py:102 core/friend_views.py:111
+#: core/friend_views.py:126 core/friend_views.py:135
 msgid "You asked already"
 msgstr ""
 
@@ -542,12 +542,12 @@ msgstr ""
 msgid "Only the archer or whoever added it can change a photo or video"
 msgstr ""
 
-#: media/views.py:100 notes/views.py:146 training/schedule_views.py:268
-#: training/views.py:201
+#: media/views.py:101 notes/views.py:146 training/schedule_views.py:268
+#: training/views.py:226
 msgid "Give the id of the archer"
 msgstr ""
 
-#: media/views.py:107
+#: media/views.py:108
 msgid ""
 "Video of an archer under 18 needs the consent of the parents first. A "
 "coach can record it on the archer's page."
@@ -778,7 +778,7 @@ msgstr ""
 msgid "Position is out of range"
 msgstr ""
 
-#: training/serializers.py:57 training/views.py:469 training/views.py:530
+#: training/serializers.py:57 training/views.py:494 training/views.py:555
 msgid "Unknown target face"
 msgstr ""
 
@@ -826,87 +826,91 @@ msgstr ""
 msgid "The end can't be before the start"
 msgstr ""
 
-#: training/social.py:31
+#: training/social.py:38
 msgid "Team member"
 msgstr ""
 
-#: training/social_views.py:105
+#: training/social_views.py:29
+msgid "Only the archer's team and friends can react to this session"
+msgstr ""
+
+#: training/social_views.py:110
 msgid "Write something first"
 msgstr ""
 
-#: training/social_views.py:119
+#: training/social_views.py:124
 msgid "Only the author, the archer and their coaches can delete a comment"
 msgstr ""
 
-#: training/views.py:75 training/views.py:195
+#: training/views.py:80 training/views.py:220
 msgid "Only the archer can change a session"
 msgstr ""
 
-#: training/views.py:81
+#: training/views.py:86
 msgid "Choose the type of session first"
 msgstr ""
 
-#: training/views.py:182
+#: training/views.py:207
 msgid "This session was deleted"
 msgstr ""
 
-#: training/views.py:268
+#: training/views.py:293
 msgid "This end id belongs to another session"
 msgstr ""
 
-#: training/views.py:274
+#: training/views.py:299
 msgid "Another end of this session has this index"
 msgstr ""
 
-#: training/views.py:276
+#: training/views.py:301
 msgid "A shot id is already used in another end"
 msgstr ""
 
-#: training/views.py:305
+#: training/views.py:330
 msgid "This entry id belongs to another session"
 msgstr ""
 
-#: training/views.py:336 training/views.py:515
+#: training/views.py:361 training/views.py:540
 msgid "Only coaches can see the team overview"
 msgstr ""
 
-#: training/views.py:417
+#: training/views.py:442
 msgid "owner and weeks must be numbers"
 msgstr ""
 
-#: training/views.py:419
+#: training/views.py:444
 msgid "Between 1 and 52"
 msgstr ""
 
-#: training/views.py:423 training/views.py:466
+#: training/views.py:448 training/views.py:491
 msgid "Unknown time zone"
 msgstr ""
 
-#: training/views.py:462
+#: training/views.py:487
 msgid "owner, distance_m and setup must be numbers"
 msgstr ""
 
-#: training/views.py:476
+#: training/views.py:501
 msgid "Use a date like 2026-10-25"
 msgstr ""
 
-#: training/views.py:517
+#: training/views.py:542
 msgid "The ranking is switched off for this team"
 msgstr ""
 
-#: training/views.py:523
+#: training/views.py:548
 msgid "days and distance_m must be numbers"
 msgstr ""
 
-#: training/views.py:525
+#: training/views.py:550
 msgid "Between 1 and 365"
 msgstr ""
 
-#: training/views.py:528
+#: training/views.py:553
 msgid "Give face and distance_m together"
 msgstr ""
 
-#: training/views.py:560
+#: training/views.py:585
 msgid "owner must be a number"
 msgstr ""
 
