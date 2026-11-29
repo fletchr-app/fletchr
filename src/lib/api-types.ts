@@ -481,6 +481,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/friends/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your friends, the requests you received and the ones you sent, newest first. */
+        get: operations["friends_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Ask someone to be your friend. When they asked you already, this accepts their request (200). Someone you may
+         *     not ask gives the same 404 as an id that does not exist.
+         */
+        post: operations["friends_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/requests/{request_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Decline a request you received, or take back one you sent. Nobody is told. */
+        delete: operations["friends_requests_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/requests/{request_id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accept a request you received. */
+        post: operations["friends_requests_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gone/": {
         parameters: {
             query?: never;
@@ -881,6 +952,26 @@ export interface paths {
         put?: never;
         /** @description Set a new password with the code from the mail. All sessions of the account are signed out. */
         post: operations["password_reset_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description People whose name contains `q` and whom you may ask: who shows their name to everyone (adults only), and
+         *     teammates and friends whose name you see. At most 20, by name.
+         */
+        get: operations["people_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1794,6 +1885,9 @@ export interface components {
             radius_cm: number;
             sets: components["schemas"]["ArrowSetStats"][];
         };
+        AskRequest: {
+            user: number;
+        };
         AttachRequest: {
             /** @description Whose rows of the event */
             archer: number;
@@ -2363,13 +2457,18 @@ export interface components {
             location?: string;
             title?: string;
             description?: string;
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["VisibilityD42Enum"];
             /** Format: uuid */
             readonly event: string;
             readonly event_info: components["schemas"]["EventInfo"] | null;
             readonly ends: components["schemas"]["End"][];
             readonly volume_arrows: number;
             readonly social: components["schemas"]["Social"];
+        };
+        Friends: {
+            friends: components["schemas"]["Person"][];
+            received: components["schemas"]["Person"][];
+            sent: components["schemas"]["Person"][];
         };
         GoogleSignInRequest: {
             /** @description From the Google sign-in on the phone */
@@ -2476,7 +2575,7 @@ export interface components {
             /** Format: int64 */
             frame_count?: number | null;
             note?: string;
-            visibility?: (components["schemas"]["VisibilityA4eEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            visibility?: (components["schemas"]["VisibilityD42Enum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -2544,9 +2643,10 @@ export interface components {
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: (components["schemas"]["VisibilityA4eEnum"] | components["schemas"]["NullEnum"]) | null;
+            visibility?: (components["schemas"]["VisibilityD42Enum"] | components["schemas"]["NullEnum"]) | null;
         };
         Member: {
             readonly user_id: number;
@@ -2867,6 +2967,23 @@ export interface components {
             /** @description Whether coaches see the table that compares the archers */
             show_ranking?: boolean;
         };
+        Person: {
+            id: number;
+            name: string;
+            /** @description Empty without a picture or when it is not shown to you */
+            avatar_url: string;
+            /**
+             * @description Where you stand: none, friend, sent (you asked), received (they asked)
+             *
+             *     * `none` - none
+             *     * `friend` - friend
+             *     * `sent` - sent
+             *     * `received` - received
+             */
+            state: components["schemas"]["StateEnum"];
+            /** @description The id of the friendship or request, null for none */
+            request: number | null;
+        };
         Positions: {
             owner: number;
             face: string;
@@ -2896,6 +3013,7 @@ export interface components {
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
             training_visibility?: components["schemas"]["TrainingVisibilityEnum"];
@@ -2905,9 +3023,10 @@ export interface components {
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["VisibilityD42Enum"];
             /** @description Notify me when a coach shares a note with me */
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
@@ -2942,6 +3061,7 @@ export interface components {
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
             training_visibility?: components["schemas"]["TrainingVisibilityEnum"];
@@ -2951,9 +3071,10 @@ export interface components {
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["VisibilityD42Enum"];
             /** @description Notify me when a coach shares a note with me */
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
@@ -3112,7 +3233,7 @@ export interface components {
             title?: string;
             description?: string;
             weather?: string;
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["VisibilityD42Enum"];
             setup?: number | null;
             readonly setup_info: components["schemas"]["SetupInfo"] | null;
             physical_rating?: number | null;
@@ -3192,7 +3313,7 @@ export interface components {
             location?: string;
             title?: string;
             description?: string;
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["VisibilityD42Enum"];
             setup?: number | null;
             /** Format: uuid */
             readonly event: string;
@@ -3268,9 +3389,10 @@ export interface components {
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["VisibilityD42Enum"];
         };
         Setup: {
             readonly id: number;
@@ -3438,6 +3560,14 @@ export interface components {
              */
             y: number;
         };
+        /**
+         * @description * `none` - none
+         *     * `friend` - friend
+         *     * `sent` - sent
+         *     * `received` - received
+         * @enum {string}
+         */
+        StateEnum: "none" | "friend" | "sent" | "received";
         Stats: {
             owner: number;
             tz: string;
@@ -3529,10 +3659,11 @@ export interface components {
          * @description * `me` - me
          *     * `coaches` - coaches
          *     * `team` - team
+         *     * `friends` - friends
          *     * `everyone` - everyone
          * @enum {string}
          */
-        TrainingVisibilityEnum: "me" | "coaches" | "team" | "everyone";
+        TrainingVisibilityEnum: "me" | "coaches" | "team" | "friends" | "everyone";
         /**
          * @description * `metric` - Metric
          *     * `imperial` - Imperial
@@ -3554,10 +3685,11 @@ export interface components {
          * @description * `me` - me
          *     * `coaches` - coaches
          *     * `team` - team
+         *     * `friends` - friends
          *     * `everyone` - everyone
          * @enum {string}
          */
-        VisibilityA4eEnum: "me" | "coaches" | "team" | "everyone";
+        VisibilityD42Enum: "me" | "coaches" | "team" | "friends" | "everyone";
         VolumeEntry: {
             /** Format: uuid */
             readonly id: string;
@@ -4685,6 +4817,99 @@ export interface operations {
             };
         };
     };
+    friends_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Friends"];
+                };
+            };
+        };
+    };
+    friends_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AskRequest"];
+                "multipart/form-data": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+        };
+    };
+    friends_requests_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    friends_requests_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+        };
+    };
     gone_list: {
         parameters: {
             query?: {
@@ -5458,6 +5683,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    people_list: {
+        parameters: {
+            query?: {
+                /** @description At least 2 characters of the name */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
             };
         };
     };

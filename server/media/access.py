@@ -3,6 +3,7 @@
 from django.db.models import Q
 
 from core.access import archers_visible_to, teammates_of
+from core.friends import friends_of
 from core.models import User
 from core.claims import can_write_sessions_of
 
@@ -16,12 +17,12 @@ def visible_media(user):
 
 
 def shared_media(user):
-    """Photos and clips in sessions teammates shared with the team (`TrainingSession.objects.shared_with`), read only.
+    """Photos and clips in sessions teammates or friends shared (`TrainingSession.objects.shared_with`), read only.
     Not those of an archer under 18 whose parents' consent is not on record (photos follow the rule of the profile
     picture, videos the rule for filming). Clips in no session are never shared with the team."""
     from training.models import TrainingSession
 
-    owners = list(User.objects.filter(pk__in=teammates_of(user)).select_related("profile"))
+    owners = list(User.objects.filter(Q(pk__in=teammates_of(user)) | Q(pk__in=friends_of(user))).select_related("profile"))
     photos_ok = [o.pk for o in owners if o.profile.avatar_allowed]
     videos_ok = [o.pk for o in owners if o.profile.video_allowed]
     allowed = Q(kind=Media.Kind.PHOTO, owner__in=photos_ok) | Q(kind=Media.Kind.VIDEO, owner__in=videos_ok)

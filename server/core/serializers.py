@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from rest_framework import serializers
 
+from .friends import is_minor
 from . import access, audience
 from .avatar import sign_link
 from .models import COACH_ROLES, ClaimCode, Invite, Profile, Role, Team, TeamMember, User
@@ -52,6 +53,8 @@ class ProfileSerializer(serializers.ModelSerializer):
     def validate_visibility(self, value):
         if value not in audience.PROFILE_ACCEPTED:
             raise serializers.ValidationError(gettext("Not available yet"))
+        if audience.wider(value, audience.MINOR_PROFILE_MAX) and is_minor(self.context["request"].user):
+            raise serializers.ValidationError(gettext("Archers under 18 cannot be found by people outside their teams"))
         return value
 
     def get_avatar_url(self, profile) -> str:

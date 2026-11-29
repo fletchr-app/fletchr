@@ -3,10 +3,11 @@ import { ref, watch } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { errorMessage } from '@/lib/errors'
 
-// Who sees my name and picture in the team (account only, kept on the server). `null` until the server has said, and for an older server
-// that does not know the setting: the screen then hides it, a saved choice would be lost quietly.
-export type ProfileVisibility = 'team' | 'coaches' | 'me'
-export const PROFILE_VISIBILITIES: ProfileVisibility[] = ['team', 'coaches', 'me']
+// Who sees my name and picture (account only, kept on the server); `everyone` also makes me findable by name, and friends see it
+// whatever the choice. `null` until the server has said, and for an older server that does not know the setting: the screen then hides it,
+// a saved choice would be lost quietly.
+export type ProfileVisibility = 'everyone' | 'team' | 'coaches' | 'me'
+export const PROFILE_VISIBILITIES: ProfileVisibility[] = ['everyone', 'team', 'coaches', 'me']
 
 const visibility = ref<ProfileVisibility | null>(null)
 const error = ref('')

@@ -1,8 +1,9 @@
 """Everything the server holds about one user, as one document (GDPR right of access and portability)."""
 
+from django.db.models import Q
 from django.utils import timezone
 
-from core.models import TeamMember, display_name
+from core.models import Friendship, TeamMember, display_name
 from evaluations.defaults import localize
 from evaluations.models import Evaluation
 from equipment.models import ArrowSet, Bow, Setup
@@ -189,5 +190,14 @@ def export_user_data(user) -> dict:
         "thumbs_i_gave": [
             {"session_of": display_name(t.session.owner), "session_started_at": t.session.started_at, "created_at": t.created_at}
             for t in Thumb.objects.filter(user=user).exclude(session__owner=user).select_related("session__owner__profile").order_by("created_at")
+        ],
+        "friends": [
+            {
+                "person": display_name(f.to_user if f.from_user_id == user.pk else f.from_user),
+                "asked_by": "me" if f.from_user_id == user.pk else "them",
+                "asked_at": f.created_at,
+                "accepted_at": f.accepted_at,
+            }
+            for f in Friendship.objects.filter(Q(from_user=user) | Q(to_user=user)).select_related("from_user__profile", "to_user__profile").order_by("created_at")
         ],
     }

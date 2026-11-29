@@ -290,3 +290,22 @@ class Tombstone(models.Model):
 
     def __str__(self):
         return f"{self.kind} {self.uid} gone for {self.owner_id}"
+
+
+class Friendship(models.Model):
+    """Two archers who are friends (specs/design/friends.md). A request until the person asked accepts it
+    (`accepted_at` set). One row per pair, whoever asked: crossing requests cannot make two."""
+
+    from_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="friend_requests_sent")
+    to_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="friend_requests_received")
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(models.functions.Least("from_user", "to_user"), models.functions.Greatest("from_user", "to_user"), name="one_friendship_per_pair"),
+            models.CheckConstraint(condition=~models.Q(from_user=models.F("to_user")), name="no_friendship_with_oneself"),
+        ]
+
+    def __str__(self):
+        return f"{self.from_user_id} -> {self.to_user_id}" + ("" if self.accepted_at else " (asked)")

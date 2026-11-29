@@ -32,3 +32,4 @@ Implementation plans, checklist-style. Files are named `YYYY-MM-DD-topic.md`. Ne
 - [2026-11-28-session-cards.md](2026-11-28-session-cards.md): Training tab as cards (title, description, place, score/max, face with the most arrows), `title` and `description` on sessions. **implemented, not yet checked on a phone**
 - [2026-11-28-feed.md](2026-11-28-feed.md): feed on Start, tab Du, Training tab goes, `team` accepted, `/api/feed/` and the shared session page (#77). **implemented**
 - [2026-11-28-thumbs-comments.md](2026-11-28-thumbs-comments.md): thumbs up and comments, `/api/me/social/`, `social` on feed items, pushes `thumb` and `comment` (#77). **implemented**
+- [2026-11-29-friends.md](2026-11-29-friends.md): `Friendship`, search, requests, level `friends`, Friends screen (#77). **implemented**

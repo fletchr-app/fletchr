@@ -204,6 +204,10 @@ DE = {
     "Tap to see who.": "Tippe, um zu sehen, von wem.",
     "New comment on your session": "Neuer Kommentar zu deiner Einheit",
     "Tap to read the comment.": "Tippe, um den Kommentar zu lesen.",
+    "Archers under 18 can share with their friends at most": "Unter 18 kannst du höchstens mit deinen Freunden teilen",
+    "Archers under 18 cannot be found by people outside their teams": "Unter 18 kannst du nicht von Leuten außerhalb deiner Teams gefunden werden",
+    "You are friends already": "Ihr seid schon befreundet",
+    "You asked already": "Du hast schon gefragt",
 }
 
 PATH ="locale/de/LC_MESSAGES/django.po"
