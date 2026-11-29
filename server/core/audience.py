@@ -3,9 +3,9 @@ through `at_least`, never by listing values. `core.access` re-exports these (thi
 models can take their choices from it)."""
 
 AUDIENCES = ("me", "coaches", "team", "friends", "everyone")
-# Only these are accepted by the serializers until the wider levels are built. `team` and `friends` reach the feed (#77);
-# `everyone` waits for a place to browse sessions of everyone.
-ACCEPTED = ("me", "coaches", "team", "friends")
+# What the serializers accept. `team` and `friends` reach the feed (#77); `everyone` adds the person's profile page for
+# anyone who may open it, never the feed of strangers (specs/design/person-profile.md).
+ACCEPTED = AUDIENCES
 DEFAULT = "coaches"
 # Who sees a person's name and picture (`Profile.visibility`). `everyone` makes them findable by name; friends see the
 # name whatever the level (specs/design/friends.md), so `friends` is no choice here.

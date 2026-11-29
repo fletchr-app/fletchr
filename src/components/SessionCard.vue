@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IonButton, IonCard, IonCardContent, IonIcon } from '@ionic/vue'
-import { chatbubbleOutline, heartOutline, lockClosedOutline, peopleOutline, thumbsUp, thumbsUpOutline } from 'ionicons/icons'
+import { chatbubbleOutline, globeOutline, heartOutline, lockClosedOutline, peopleOutline, thumbsUp, thumbsUpOutline } from 'ionicons/icons'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -16,11 +16,14 @@ const FACE_MAX_PX = 260
 // most arrows. Everything else is on the session page, which a tap opens. A team training without a session of the archer
 // shows the training and what is in it.
 // With `social` (the feed): a thumb button with the count, the number of comments and the latest comment in one line.
-const props = defineProps<{ row: SessionRow; name?: string; avatarUrl?: string; offline?: boolean }>()
+// `readOnly`: a stranger reading a session shared with everyone, who sees the counts but gives no thumb (#181).
+// A tap on the head of someone else's card opens their profile.
+const props = defineProps<{ row: SessionRow; name?: string; avatarUrl?: string; offline?: boolean; readOnly?: boolean }>()
 const emit = defineEmits<{ thumb: [row: SessionRow] }>()
 const latest = computed(() => (props.row.social ? latestLine(props.row.social) : ''))
 const router = useRouter()
 const toComments = () => void router.push(`${props.row.to}?comments=1`)
+const toPerson = () => props.row.person?.id && void router.push(`/archers/${props.row.person.id}`)
 
 const face = computed(() => (props.row.face ? getFace(props.row.face.face) : undefined))
 // A teammate's row brings its owner; the archer's own rows take the name and picture the list passes.
@@ -32,9 +35,9 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
   <IonCard :router-link="row.to" button class="session-card">
     <IonCardContent class="d-flex flex-column gap-2">
       <div class="d-flex align-items-center gap-2">
-        <AppAvatar v-if="who.name" :name="who.name" :url="who.avatarUrl" :size="36" />
+        <AppAvatar v-if="who.name" :name="who.name" :url="who.avatarUrl" :size="36" @click.stop.prevent="toPerson" />
         <div class="flex-grow-1 min-w-0">
-          <div v-if="who.name" class="fw-semibold text-truncate">{{ who.name }}</div>
+          <div v-if="who.name" class="fw-semibold text-truncate" @click.stop.prevent="toPerson">{{ who.name }}</div>
           <div class="faint meta">
             {{ when }}{{ row.location ? ` · ${row.location}` : '' }}
             <template v-if="!row.finished"> · {{ $t('training.inProgress') }}</template>
@@ -43,6 +46,7 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
         <IonIcon v-if="row.visibility === 'me'" :icon="lockClosedOutline" :aria-label="$t('visibility.private')" :title="$t('visibility.private')" />
         <IonIcon v-else-if="row.visibility === 'team'" :icon="peopleOutline" :aria-label="$t('visibility.shared')" :title="$t('visibility.shared')" />
         <IonIcon v-else-if="row.visibility === 'friends'" :icon="heartOutline" :aria-label="$t('visibility.sharedFriends')" :title="$t('visibility.sharedFriends')" />
+        <IonIcon v-else-if="row.visibility === 'everyone'" :icon="globeOutline" :aria-label="$t('visibility.sharedEveryone')" :title="$t('visibility.sharedEveryone')" />
       </div>
 
       <div>
@@ -63,7 +67,7 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
             fill="clear"
             size="small"
             class="thumb"
-            :disabled="offline"
+            :disabled="offline || readOnly"
             :aria-pressed="row.social.mine"
             :aria-label="$t(row.social.mine ? 'social.thumbTakeBack' : 'social.thumbGive')"
             @click.stop.prevent="emit('thumb', row)"

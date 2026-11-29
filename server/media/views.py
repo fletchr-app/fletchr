@@ -63,8 +63,8 @@ class MediaFilter(django_filters.FilterSet):
 
 
 class MediaListView(generics.ListAPIView):
-    """Photos and videos you may see: your own, those of the archers you coach, and those in sessions your teammates
-    shared with the team; newest first."""
+    """Photos and videos you may see: your own, those of the archers you coach, those in sessions teammates and friends
+    shared, and with `session` those of a session shared with everyone; newest first."""
 
     serializer_class = MediaSerializer
     filterset_class = MediaFilter
@@ -72,7 +72,8 @@ class MediaListView(generics.ListAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Media.objects.none()
-        return readable_media(self.request.user)
+        # Public sessions of strangers only when asking for one session (their page).
+        return readable_media(self.request.user, public="session" in self.request.query_params)
 
 
 class MediaDetailView(APIView):

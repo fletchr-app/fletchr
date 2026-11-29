@@ -15,10 +15,17 @@ from .models import Comment, Thumb, TrainingSession
 LATEST_CHARS = 140  # what a card shows of the latest comment; the app cuts it to one line
 
 
-def readable_sessions(viewer):
-    """The sessions `viewer` may see at all: the coach read (`visible_to`) and the teammates' read (`shared_with`)."""
+def reactable_sessions(viewer):
+    """The sessions `viewer` may give a thumbs up on and comment: the coach read (`visible_to`) and the read of teammates
+    and friends (`shared_with`). Not a stranger's read of a public session, until blocking exists (#181)."""
     sessions = TrainingSession.objects
     return sessions.filter(Q(pk__in=sessions.visible_to(viewer).values("pk")) | Q(pk__in=sessions.shared_with(viewer).values("pk")))
+
+
+def readable_sessions(viewer):
+    """The sessions `viewer` may see at all, thumbs and comments included: `reactable_sessions` and public sessions."""
+    sessions = TrainingSession.objects
+    return sessions.filter(Q(pk__in=reactable_sessions(viewer).values("pk")) | Q(pk__in=sessions.public().values("pk")))
 
 
 def shows_name(viewer, author, relations):

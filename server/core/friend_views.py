@@ -12,7 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from . import friends
-from .access import can_see_avatar
+from .access import archers_visible_to, can_see_avatar, openable_person
 from .models import Friendship, User, display_name
 from .serializers import avatar_url
 
@@ -25,6 +25,12 @@ class PersonSerializer(serializers.Serializer):
     avatar_url = serializers.CharField(help_text="Empty without a picture or when it is not shown to you")
     state = serializers.ChoiceField(choices=STATES, help_text="Where you stand: none, friend, sent (you asked), received (they asked)")
     request = serializers.IntegerField(allow_null=True, help_text="The id of the friendship or request, null for none")
+
+
+class PersonProfileSerializer(PersonSerializer):
+    relation = serializers.ChoiceField(choices=["me", "coaches", "team", "friends"], allow_null=True, help_text="How you stand to them; null for nobody")
+    can_ask = serializers.BooleanField(help_text="You may send them a friend request (when `state` is none)")
+    coach_view = serializers.BooleanField(help_text="You may read their training as their coach: the page shows the coach view")
 
 
 class FriendsSerializer(serializers.Serializer):
@@ -60,6 +66,24 @@ class PeopleView(APIView):
         """People whose name contains `q` and whom you may ask: who shows their name to everyone (adults only), and
         teammates and friends whose name you see. At most 20, by name."""
         return Response(people_data(request, list(friends.search(request.user, request.query_params.get("q", "")))))
+
+
+class PersonView(APIView):
+    @extend_schema(responses=PersonProfileSerializer)
+    def get(self, request, user_id):
+        """Who this is, for their profile page: someone whose name you see (a teammate as their profile allows, a friend,
+        anyone who shows their name to everyone). Otherwise 404. Their sessions: `/api/people/<id>/sessions/`."""
+        person, relation = openable_person(request.user, user_id)
+        if person is None:
+            raise NotFound()
+        state, request_id = friends.state_of(request.user, [person]).get(person.pk, ("none", None))
+        me = person.pk == request.user.pk
+        return Response({
+            **person_data(request, person, state, request_id),
+            "relation": relation,
+            "can_ask": not me and not person.is_managed and state == "none" and friends.may_ask(request.user, person),
+            "coach_view": not me and archers_visible_to(request.user).filter(pk=person.pk).exists(),
+        })
 
 
 class FriendsView(APIView):

@@ -18,7 +18,7 @@ const row = (id: string, started_at: string): SessionRow => ({
 test("a teammate's session becomes a card row with its owner", () => {
   const r = feedRow(session());
   assert.equal(r.to, '/sessions/s1');
-  assert.deepEqual(r.person, { name: 'Robin', avatarUrl: 'https://x/avatar' });
+  assert.deepEqual(r.person, { name: 'Robin', avatarUrl: 'https://x/avatar', id: 7 });
   assert.equal(r.points, 27);
   assert.equal(r.maxPoints, 30);
   assert.equal(r.arrows, 7);

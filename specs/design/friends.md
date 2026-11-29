@@ -15,7 +15,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 - **`everyone`** means every registered user of this server, not the web (decided 2026-11-29). For sessions it comes in the next step. For the profile it comes now: it is what makes someone findable.
 - **Search by name** (decided 2026-11-29). Someone who hides their name is not found.
 - **Minors** (under 18 by `date_of_birth`; unknown age counts as adult, as for video **[fact]** `Profile.video_allowed`): at most `team` for the profile, so never found by strangers; at most `friends` for sessions; friend requests only with people who share a team with them (decided 2026-11-29, until the legal review #63 says otherwise).
-- **Not in this step**: push for requests and acceptances (#180), removing a friend and blocking (#181), level `everyone` for sessions and a place to browse sessions of everyone (next step).
+- **Not in this step**: push for requests and acceptances (#180), removing a friend and blocking (#181), level `everyone` for sessions (done in [person-profile.md](person-profile.md), on the profile page rather than a place to browse).
 
 ## Who is found
 

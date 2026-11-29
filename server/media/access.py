@@ -16,8 +16,9 @@ def visible_media(user):
     return Media.objects.visible_to(user).select_related("owner__profile", "event__team")
 
 
-def shared_media(user):
-    """Photos and clips in sessions teammates or friends shared (`TrainingSession.objects.shared_with`), read only.
+def shared_media(user, public=True):
+    """Photos and clips in sessions teammates or friends shared (`TrainingSession.objects.shared_with`) and in public
+    sessions (`public`), read only.
     Not those of an archer under 18 whose parents' consent is not on record (photos follow the rule of the profile
     picture, videos the rule for filming). Clips in no session are never shared with the team."""
     from training.models import TrainingSession
@@ -26,12 +27,17 @@ def shared_media(user):
     photos_ok = [o.pk for o in owners if o.profile.avatar_allowed]
     videos_ok = [o.pk for o in owners if o.profile.video_allowed]
     allowed = Q(kind=Media.Kind.PHOTO, owner__in=photos_ok) | Q(kind=Media.Kind.VIDEO, owner__in=videos_ok)
-    return Media.objects.filter(allowed, session__in=TrainingSession.objects.shared_with(user))
+    shared = Q(allowed, session__in=TrainingSession.objects.shared_with(user))
+    if not public:
+        return Media.objects.filter(shared)
+    everyone = Media.objects.filter(session__in=TrainingSession.objects.public())  # adults only: no consent needed
+    return Media.objects.filter(shared | Q(pk__in=everyone.values("pk")))
 
 
-def readable_media(user):
-    """What `user` may look at: `visible_media`, and the clips of sessions teammates shared with the team."""
-    return Media.objects.filter(Q(pk__in=Media.objects.visible_to(user).values("pk")) | Q(pk__in=shared_media(user).values("pk"))).select_related(
+def readable_media(user, public=True):
+    """What `user` may look at: `visible_media` and `shared_media`. `public=False` leaves out the public sessions of
+    strangers, for lists that are not about one session (otherwise they would hold every public photo of the server)."""
+    return Media.objects.filter(Q(pk__in=Media.objects.visible_to(user).values("pk")) | Q(pk__in=shared_media(user, public).values("pk"))).select_related(
         "owner__profile", "event__team"
     )
 

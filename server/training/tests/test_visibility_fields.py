@@ -15,8 +15,8 @@ from training.tests.test_training import SESSION, new_id
 
 def test_the_scale_is_ordered_in_one_place():
     assert at_least("me") == AUDIENCES and at_least("coaches") == ("coaches", "team", "friends", "everyone") and at_least("everyone") == ("everyone",)
-    assert [clamp(a) for a in AUDIENCES] == ["me", "coaches", "team", "friends", "friends"] and clamp("nonsense") == "me"
-    assert ACCEPTED == ("me", "coaches", "team", "friends")
+    assert [clamp(a) for a in AUDIENCES] == list(AUDIENCES) and clamp("nonsense") == "me"
+    assert ACCEPTED == AUDIENCES
 
 
 def test_a_new_session_starts_with_the_archers_default(client_for, club):
@@ -33,13 +33,11 @@ def test_a_new_session_starts_with_the_archers_default(client_for, club):
     assert client_for(owner).put(f"/api/sessions/{sid}/", {**SESSION, "visibility": "coaches"}, format="json").data["visibility"] == "coaches"
 
 
-@pytest.mark.parametrize("level", ["everyone"])
-def test_everyone_is_refused_for_sessions_the_default_and_clips(level, client_for, club):
+def test_everyone_is_accepted_for_sessions_the_default_and_clips_but_not_nonsense(client_for, club):
     c = client_for(club["archer1"])
-    res = c.put(f"/api/sessions/{new_id()}/", {**SESSION, "visibility": level}, format="json")
-    assert res.status_code == 400 and "visibility" in res.data
-    assert c.patch("/api/me/", {"profile": {"training_visibility": level}}, format="json").status_code == 400
-    assert put(c, {**photo(), "visibility": level}, uuid.uuid4()).status_code == 400
+    assert c.put(f"/api/sessions/{new_id()}/", {**SESSION, "visibility": "everyone"}, format="json").status_code == 201
+    assert c.patch("/api/me/", {"profile": {"training_visibility": "everyone"}}, format="json").status_code == 200
+    assert put(c, {**photo(), "visibility": "everyone"}, uuid.uuid4()).status_code == 201
     assert c.put(f"/api/sessions/{new_id()}/", {**SESSION, "visibility": "nonsense"}, format="json").status_code == 400
 
 

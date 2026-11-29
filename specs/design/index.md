@@ -26,3 +26,4 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [competitions.md](competitions.md): tournaments and championships with organizers, judges and archers, per-end confirmation by a target mate or judge (#173). **proposed**
 - [thumbs-comments.md](thumbs-comments.md): thumbs up and comments on sessions, on the feed cards and session pages, two new push types, moderation by owner and coaches (#77). **implemented**
 - [friends.md](friends.md): find archers by name, mutual friend requests, level `friends` between team and everyone, minors only within their teams (#77). **implemented**
+- [person-profile.md](person-profile.md): profile page of a person by relation, level `everyone` on the profile (not in the feed of strangers), strangers read only (#183, #77). **implemented**

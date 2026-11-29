@@ -1650,8 +1650,8 @@ paths:
     get:
       operationId: media_list
       description: |-
-        Photos and videos you may see: your own, those of the archers you coach, and those in sessions your teammates
-        shared with the team; newest first.
+        Photos and videos you may see: your own, those of the archers you coach, those in sessions teammates and friends
+        shared, and with `session` those of a session shared with everyone; newest first.
       parameters:
       - in: query
         name: event
@@ -2190,6 +2190,64 @@ paths:
                 items:
                   $ref: '#/components/schemas/Person'
           description: ''
+  /api/people/{user_id}/:
+    get:
+      operationId: people_retrieve
+      description: |-
+        Who this is, for their profile page: someone whose name you see (a teammate as their profile allows, a friend,
+        anyone who shows their name to everyone). Otherwise 404. Their sessions: `/api/people/<id>/sessions/`.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonProfile'
+          description: ''
+  /api/people/{user_id}/sessions/:
+    get:
+      operationId: people_sessions_list
+      description: |-
+        A person's sessions on their profile page, newest first, as feed cards: those they shared with you as teammate or
+        friend, and those shared with everyone. 404 for someone whose profile you may not open (`/api/people/<id>/`).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedSessionList'
+          description: ''
   /api/register/:
     post:
       operationId: register_create
@@ -2337,8 +2395,9 @@ paths:
     get:
       operationId: sessions_retrieve
       description: |-
-        The owner and their coaches get everything; a teammate gets a session shared with the team without what the
-        archer wrote for themselves and their coaches (weather, ratings, goals, notes, equipment come back empty).
+        The owner and their coaches get everything; a teammate, a friend or (for a session shared with everyone) anyone
+        else gets it without what the archer wrote for themselves and their coaches (weather, ratings, goals, notes,
+        equipment come back empty).
       parameters:
       - in: path
         name: session_id
@@ -4729,6 +4788,11 @@ components:
           type: string
           format: uuid
           readOnly: true
+        author_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: For a link to the profile; null when the name is not shown
         author_name:
           type: string
           readOnly: true
@@ -4755,6 +4819,7 @@ components:
           readOnly: true
       required:
       - author_avatar_url
+      - author_id
       - author_name
       - can_delete
       - created_at
@@ -6517,6 +6582,58 @@ components:
       - name
       - request
       - state
+    PersonProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        avatar_url:
+          type: string
+          description: Empty without a picture or when it is not shown to you
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          description: |-
+            Where you stand: none, friend, sent (you asked), received (they asked)
+
+            * `none` - none
+            * `friend` - friend
+            * `sent` - sent
+            * `received` - received
+        request:
+          type: integer
+          nullable: true
+          description: The id of the friendship or request, null for none
+        relation:
+          nullable: true
+          description: |-
+            How you stand to them; null for nobody
+
+            * `me` - me
+            * `coaches` - coaches
+            * `team` - team
+            * `friends` - friends
+          oneOf:
+          - $ref: '#/components/schemas/RelationEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        can_ask:
+          type: boolean
+          description: You may send them a friend request (when `state` is none)
+        coach_view:
+          type: boolean
+          description: 'You may read their training as their coach: the page shows
+            the coach view'
+      required:
+      - avatar_url
+      - can_ask
+      - coach_view
+      - id
+      - name
+      - relation
+      - request
+      - state
     Positions:
       type: object
       properties:
@@ -6821,6 +6938,18 @@ components:
       - access
       - refresh
       - user
+    RelationEnum:
+      enum:
+      - me
+      - coaches
+      - team
+      - friends
+      type: string
+      description: |-
+        * `me` - me
+        * `coaches` - coaches
+        * `team` - team
+        * `friends` - friends
     Ring:
       type: object
       properties:
@@ -7842,7 +7971,12 @@ components:
             type: string
           description: Oldest first, as the roster shows them; "Team member" for someone
             who hides their name
+        can_react:
+          type: boolean
+          description: You may give a thumbs up and comment; false for a stranger
+            reading a session shared with everyone
       required:
+      - can_react
       - mine
       - names
       - thumbs

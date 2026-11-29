@@ -100,7 +100,7 @@ def test_who_gave_a_thumb_shows_names_and_hides_a_hidden_one(club, client_for, s
     client_for(club["coach"]).put(url(s["T"], "thumb"))
     client_for(club["archer2"]).put(url(s["T"], "thumb"))
     third = client_for(club["admin"])  # a coach of archer2's team: sees the name
-    assert third.get(url(s["T"], "thumbs")).data == {"thumbs": 2, "mine": False, "names": ["Alex", "Kim"]}
+    assert third.get(url(s["T"], "thumbs")).data == {"thumbs": 2, "mine": False, "names": ["Alex", "Kim"], "can_react": True}
     owner = client_for(club["archer1"])  # a teammate of archer2: does not
     assert owner.get(url(s["T"], "thumbs")).data["names"] == ["Alex", "Team member"]
     assert client_for(club["coach"]).get(url(s["T"], "thumbs")).data["mine"] is True

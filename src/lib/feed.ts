@@ -27,7 +27,7 @@ export function feedRow(s: FeedSession): SessionRow {
     fallback: fallbackTitle({ type: s.type ?? '', event: s.event_info ?? null }),
     maxPoints: maxScore(ends),
     face: cardFace({ ends }),
-    person: { name: s.owner_name, avatarUrl: s.owner_avatar_url },
+    person: { name: s.owner_name, avatarUrl: s.owner_avatar_url, id: s.owner },
     social: s.social,
   };
 }

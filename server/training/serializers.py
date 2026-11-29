@@ -363,10 +363,12 @@ class ThumbStateSerializer(serializers.Serializer):
 
 class ThumbListSerializer(ThumbStateSerializer):
     names = serializers.ListField(child=serializers.CharField(), help_text="Oldest first, as the roster shows them; \"Team member\" for someone who hides their name")
+    can_react = serializers.BooleanField(help_text="You may give a thumbs up and comment; false for a stranger reading a session shared with everyone")
 
 
 class CommentSerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
+    author_id = serializers.IntegerField(read_only=True, allow_null=True, help_text="For a link to the profile; null when the name is not shown")
     author_name = serializers.CharField(read_only=True)
     author_avatar_url = serializers.CharField(read_only=True, help_text="Empty without a picture the viewer may see; opens for an hour")
     mine = serializers.BooleanField(read_only=True, help_text="Written by the viewer")

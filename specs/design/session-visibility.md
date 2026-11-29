@@ -9,11 +9,11 @@ Today a coach sees every session of every archer they coach (`archers_visible_to
 
 ## The audience scale
 
-- One ordered scale of strings: `me` < `coaches` < `team` < `everyone`. A wider level includes every narrower one. The order is defined once, in `server/core/access.py` (`AUDIENCES`), and nowhere else; code compares levels through it (`at_least(level)`), never by spelling out lists.
-- `me`, `coaches`, `team` and `friends` are accepted (`team` since the feed, [feed.md](feed.md), `friends` since [friends.md](friends.md)). The serializers refuse `everyone` with a 400 until it is built. The server clamps, the app does not decide.
+- One ordered scale of strings: `me` < `coaches` < `team` < `friends` < `everyone`. A wider level includes every narrower one. The order is defined once, in `server/core/access.py` (`AUDIENCES`), and nowhere else; code compares levels through it (`at_least(level)`), never by spelling out lists.
+- All levels are accepted (`team` since the feed, [feed.md](feed.md), `friends` since [friends.md](friends.md), `everyone` since [person-profile.md](person-profile.md): on the profile page, not in the feed of strangers). The server clamps, the app does not decide.
 - `friends` (#77, [friends.md](friends.md)) slots in between `team` and `everyone`, named `followers` here before friendships became mutual. Being a level on the scale, it means "team and friends": sharing with friends but not the team is not possible (decided 2026-11-28, accepted to keep one scale).
 - Meaning of the wider levels (decided 2026-11-28): `team` is every member of every team the owner is in (no choice per team); coaches are always team members, since `archers_visible_to` only covers teams one coaches **[fact]**. `everyone` is every user of this server, not public on the web.
-- UI labels: Nur ich / Ich und meine Trainer / Mein Team / Team und Freunde / (Alle). With more than two levels the session toggle becomes a choice of levels (on the session details screen, `SessionVisibility`).
+- UI labels: Nur ich / Ich und meine Trainer / Mein Team / Team und Freunde / Alle. With more than two levels the session toggle becomes a choice of levels (on the session details screen, `SessionVisibility`).
 - Each subject has its own field and its own default, all on this scale: training (this doc), profile name and picture (#80, later), feed (#77, later). Setting one never changes another.
 
 ## What carries a visibility
