@@ -116,10 +116,10 @@ export type Op = {
   error?: string;
 };
 
-/** The levels the server accepts for training now (`me` < `coaches`, see specs/design/session-visibility.md). */
-export type Visibility = 'me' | 'coaches' | 'team';
-/** The levels the app offers, narrowest first. `everyone` waits for a place where it does something (specs/design/feed.md). */
-export const VISIBILITIES: Visibility[] = ['me', 'coaches', 'team'];
+/** The levels the server accepts for training now (`me` < `coaches` < `team` < `friends`, see specs/design/session-visibility.md). */
+export type Visibility = 'me' | 'coaches' | 'team' | 'friends';
+/** The levels the app offers, narrowest first. `everyone` waits for a place to browse sessions of everyone (specs/design/friends.md). */
+export const VISIBILITIES: Visibility[] = ['me', 'coaches', 'team', 'friends'];
 export const isVisibility = (v: unknown): v is Visibility => VISIBILITIES.includes(v as Visibility);
 
 export type LogState = { sessions: LogSession[]; outbox: Op[]; nextRev: number; equipment: Equipment; lastPull?: string };

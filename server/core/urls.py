@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import gone, views
+from . import friend_views, gone, views
 
 urlpatterns = [
     path("health/", views.health),
@@ -15,6 +15,11 @@ urlpatterns = [
     path("password-reset/", views.PasswordResetRequestView.as_view()),
     path("password-reset/confirm/", views.PasswordResetConfirmView.as_view()),
     path("me/", views.MeView.as_view()),
+    path("people/", friend_views.PeopleView.as_view()),
+    path("friends/", friend_views.FriendsView.as_view()),
+    path("friends/requests/", friend_views.FriendRequestListView.as_view()),
+    path("friends/requests/<int:request_id>/", friend_views.FriendRequestDetailView.as_view()),
+    path("friends/requests/<int:request_id>/accept/", friend_views.FriendRequestAcceptView.as_view()),
     path("me/avatar/", views.MyAvatarView.as_view()),
     path("users/<int:user_id>/avatar/", views.AvatarFileView.as_view()),
     path("me/password/", views.ChangePasswordView.as_view()),

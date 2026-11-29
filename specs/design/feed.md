@@ -22,6 +22,7 @@ The Training tab goes. The session routes (`/training/new`, `/training/:id`, ...
 
 - **Own sessions**: all of them, whatever their visibility, from the device (`useLog`), so the feed works offline and shows unsent sessions.
 - **Teammates' sessions**: `visibility` at least `team`, the owner shares a team with the viewer, and the owner's name is visible to the viewer (`Profile.visibility` at least `team`, `sees_person`). A session whose owner hides their name from the team is left out, since a card without a name says little (decided 2026-11-28).
+- **Friends' sessions** (since [friends.md](friends.md)): `visibility` at least `friends` and an accepted friendship. The name rule does not apply: a friend always sees the name.
 - **Not in the feed**: `everyone` (decided; it is not offered yet at all, see below), sessions of profiles without an account (they stay `coaches`), sessions a coach sees only as coach (`coaches` level; decided 2026-11-28: a coach is a team member, so whatever an archer shares with the team reaches the coach's feed anyway).
 
 ## Visibility levels in this step

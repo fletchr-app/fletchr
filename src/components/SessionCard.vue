@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IonButton, IonCard, IonCardContent, IonIcon } from '@ionic/vue'
-import { chatbubbleOutline, lockClosedOutline, peopleOutline, thumbsUp, thumbsUpOutline } from 'ionicons/icons'
+import { chatbubbleOutline, heartOutline, lockClosedOutline, peopleOutline, thumbsUp, thumbsUpOutline } from 'ionicons/icons'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -42,6 +42,7 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
         </div>
         <IonIcon v-if="row.visibility === 'me'" :icon="lockClosedOutline" :aria-label="$t('visibility.private')" :title="$t('visibility.private')" />
         <IonIcon v-else-if="row.visibility === 'team'" :icon="peopleOutline" :aria-label="$t('visibility.shared')" :title="$t('visibility.shared')" />
+        <IonIcon v-else-if="row.visibility === 'friends'" :icon="heartOutline" :aria-label="$t('visibility.sharedFriends')" :title="$t('visibility.sharedFriends')" />
       </div>
 
       <div>

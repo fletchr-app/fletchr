@@ -259,6 +259,8 @@ NO_TRAINING_DATA = {
 COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test_feed.py
     "api/sessions/<uuid:session_id>/thumb/", "api/sessions/<uuid:session_id>/thumbs/", "api/sessions/<uuid:session_id>/comments/",
     "api/comments/<uuid:comment_id>/", "api/me/social/",  # coach read plus teammates' read: tests/test_social.py
+    "api/people/", "api/friends/", "api/friends/requests/", "api/friends/requests/<int:request_id>/",
+    "api/friends/requests/<int:request_id>/accept/",  # names and pictures, no training data: core/tests/test_friends.py
     "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/"}
 
 

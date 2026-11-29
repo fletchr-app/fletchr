@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from core import audience
 from core.access import archers_visible_to, teammates_of
+from core.friends import friends_of
 from core.audience import at_least
 
 
@@ -91,15 +92,13 @@ class TrainingSessionQuerySet(models.QuerySet):
         return self.filter(models.Q(owner=viewer) | shared)
 
     def shared_with(self, viewer):
-        """Sessions teammates shared with the team, for the feed and its pages only (not statistics, notes or the
-        other coach reads, which stay on `visible_to`). The owner must show their name to the team: a card without a
-        name says little. Profiles without an account never share. The viewer's own sessions are not included."""
-        return self.filter(
-            owner__in=teammates_of(viewer),
-            owner__is_managed=False,
-            owner__profile__visibility__in=at_least("team"),
-            visibility__in=at_least("team"),
-        )
+        """Sessions teammates shared with the team and friends shared with friends, for the feed and its pages only (not
+        statistics, notes or the other coach reads, which stay on `visible_to`). A teammate must show their name to the
+        team: a card without a name says little. A friend always shows it (specs/design/friends.md). Profiles without an
+        account never share. The viewer's own sessions are not included."""
+        team = models.Q(owner__in=teammates_of(viewer), owner__profile__visibility__in=at_least("team"), visibility__in=at_least("team"))
+        friends = models.Q(owner__in=friends_of(viewer), visibility__in=at_least("friends"))
+        return self.filter(team | friends, owner__is_managed=False)
 
 
 class TrainingSession(models.Model):

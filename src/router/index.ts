@@ -32,6 +32,7 @@ const router = createRouter({
     { path: '/training/:id/end', component: () => import('@/views/EndEntryView.vue'), meta: { title: 'Arrows', auth: 'in' } },
     { path: '/profile', component: () => import('@/views/ProfileView.vue'), meta: { title: 'Profile', auth: 'account' } },
     { path: '/account', component: () => import('@/views/AccountView.vue'), meta: { title: 'Account', auth: 'account' } },
+    { path: '/friends', component: () => import('@/views/FriendsView.vue'), meta: { title: 'Friends', auth: 'account' } },
     { path: '/privacy', component: () => import('@/views/PrivacyView.vue'), meta: { title: 'Your data', auth: 'account' } },
     { path: '/stats', component: () => import('@/views/StatsView.vue'), meta: { title: 'Statistics', auth: 'in', tab: true } },
     { path: '/archers/:id/stats', component: () => import('@/views/StatsView.vue'), meta: { title: 'Statistics', auth: 'account' } },

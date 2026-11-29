@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 19:42+0100\n"
+"POT-Creation-Date: 2026-11-29 18:43+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -18,30 +18,34 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: core/access.py:44
+#: core/access.py:45
 #, python-format
 msgid "This team has reached the limit of %(n)s members on this server."
 msgstr "Dieses Team hat die Grenze von %(n)s Mitgliedern auf diesem Server erreicht."
 
-#: core/access.py:52
+#: core/access.py:53
 msgid "This server takes no new accounts at the moment."
 msgstr "Dieser Server nimmt im Moment keine neuen Konten an."
 
-#: core/access.py:120
+#: core/access.py:121
 msgid "Invalid or expired invite code"
 msgstr "Ungültiger oder abgelaufener Einladungscode"
 
-#: core/access.py:122
+#: core/access.py:123
 msgid "You are already a member of this team"
 msgstr "Du bist schon Mitglied dieses Teams"
 
-#: core/access.py:182 training/views.py:207
+#: core/access.py:193 training/views.py:207
 msgid "Only the archer can choose who sees this"
 msgstr "Nur der Schütze legt fest, wer das sieht"
 
-#: core/access.py:184 core/serializers.py:54
+#: core/access.py:195 core/serializers.py:55
 msgid "Not available yet"
 msgstr "Noch nicht verfügbar"
+
+#: core/access.py:197
+msgid "Archers under 18 can share with their friends at most"
+msgstr "Unter 18 kannst du höchstens mit deinen Freunden teilen"
 
 #: core/avatar.py:36 core/avatar.py:41
 msgid "The picture must be a JPEG"
@@ -68,6 +72,14 @@ msgid "You are a coach in this team. A profile of an archer can only be taken ov
 msgstr ""
 "Du bist in diesem Team Trainer. Das Profil eines Schützen kann nur von einem Schützen übernommen "
 "werden."
+
+#: core/friend_views.py:100
+msgid "You are friends already"
+msgstr "Ihr seid schon befreundet"
+
+#: core/friend_views.py:102 core/friend_views.py:111
+msgid "You asked already"
+msgstr "Du hast schon gefragt"
 
 #: core/mail.py:32
 #, python-format
@@ -130,39 +142,43 @@ msgstr ""
 "Wenn du das warst, musst du nichts tun. Wenn nicht, setze in der App ein neues Passwort "
 "(Anmelden, dann Passwort vergessen?) und prüfe, wer sonst dein E-Mail-Passwort kennt."
 
-#: core/serializers.py:14
+#: core/serializers.py:15
 msgid "Enter a date of birth in the past"
 msgstr "Gib ein Geburtsdatum in der Vergangenheit ein"
 
-#: core/serializers.py:45
+#: core/serializers.py:46
 msgid "Enter your name"
 msgstr "Gib deinen Namen ein"
 
-#: core/serializers.py:104
+#: core/serializers.py:57
+msgid "Archers under 18 cannot be found by people outside their teams"
+msgstr "Unter 18 kannst du nicht von Leuten außerhalb deiner Teams gefunden werden"
+
+#: core/serializers.py:107
 msgid "An account with this email already exists"
 msgstr "Ein Konto mit dieser E-Mail-Adresse gibt es schon"
 
-#: core/serializers.py:137
+#: core/serializers.py:140
 msgid "A team needs a name"
 msgstr "Ein Team braucht einen Namen"
 
-#: core/serializers.py:150
+#: core/serializers.py:153
 msgid "Give a name or show_ranking"
 msgstr "Gib einen Namen oder show_ranking an"
 
-#: core/serializers.py:231 core/serializers.py:246
+#: core/serializers.py:234 core/serializers.py:249
 msgid "An archer needs a name"
 msgstr "Ein Schütze braucht einen Namen"
 
-#: core/serializers.py:296 privacy/serializers.py:17
+#: core/serializers.py:299 privacy/serializers.py:17
 msgid "Wrong password"
 msgstr "Falsches Passwort"
 
-#: core/serializers.py:306
+#: core/serializers.py:309
 msgid "Choose a different password"
 msgstr "Wähle ein anderes Passwort"
 
-#: core/serializers.py:320
+#: core/serializers.py:323
 msgid "This address is not available"
 msgstr "Diese Adresse ist nicht verfügbar"
 
@@ -188,26 +204,26 @@ msgstr ""
 "Diese E-Mail-Adresse hat schon ein Konto. Bitte einen Admin, es mit deiner Google-Anmeldung zu "
 "verbinden."
 
-#: core/transfer.py:131
+#: core/transfer.py:133
 msgid "Source and target are the same account"
 msgstr "Quelle und Ziel sind dasselbe Konto"
 
-#: core/transfer.py:134
+#: core/transfer.py:136
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr "%(email)s ist ein Profil ohne Konto oder ein Admin der Seite"
 
-#: core/transfer.py:136
+#: core/transfer.py:138
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr "%(email)s ist deaktiviert"
 
-#: core/transfer.py:140
+#: core/transfer.py:142
 #, python-format
 msgid "%(email)s already has data (%(what)s). Only an account without data can receive one."
 msgstr "%(email)s hat schon Daten (%(what)s). Nur ein Konto ohne Daten kann eines übernehmen."
 
-#: core/transfer.py:159
+#: core/transfer.py:161
 #, python-format
 msgid "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one of them first."
 msgstr "Beide sind in %(team)s, mit verschiedenen Rollen (%(a)s und %(b)s). Ändere zuerst eine davon."
@@ -825,11 +841,11 @@ msgstr "Das Ende darf nicht vor dem Beginn liegen"
 msgid "Team member"
 msgstr "Teammitglied"
 
-#: training/social_views.py:101
+#: training/social_views.py:105
 msgid "Write something first"
 msgstr "Schreib zuerst etwas"
 
-#: training/social_views.py:115
+#: training/social_views.py:119
 msgid "Only the author, the archer and their coaches can delete a comment"
 msgstr "Nur der Autor, der Schütze und seine Coaches können einen Kommentar löschen"
 

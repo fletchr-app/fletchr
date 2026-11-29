@@ -48,6 +48,8 @@ HANDLERS: dict[str, object] = {
     "media.Media.uploaded_by": MOVE,
     "training.Comment.author": MOVE,
     "training.Thumb.user": SPECIAL,  # one per person and session: see _thumbs
+    "core.Friendship.from_user": SPECIAL,  # one per pair: see _friendships
+    "core.Friendship.to_user": SPECIAL,
     "push.Device.user": (IGNORE, "the source is deactivated and sends skip inactive users; the target registers its own phones"),
     "core.SocialIdentity.user": (IGNORE, "stays with the old account: its Google ID then points at a deactivated user and cannot sign in"),
     "core.PasswordReset.user": (IGNORE, "dead after the move"),
@@ -200,6 +202,34 @@ def _thumbs(source, target, report):
         report.moved["training.Thumb.user"] = count
 
 
+def _friendships(source, target, report):
+    """A friendship between the two accounts goes; one with a person the target has a friendship or request with
+    already is kept once (the target's, accepted if either was); the others move."""
+    from django.db.models import Q
+
+    from .models import Friendship
+
+    Friendship.objects.filter(Q(from_user=source, to_user=target) | Q(from_user=target, to_user=source)).delete()
+    count = 0
+    for f in Friendship.objects.filter(Q(from_user=source) | Q(to_user=source)):
+        other = f.to_user_id if f.from_user_id == source.pk else f.from_user_id
+        mine = Friendship.objects.filter(Q(from_user=target, to_user_id=other) | Q(from_user_id=other, to_user=target)).first()
+        if mine:
+            if f.accepted_at and not mine.accepted_at:
+                mine.accepted_at = f.accepted_at
+                mine.save(update_fields=["accepted_at"])
+            f.delete()
+            continue
+        if f.from_user_id == source.pk:
+            f.from_user = target
+        else:
+            f.to_user = target
+        f.save(update_fields=["from_user", "to_user"])
+        count += 1
+    if count:
+        report.moved["core.Friendship"] = count
+
+
 def transfer_account(source, target, *, dry_run=False) -> Report:
     """Move the data of `source` to `target`, deactivate `source`. All or nothing; `dry_run` does everything and rolls back, so the counts are real."""
     report = Report(dry_run=dry_run)
@@ -210,6 +240,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         _memberships(source, target, report)
         _profile(source, target, report, dry_run)
         _thumbs(source, target, report)
+        _friendships(source, target, report)
         for key, relation in relations():
             handler, _ = _handler(key)
             if handler != MOVE:

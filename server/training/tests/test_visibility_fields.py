@@ -14,9 +14,9 @@ from training.tests.test_training import SESSION, new_id
 
 
 def test_the_scale_is_ordered_in_one_place():
-    assert at_least("me") == AUDIENCES and at_least("coaches") == ("coaches", "team", "everyone") and at_least("everyone") == ("everyone",)
-    assert [clamp(a) for a in AUDIENCES] == ["me", "coaches", "team", "team"] and clamp("nonsense") == "me"
-    assert ACCEPTED == ("me", "coaches", "team")
+    assert at_least("me") == AUDIENCES and at_least("coaches") == ("coaches", "team", "friends", "everyone") and at_least("everyone") == ("everyone",)
+    assert [clamp(a) for a in AUDIENCES] == ["me", "coaches", "team", "friends", "friends"] and clamp("nonsense") == "me"
+    assert ACCEPTED == ("me", "coaches", "team", "friends")
 
 
 def test_a_new_session_starts_with_the_archers_default(client_for, club):

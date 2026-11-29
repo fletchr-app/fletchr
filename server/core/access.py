@@ -8,7 +8,8 @@ from django.utils import timezone
 
 from push import notify
 
-from .audience import ACCEPTED, AUDIENCES, at_least, clamp  # noqa: F401  (the order lives in audience.py)
+from .audience import ACCEPTED, AUDIENCES, MINOR_MAX, at_least, clamp, wider  # noqa: F401  (the order lives in audience.py)
+from .friends import is_minor
 from .models import COACH_ROLES, Invite, Role, Team, TeamMember, User, normalize_code
 
 
@@ -131,19 +132,24 @@ def redeem_invite(code, user):
 
 
 def relation_to(viewer, person):
-    """How `viewer` stands to `person`, the widest of: `me` (the same user), `coaches` (the viewer is coach or admin in a
-    team the person is in), `team` (they share a team), or None. See `relations_of` for many people at once."""
+    """How `viewer` stands to `person`, the closest of: `me` (the same user), `coaches` (the viewer is coach or admin in a
+    team the person is in), `team` (they share a team), `friends` (accepted friends), or None. See `relations_of` for
+    many people at once."""
+    from .friends import pair
+
     if viewer.pk == person.pk:
         return "me"
-    roles = TeamMember.objects.filter(user=viewer, team__in=TeamMember.objects.filter(user=person).values("team")).values_list("role", flat=True)
-    roles = list(roles)
-    if not roles:
-        return None
-    return "coaches" if any(r in COACH_ROLES for r in roles) else "team"
+    roles = list(TeamMember.objects.filter(user=viewer, team__in=TeamMember.objects.filter(user=person).values("team")).values_list("role", flat=True))
+    if roles:
+        return "coaches" if any(r in COACH_ROLES for r in roles) else "team"
+    friendship = pair(viewer, person)
+    return "friends" if friendship and friendship.accepted_at else None
 
 
 def relations_of(viewer):
-    """`relation_to` for everybody who shares a team with `viewer`, in one query: {user id: relation}."""
+    """`relation_to` for everybody who shares a team with `viewer` or is their friend, in two queries: {user id: relation}."""
+    from .friends import friend_ids
+
     mine = dict(TeamMember.objects.filter(user=viewer).values_list("team_id", "role"))
     relations = {viewer.pk: "me"}
     for user_id, team_id in TeamMember.objects.filter(team__in=mine).exclude(user=viewer).values_list("user_id", "team_id"):
@@ -151,17 +157,22 @@ def relations_of(viewer):
             relations[user_id] = "coaches"
         else:
             relations.setdefault(user_id, "team")
+    for user_id in friend_ids(viewer):
+        relations.setdefault(user_id, "friends")
     return relations
 
 
 def sees_person(relation, profile, managed=False):
-    """Whether a viewer in `relation` to a person sees their name and picture in the roster: the person's `visibility`
-    must reach that far (`team` reaches the team and the coaches, `coaches` only the coaches, `me` only themselves).
+    """Whether a viewer in `relation` to a person sees their name and picture: the person's `visibility` must reach that
+    far (`team` reaches the team and the coaches, `coaches` only the coaches, `me` only themselves, `everyone` every
+    account, `relation` None included). A friend always does: asking and accepting showed the name (specs/design/friends.md).
     A profile without an account has no say: only its coaches see it."""
-    if relation is None:
-        return False
     if managed:
         return relation == "coaches"
+    if relation == "friends":
+        return True
+    if relation is None:
+        return profile.visibility == "everyone"
     return profile.visibility in at_least(relation)
 
 
@@ -182,6 +193,8 @@ def check_visibility(value, writer, owner):
         raise serializers.ValidationError(gettext("Only the archer can choose who sees this"))
     if value not in ACCEPTED:
         raise serializers.ValidationError(gettext("Not available yet"))
+    if wider(value, MINOR_MAX) and is_minor(owner):
+        raise serializers.ValidationError(gettext("Archers under 18 can share with their friends at most"))
     return value
 
 

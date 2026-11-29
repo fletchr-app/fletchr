@@ -1192,6 +1192,96 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedFeedSessionList'
           description: ''
+  /api/friends/:
+    get:
+      operationId: friends_retrieve
+      description: Your friends, the requests you received and the ones you sent,
+        newest first.
+      tags:
+      - friends
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friends'
+          description: ''
+  /api/friends/requests/:
+    post:
+      operationId: friends_requests_create
+      description: |-
+        Ask someone to be your friend. When they asked you already, this accepts their request (200). Someone you may
+        not ask gives the same 404 as an id that does not exist.
+      tags:
+      - friends
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+          description: ''
+  /api/friends/requests/{request_id}/:
+    delete:
+      operationId: friends_requests_destroy
+      description: Decline a request you received, or take back one you sent. Nobody
+        is told.
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - friends
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/friends/requests/{request_id}/accept/:
+    post:
+      operationId: friends_requests_accept_create
+      description: Accept a request you received.
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - friends
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+          description: ''
   /api/gone/:
     get:
       operationId: gone_list
@@ -2075,6 +2165,31 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/people/:
+    get:
+      operationId: people_list
+      description: |-
+        People whose name contains `q` and whom you may ask: who shows their name to everyone (adults only), and
+        teammates and friends whose name you see. At most 20, by name.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: At least 2 characters of the name
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Person'
+          description: ''
   /api/register/:
     post:
       operationId: register_create
@@ -4140,6 +4255,13 @@ components:
       - face_name
       - radius_cm
       - sets
+    AskRequest:
+      type: object
+      properties:
+        user:
+          type: integer
+      required:
+      - user
     AttachRequest:
       type: object
       properties:
@@ -5325,7 +5447,7 @@ components:
         description:
           type: string
         visibility:
-          $ref: '#/components/schemas/VisibilityA4eEnum'
+          $ref: '#/components/schemas/VisibilityD42Enum'
         event:
           type: string
           format: uuid
@@ -5358,6 +5480,25 @@ components:
       - social
       - started_at
       - volume_arrows
+    Friends:
+      type: object
+      properties:
+        friends:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+        received:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+        sent:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+      required:
+      - friends
+      - received
+      - sent
     GoogleSignInRequest:
       type: object
       properties:
@@ -5595,7 +5736,7 @@ components:
         visibility:
           nullable: true
           oneOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/VisibilityD42Enum'
           - $ref: '#/components/schemas/BlankEnum'
           - $ref: '#/components/schemas/NullEnum'
         created_at:
@@ -5728,9 +5869,10 @@ components:
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
           oneOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/VisibilityD42Enum'
           - $ref: '#/components/schemas/NullEnum'
     Member:
       type: object
@@ -6345,6 +6487,36 @@ components:
         show_ranking:
           type: boolean
           description: Whether coaches see the table that compares the archers
+    Person:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        avatar_url:
+          type: string
+          description: Empty without a picture or when it is not shown to you
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          description: |-
+            Where you stand: none, friend, sent (you asked), received (they asked)
+
+            * `none` - none
+            * `friend` - friend
+            * `sent` - sent
+            * `received` - received
+        request:
+          type: integer
+          nullable: true
+          description: The id of the friendship or request, null for none
+      required:
+      - avatar_url
+      - id
+      - name
+      - request
+      - state
     Positions:
       type: object
       properties:
@@ -6413,16 +6585,18 @@ components:
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/VisibilityD42Enum'
           description: |-
             Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         push_notes:
           type: boolean
@@ -6497,16 +6671,18 @@ components:
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/VisibilityD42Enum'
           description: |-
             Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         push_notes:
           type: boolean
@@ -6860,7 +7036,7 @@ components:
           type: string
           maxLength: 150
         visibility:
-          $ref: '#/components/schemas/VisibilityA4eEnum'
+          $ref: '#/components/schemas/VisibilityD42Enum'
         setup:
           type: integer
           nullable: true
@@ -7047,7 +7223,7 @@ components:
         description:
           type: string
         visibility:
-          $ref: '#/components/schemas/VisibilityA4eEnum'
+          $ref: '#/components/schemas/VisibilityD42Enum'
         setup:
           type: integer
           nullable: true
@@ -7202,13 +7378,14 @@ components:
             zone of the slot'
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/VisibilityD42Enum'
           description: |-
             Who sees the session: `me`, `coaches` or `team`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
       required:
       - started_at
@@ -7529,6 +7706,18 @@ components:
       required:
       - x
       - y
+    StateEnum:
+      enum:
+      - none
+      - friend
+      - sent
+      - received
+      type: string
+      description: |-
+        * `none` - none
+        * `friend` - friend
+        * `sent` - sent
+        * `received` - received
     Stats:
       type: object
       properties:
@@ -7761,12 +7950,14 @@ components:
       - me
       - coaches
       - team
+      - friends
       - everyone
       type: string
       description: |-
         * `me` - me
         * `coaches` - coaches
         * `team` - team
+        * `friends` - friends
         * `everyone` - everyone
     UnitsEnum:
       enum:
@@ -7803,17 +7994,19 @@ components:
       - video_allowed
       - video_consent_at
       - video_consent_by
-    VisibilityA4eEnum:
+    VisibilityD42Enum:
       enum:
       - me
       - coaches
       - team
+      - friends
       - everyone
       type: string
       description: |-
         * `me` - me
         * `coaches` - coaches
         * `team` - team
+        * `friends` - friends
         * `everyone` - everyone
     VolumeEntry:
       type: object

@@ -19,10 +19,10 @@ export function useClipVisibility() {
   // What was chosen on this screen, so the choice shows before the list is loaded again.
   const chosen = ref<Record<string, Visibility>>({})
 
-  // A clip in no session is never shared with the team, so `team` shows as `coaches`, which is what it does there.
+  // A clip in no session is never shared with the team or friends, so `team` and `friends` show as `coaches`, which is what they do there.
   const effective = (id: string, own: unknown): Visibility => {
     const level = chosen.value[id] ?? (isVisibility(own) ? own : fallback.value)
-    return level === 'team' ? 'coaches' : level
+    return level === 'team' || level === 'friends' ? 'coaches' : level
   }
 
   async function save(target: { id: string; queued: boolean }, value: Visibility): Promise<void> {

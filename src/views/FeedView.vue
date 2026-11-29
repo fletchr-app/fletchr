@@ -5,6 +5,7 @@ import {
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
+  IonItem,
   IonRefresher,
   IonRefresherContent,
   onIonViewWillEnter,
@@ -74,6 +75,10 @@ async function loadPage(reset: boolean) {
   }
 }
 
+// Friend requests waiting for an answer: without push (#180) this line is how someone learns of one.
+const friends = useRemote(async () => (isLocal.value ? null : ((await api.GET('/api/friends/')).data ?? null)), { watch: [isLocal] })
+const requests = computed(() => (isLocal.value ? 0 : (friends.data.value?.received.length ?? 0)))
+
 // Thumbs and comments on the cards.
 const social = useSessionSocial()
 const rows = computed(() => social.apply(mergeFeed(own.value, others.value)))
@@ -83,6 +88,7 @@ function reloadAll() {
   remote.reload()
   me.reload()
   social.reload()
+  friends.reload()
 }
 
 void loadPage(true)
@@ -98,6 +104,7 @@ async function refresh(event: RefresherCustomEvent) {
   await loadPage(true)
   remote.reload()
   social.reload()
+  friends.reload()
   await event.target.complete()
 }
 
@@ -115,6 +122,7 @@ async function more(event: InfiniteScrollCustomEvent) {
     <div class="screen">
       <SyncBanner />
       <div v-if="offline" class="faint">{{ $t('feed.offline') }}</div>
+      <IonItem v-if="requests" router-link="/friends" lines="none" class="requests">{{ $t('count.friendRequests', requests) }}</IonItem>
       <div v-if="rows.length === 0" class="faint">{{ $t('feed.empty') }}</div>
       <SessionCard v-for="row in rows" :key="row.id" :row="row" :name="name" :avatar-url="avatarUrl" :offline="!reachable" @thumb="social.thumb" />
     </div>
