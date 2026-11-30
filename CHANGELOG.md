@@ -4,6 +4,8 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.33.0 (2026-11-30)
+
 - **Read scores aloud** (#179): new switch in Settings, Training (off by default, on this phone only). While you enter an end, the phone says each arrow once it is set ("9", "X", "miss") and, on confirm, the end and the session total. Uses the phone's text-to-speech (works offline with an installed voice) on the media volume. New Capacitor plugin `@capacitor-community/text-to-speech`: needs `npx cap sync android` and a new APK.
 
 ## 0.32.0 (2026-11-30)

@@ -5,6 +5,11 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.33.0',
+    en: ['Read scores aloud: the phone says each arrow and, on confirm, the end and the total. Turn it on in Settings, Training.'],
+    de: ['Ringe ansagen: Das Handy sagt jeden Pfeil an und beim Bestätigen die Passe und die Gesamtsumme. Einschalten unter Einstellungen, Training.'],
+  },
+  {
     version: '0.32.0',
     en: [
       'New on Start: a feed of your sessions and those of your team and friends.',
