@@ -989,7 +989,6 @@ export default {
   },
   web: {
     title: 'Fletchr für Trainer',
-    signInIntro: 'Arbeit am Schreibtisch im Browser: Checklisten für deine Teams.',
     forgot: 'Passwort vergessen? Setze es in der App zurück.',
     google: 'Mit Google registriert? Die Anmeldung mit Google gibt es im Browser noch nicht.',
     signOut: 'Abmelden',

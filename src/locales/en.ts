@@ -985,7 +985,6 @@ export default {
   },
   web: {
     title: 'Fletchr for coaches',
-    signInIntro: 'Desk work in the browser: checklists for your teams.',
     forgot: 'Forgot your password? Reset it in the app.',
     google: 'Signed up with Google? Google sign-in is not available in the browser yet.',
     signOut: 'Sign out',

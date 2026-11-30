@@ -39,7 +39,6 @@ async function submit() {
   <main class="web-sign-in">
     <form class="web-card" @submit.prevent="submit">
       <h1>{{ t('web.title') }}</h1>
-      <p class="web-muted">{{ t('web.signInIntro') }}</p>
       <IonInput v-model="email" type="email" autocomplete="username" :label="t('auth.signIn.email')" label-placement="stacked" fill="outline" required />
       <IonInput v-model="password" type="password" autocomplete="current-password" :label="t('auth.signIn.password')" label-placement="stacked" fill="outline" required />
       <div v-if="error" class="text-danger" role="alert">{{ error }}</div>
