@@ -4,6 +4,8 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.32.0 (2026-11-30)
+
 - **Sessions show once finished** (#186): teammates, friends and everyone else see a session (in the feed, on the profile, its page, photos, thumbs up and comments) only once it is finished, or 4 hours after its start; coaches still follow it live. Reopening hides it again until it is finished. The app now ends a session left open for more than 4 hours by itself, at 4 hours after its start.
 - **Push on the local stack** (development): `deploy/docker-compose.yml` passes `DJANGO_FCM_CREDENTIALS` and mounts `deploy/secrets/`, as the production file does, so a key there turns push on for testing with the Dev app (`deploy/.env.example`). Create `deploy/secrets/` before the next start, otherwise Docker creates it owned by root.
 - **Push for friend requests** (#180): a notification when someone sends you a friend request (at most once a day from the same person) and when someone accepts yours; a tap opens Friends or the new friend's profile. Generic text, no names. Own switch **Friend requests** in Settings and its own Android channel. Privacy policy updated. Server: `push_friends` in the profile, push types `friend_request` and `friend_accepted`. Migrations in `core` and `push`.
