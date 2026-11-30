@@ -978,8 +978,11 @@ export default {
       hint: 'The choice per kind is saved on the server and holds for all your phones. Needs a connection to change.',
     },
   },
+  speech: { value: '{n}', x: 'X', miss: 'miss', end: 'End {n}: {total}, total {sum}' },
   settings: {
     title: 'Settings',
+    readScores: 'Read scores aloud',
+    readScoresHint: 'While you enter arrows, the phone says each score and, when you confirm, the end and the total. Uses the voice of the phone and the media volume. Only on this phone.',
     training: 'Training',
     equipment: 'My equipment',
     trainingVisibility: 'New sessions are seen by',

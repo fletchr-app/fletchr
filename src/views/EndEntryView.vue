@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import AppPage from '@/components/AppPage.vue'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 import EndEditor from '@/components/EndEditor.vue'
 import { useLog } from '@/composables/useLog'
+import { useSpeech } from '@/composables/useSpeech'
 
 // The arrow entry, one end after the other: a confirmed new end is followed by the next new end, the back
 // button in the app bar leads to the session overview. The settings come from the setup screen in the query.
@@ -26,6 +27,10 @@ const next = computed(() => (position.value < 0 || position.value >= sorted.valu
 // Counts the confirmed new ends, so the editor starts afresh for the next one.
 const round = ref(0)
 const arrows = Math.max(1, Math.min(12, Math.round(Number(query.arrows)) || 3))
+
+// Leaving the arrow entry ends what is still being read out.
+const { stop } = useSpeech()
+onBeforeRouteLeave(() => stop())
 
 // Back to the session overview, without leaving it twice in the history.
 function done() {

@@ -29,3 +29,4 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [person-profile.md](person-profile.md): profile page of a person by relation, level `everyone` on the profile (not in the feed of strangers), strangers read only (#183, #77). **implemented**
 - [one-profile.md](one-profile.md): one profile page for everyone (Du, coach, team, friends, strangers), sections by rights, equipment level in Settings (#77). **implemented**
 - [blocking.md](blocking.md): removing a friend, blocking both ways outside shared teams, list in Settings (#181). **implemented**
+- [speech-output.md](speech-output.md): read scores aloud while entering ends, native text-to-speech, one switch in Settings (#179). **implemented**
