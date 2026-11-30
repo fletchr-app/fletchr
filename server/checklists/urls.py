@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("teams/<int:team_id>/checklist-templates/", views.TemplateListView.as_view()),
+    path("checklist-templates/", views.CoachedTemplatesView.as_view()),
     path("checklist-templates/<int:pk>/", views.TemplateDetailView.as_view()),
     path("checklists/", views.ChecklistListView.as_view()),
     path("checklists/<uuid:uid>/", views.ChecklistDetailView.as_view()),

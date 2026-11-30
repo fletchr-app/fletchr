@@ -213,6 +213,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checklist-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The checklists of all teams the user coaches, for the copy on the phone (assigning without a connection). */
+        get: operations["checklist_templates_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checklist-templates/{id}/": {
         parameters: {
             query?: never;
@@ -259,6 +276,7 @@ export interface paths {
         /** @description Assign a template to an archer, under the uid the app made. Safe to repeat: a list that exists is answered as it is. */
         put: operations["checklists_update"];
         post?: never;
+        /** @description Everyone who may have a copy on the phone (the archer and the team's coaches) is told it is gone. */
         delete: operations["checklists_destroy"];
         options?: never;
         head?: never;
@@ -666,7 +684,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Photos, videos, notes and evaluations you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
+        /** @description Photos, videos, notes, evaluations and checklists you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
         get: operations["gone_list"];
         put?: never;
         post?: never;
@@ -4058,7 +4076,7 @@ export interface components {
             kind: components["schemas"]["TombstoneKindEnum"];
             /**
              * Format: uuid
-             * @description The id of a photo or video, the uid of a note or an evaluation
+             * @description The id of a photo or video, the uid of a note, an evaluation or a checklist
              */
             uid: string;
             /** Format: date-time */
@@ -4068,9 +4086,10 @@ export interface components {
          * @description * `media` - Media
          *     * `note` - Note
          *     * `evaluation` - Evaluation
+         *     * `checklist` - Checklist
          * @enum {string}
          */
-        TombstoneKindEnum: "media" | "note" | "evaluation";
+        TombstoneKindEnum: "media" | "note" | "evaluation" | "checklist";
         /**
          * @description * `metric` - Metric
          *     * `imperial` - Imperial
@@ -4652,6 +4671,25 @@ export interface operations {
             };
         };
     };
+    checklist_templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"][];
+                };
+            };
+        };
+    };
     checklist_templates_retrieve: {
         parameters: {
             query?: never;
@@ -4727,6 +4765,8 @@ export interface operations {
                 archer?: number;
                 /** @description Lists assigned from this template (the team grid) */
                 template?: number;
+                /** @description Lists changed after this time (the copy on the phone) */
+                updated_after?: string;
             };
             header?: never;
             path?: never;
@@ -5585,8 +5625,9 @@ export interface operations {
                  * @description * `media` - Media
                  *     * `note` - Note
                  *     * `evaluation` - Evaluation
+                 *     * `checklist` - Checklist
                  */
-                kind?: "evaluation" | "media" | "note";
+                kind?: "checklist" | "evaluation" | "media" | "note";
                 /** @description Deleted after this time */
                 updated_after?: string;
             };

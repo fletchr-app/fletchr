@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: stage 1 implemented
+Status: stages 1 and 2 implemented
 Design: [checklists-and-badges.md](../design/checklists-and-badges.md)
 Issues: #178, #194
 
@@ -31,15 +31,15 @@ Docs: design status, CHANGELOG, privacy pages.
 
 ## 2. Ticking offline
 
-- [ ] `src/lib/checklist-store.ts` (reducer: lists, waiting writes), `checklist-sync.ts` (`send`, `drain`, pull with `updated_after` and the overlap of `sync-overlap.ts`), `useChecklists`; a file per account (`checklists:` key).
-- [ ] Server: `GET /api/checklists/?coach=me&updated_after=`, tombstones `GET /api/gone/?kind=checklist`; writes answer 410 for a deleted list.
-- [ ] The coach's copy: open lists of the archers they coach, templates of their teams (to assign offline).
-- [ ] `ticked_at` from the phone, shown only.
-- [ ] Banner: waiting and failed writes, retry or give up (as evaluations).
-- [ ] Removed on sign-out and with the account.
-- [ ] Tests: repeat a write, two coaches on different items, list deleted while ticks wait, pull never overwrites a waiting entry.
-- [ ] Phone: flight mode, tick, back online, the ticks arrive.
-- [ ] offline-sync.md section.
+- [x] `src/lib/checklist-store.ts` (reducer: lists, waiting writes), `checklist-sync.ts` (`send`, `drain`, pull with `updated_after` and the overlap of `sync-overlap.ts`), `useChecklists`; a file per account (`checklists:` key).
+- [x] Server: `GET /api/checklists/?updated_after=` (all lists you may read, no `coach=me`), `GET /api/checklist-templates/` (templates of all teams you coach), tombstones `GET /api/gone/?kind=checklist`; writes answer 410 for a deleted list.
+- [x] The copy: all lists you may read (finished ones too), templates of their teams (to assign offline).
+- [x] `ticked_at` from the phone, shown only.
+- [x] Banner: waiting and failed writes, retry or give up (as evaluations).
+- [x] Removed on sign-out (waiting writes stay) and with the account.
+- [x] Tests: repeat a write, two coaches on different items, list deleted while ticks wait, pull never overwrites a waiting entry.
+- [x] Phone: Wi-Fi off (flight mode keeps Wi-Fi), tick, text, assign, cold start, back online, everything arrives.
+- [x] offline-sync.md section.
 
 ## 3. PDF on the template
 
