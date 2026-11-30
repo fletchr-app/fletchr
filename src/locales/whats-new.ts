@@ -5,6 +5,29 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.32.0',
+    en: [
+      'New on Start: a feed of your sessions and those of your team and friends.',
+      'New tabs: Start, Statistics, Team, You, Settings. Tap a name to open the profile.',
+      'Thumbs up and comments on sessions, with notifications.',
+      'Friends: find archers by name and send a request.',
+      'Who sees a session: now also My team, Team and friends, and Everyone.',
+      'New setting "Equipment is seen by".',
+      'Remove friends and block people, right on their profile.',
+      'Others see a session only once it is finished. The app finishes sessions left open for 4 hours.',
+    ],
+    de: [
+      'Neu auf Start: ein Feed mit deinen Trainings und denen von Team und Freunden.',
+      'Neue Tabs: Start, Statistik, Team, Du, Einstellungen. Ein Tipp auf einen Namen öffnet das Profil.',
+      'Daumen hoch und Kommentare unter Trainings, mit Benachrichtigungen.',
+      'Freunde: Suche Bogenschützen nach Namen und schick eine Anfrage.',
+      'Wer ein Training sieht: jetzt auch Mein Team, Team und Freunde, und Alle.',
+      'Neue Einstellung „Ausrüstung sehen“.',
+      'Freunde entfernen und Personen blockieren, direkt auf dem Profil.',
+      'Andere sehen ein Training erst, wenn es beendet ist. Offene Trainings beendet die App nach 4 Stunden.',
+    ],
+  },
+  {
     version: '0.31.0',
     en: [
       'Ends one after the other: confirming an end opens the next one straight away. The back arrow leads to the session.',
