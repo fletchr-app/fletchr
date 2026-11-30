@@ -76,6 +76,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.web.WebHeadersMiddleware",  # first, so it also sees the answers of WhiteNoise
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -163,6 +164,13 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# The coach tools in the browser (`npm run build-web` writes WEB_ROOT/web/). WhiteNoise serves the files at /web/...;
+# core/web.py answers web.html for every other path there. The Docker image has them in /app/webroot.
+WEB_ROOT = Path(os.environ.get("DJANGO_WEB_ROOT", BASE_DIR.parent / "dist-web"))
+WHITENOISE_ROOT = WEB_ROOT if WEB_ROOT.is_dir() else None
+# Vite puts a hash in the names of scripts and styles: those never change and may be cached for ever.
+WHITENOISE_IMMUTABLE_FILE_TEST = r"^/web/assets/.+-[0-9A-Za-z_-]{8}\.\w+$"
 
 MEDIA_ROOT = DATA_DIR / "media"
 

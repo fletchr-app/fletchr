@@ -1,10 +1,10 @@
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 from rest_framework.permissions import IsAdminUser
 from drf_spectacular.views import SpectacularAPIView
-from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView
 
-from core.views import SafeTokenRefreshView
+from core.web import WebTokenBlacklistView, WebTokenObtainPairView, WebTokenRefreshView, web_app
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -18,8 +18,13 @@ urlpatterns = [
     path("api/", include("privacy.urls")),
     path("api/", include("media.urls")),
     path("api/", include("push.urls")),
-    path("api/token/", TokenObtainPairView.as_view()),
-    path("api/token/refresh/", SafeTokenRefreshView.as_view()),
-    path("api/token/blacklist/", TokenBlacklistView.as_view()),
+    # With the header X-Fletchr-Client: web the refresh token lives in an HttpOnly cookie (core/web.py).
+    path("api/token/", WebTokenObtainPairView.as_view()),
+    path("api/token/refresh/", WebTokenRefreshView.as_view()),
+    path("api/token/blacklist/", WebTokenBlacklistView.as_view()),
     path("api/schema/", SpectacularAPIView.as_view(permission_classes=[IsAdminUser])),
+    # Coach tools in the browser (specs/design/web-coach-tools.md): files from WhiteNoise, any other path is the app.
+    path("", RedirectView.as_view(url="/web/")),
+    path("web/", web_app),
+    path("web/<path:rest>", web_app),
 ]

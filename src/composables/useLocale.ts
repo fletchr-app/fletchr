@@ -1,21 +1,14 @@
 import { ref, watch } from 'vue'
 
 import { i18n, type Language } from '@/i18n'
+import { systemLanguage } from '@/lib/language'
 import { localStore } from '@/lib/local-store'
 
+export { systemLanguage }
 export type LanguageMode = 'system' | Language
 
 const KEY = 'language'
 const mode = ref<LanguageMode>('system')
-
-/** The phone's language if we have it, English otherwise. */
-export function systemLanguage(preferred: readonly string[] = navigator.languages ?? [navigator.language]): Language {
-  for (const tag of preferred) {
-    const base = tag.toLowerCase().split('-')[0]
-    if (base === 'de' || base === 'en') return base
-  }
-  return 'en'
-}
 
 function apply() {
   const language = mode.value === 'system' ? systemLanguage() : mode.value

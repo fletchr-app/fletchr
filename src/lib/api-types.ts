@@ -1773,8 +1773,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Takes a set of user credentials and returns an access and refresh JSON web
-         *     token pair to prove the authentication of those credentials.
+         * @description Sign in with email and password. With the header `X-Fletchr-Client: web` the refresh token is set as an HttpOnly
+         *     cookie instead of being in the answer.
          */
         post: operations["token_create"];
         delete?: never;
@@ -1793,8 +1793,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Takes a token and blacklists it. Must be used with the
-         *     `rest_framework_simplejwt.token_blacklist` app installed.
+         * @description Revoke a refresh token (sign out). With the header `X-Fletchr-Client: web` the cookie's token, and the cookie is
+         *     cleared.
          */
         post: operations["token_blacklist_create"];
         delete?: never;
@@ -1812,7 +1812,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description simplejwt crashes (500) when the account behind a refresh token has been deleted: refuse it (401) instead. */
+        /**
+         * @description A new access token (and a new refresh token, the old one is revoked). With the header `X-Fletchr-Client: web` the
+         *     refresh token is read from and written to the cookie; the body is ignored. 401 when the account no longer exists.
+         */
         post: operations["token_refresh_create"];
         delete?: never;
         options?: never;

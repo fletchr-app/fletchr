@@ -1,0 +1,14 @@
+# The repository root is the build context "app" of server/Dockerfile (the web build). Keep the rest out of it.
+.git
+.claude
+node_modules
+android
+ios
+server
+deploy
+dist
+dist-web
+site
+specs
+.env
+.env.*

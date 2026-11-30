@@ -1,6 +1,6 @@
 # Coach tools in the browser
 
-Status: planned
+Status: stage 1 implemented
 Design: [web-coach-tools.md](../design/web-coach-tools.md)
 Issue: #196
 
@@ -10,38 +10,38 @@ Two stages, each its own PR on `develop`. Stage 1 is the frame (entry, sign-in, 
 
 Checks first (a throwaway branch is fine; results go into the design doc, the [check] marks are removed):
 
-- [ ] A second entry `web.html` with a minimal Vue app builds next to `index.html`; `npx cap sync android` still takes `index.html` only.
-- [ ] Ionic overlays (`alertController`, toast) inside a shell without `IonApp` and without `@ionic/vue-router`; if not, `IonApp` as the outer frame.
-- [ ] The production build runs under the CSP of the design doc: no `unsafe-eval` (vue-i18n), whether Ionic needs `style-src 'unsafe-inline'`.
-- [ ] The web bundle imports no Capacitor plugin (check the build output for `@capacitor`, `@aparajita`).
+- [x] A second entry `web.html`, built with its own config (`vite.web.config.ts`, base `/web/`, out `dist-web/web/`); the phone build is untouched.
+- [x] Ionic overlays (`alertController`, toast) inside a shell without `IonApp` and without `@ionic/vue-router`; if not, `IonApp` as the outer frame.
+- [x] The production build runs under the CSP of the design doc: no `unsafe-eval` (vue-i18n), whether Ionic needs `style-src 'unsafe-inline'`.
+- [x] The web bundle imports no Capacitor plugin (check the build output for `@capacitor`, `@aparajita`).
 
 Server:
 
-- [ ] `X-Fletchr-Client: web` on `/api/token/`, `/api/token/refresh/` (`SafeTokenRefreshView`), `/api/token/blacklist/`: subclasses that set, read and clear the refresh cookie (`HttpOnly`, `Secure` outside DEBUG, `SameSite=Strict`, `Path=/api/token/`, max age from `SIMPLE_JWT`). Without the header unchanged.
-- [ ] Tests: sign-in sets the cookie and leaves `refresh` out of the body; refresh rotates from the cookie and the old token is blacklisted; refresh without the header ignores the cookie; blacklist clears the cookie; wrong or missing cookie answers 401; the phone flow (body tokens) is unchanged.
-- [ ] `npm run types:api` if the schema changes (it should not: same request and answer shapes).
+- [x] `X-Fletchr-Client: web` on `/api/token/`, `/api/token/refresh/` (`SafeTokenRefreshView`), `/api/token/blacklist/`: subclasses that set, read and clear the refresh cookie (`HttpOnly`, `Secure` outside DEBUG, `SameSite=Strict`, `Path=/api/token/`, max age from `SIMPLE_JWT`). Without the header unchanged.
+- [x] Tests: sign-in sets the cookie and leaves `refresh` out of the body; refresh rotates from the cookie and the old token is blacklisted; refresh without the header ignores the cookie; blacklist clears the cookie; wrong or missing cookie answers 401; the phone flow (body tokens) is unchanged.
+- [x] `npm run types:api` if the schema changes (it should not: same request and answer shapes).
 
 App (`src/web/`):
 
-- [ ] `web.html`, `src/web/main.ts`: Vue, `vue-router` with `createWebHistory('/web/')`, i18n, theme (light/dark from the system).
-- [ ] `useWebAuth`: typed `openapi-fetch` client, access token in memory, refresh from the cookie on start and on 401 (one refresh at a time), sign-out. Vitest: refresh on start, refused refresh shows sign-in, two parallel 401 make one refresh.
-- [ ] Sign-in page (email, password, link to the password reset flow), errors through `errorMessage`.
-- [ ] Shell: sidebar with the teams you coach (`/api/me/` or the team list), area "Checklists", name and sign-out; content area. Who coaches no team: "Use the app" and sign-out.
-- [ ] Narrow window (below about 1024 px): hint to use the app.
-- [ ] Locales (en, de) for every new text.
+- [x] `web.html`, `src/web/main.ts`: Vue, `vue-router` with `createWebHistory('/web/')`, i18n, theme (light/dark from the system).
+- [x] `useWebAuth`: typed `openapi-fetch` client, access token in memory, refresh from the cookie on start and on 401 (one refresh at a time), sign-out. Vitest: refresh on start, refused refresh shows sign-in, two parallel 401 make one refresh.
+- [x] Sign-in page (email, password; password reset: hint to use the app), errors through `errorMessage`.
+- [x] Shell: sidebar with the teams you coach (`/api/me/` or the team list), area "Checklists", name and sign-out; content area. Who coaches no team: "Use the app" and sign-out.
+- [x] Narrow window (below about 1024 px): hint to use the app.
+- [x] Locales (en, de) for every new text.
 
 Hosting:
 
 Hosting (the web build in the server image, served by Django):
 
-- [ ] `server/Dockerfile`: first stage `node` (version as in CI) with `npm ci` and `npm run build-only` from the build context `app` (repository root); the final stage copies `dist/` to e.g. `/app/web`. A `.dockerignore` for that context keeps out `node_modules`, `android`, `server`, `dist` **[check: BuildKit reads the `.dockerignore` of a named context]**.
-- [ ] Build context `app=.` next to `shared=shared` in `.github/workflows/deploy.yml`, `deploy/docker-compose.yml` and `docker-compose.prod.yml`. Build time in CI with the gha cache noted.
-- [ ] The web build needs no server address: `useWebAuth` talks to its own origin. No `VITE_` value from `.env` may end up in the web bundle **[check]**.
-- [ ] Django: `/web/` files through WhiteNoise (`WHITENOISE_ROOT` or an extra static folder, whichever keeps `/web/` as prefix); a catch-all view for other paths under `/web/` answers `web.html` (no cache for it; hashed assets long cache); CSP, `X-Frame-Options: DENY` and `Referrer-Policy` on those answers; `/` redirects to `/web/`. Tests: a deep link answers `web.html` with the CSP, an asset answers with its type, `/api/` unchanged.
-- [ ] `deploy/nginx/02-fletchr-https.conf`: remove the "Fletchr server" placeholder at `/` (Django answers it now). No other change.
-- [ ] `deploy/Caddyfile`: `/web/*` to Django; the phone app in the browser at `/` stays.
-- [ ] `update.sh` and its tests: nothing changes (the image carries the files); check that a local build without a pullable image still works.
-- [ ] SELFHOSTING.md: one line that the web tools come with the image at `/web/`; README: the web tools on the dev stack.
+- [x] `server/Dockerfile`: first stage `node` (version as in CI) with `npm ci` and `npm run build-only` from the build context `app` (repository root); the final stage copies `dist/` to e.g. `/app/web`. A `.dockerignore` for that context keeps out `node_modules`, `android`, `server`, `dist` (BuildKit transfers only the copied paths anyway).
+- [x] Build context `app=.` next to `shared=shared` in `.github/workflows/deploy.yml`, `deploy/docker-compose.yml` and `docker-compose.prod.yml`. Build time in CI with the gha cache noted.
+- [x] The web build needs no server address: `useWebAuth` talks to its own origin. No `VITE_` value from `.env` may end up in the web bundle.
+- [x] Django: `/web/` files through WhiteNoise (`WHITENOISE_ROOT` or an extra static folder, whichever keeps `/web/` as prefix); a catch-all view for other paths under `/web/` answers `web.html` (no cache for it; hashed assets long cache); CSP, `X-Frame-Options: DENY` and `Referrer-Policy` on those answers; `/` redirects to `/web/`. Tests: a deep link answers `web.html` with the CSP, an asset answers with its type, `/api/` unchanged.
+- [x] `deploy/nginx/02-fletchr-https.conf`: remove the "Fletchr server" placeholder at `/` (Django answers it now). No other change.
+- [x] `deploy/Caddyfile`: `/web/*` to Django; the phone app in the browser at `/` stays.
+- [x] `update.sh` and its tests: nothing changes (the image carries the files); check that a local build without a pullable image still works.
+- [x] SELFHOSTING.md: one line that the web tools come with the image at `/web/`; README: the web tools on the dev stack.
 
 Docs: design doc (checks resolved, status), CHANGELOG.
 
