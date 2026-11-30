@@ -1,6 +1,6 @@
 # Coach tools in the browser
 
-Status: stage 1 implemented (entry, sign-in, shell, hosting); checklist tools planned
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid)
 Issues: #196; builds on #178 (checklists), later #194 (badges)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
@@ -55,7 +55,9 @@ Django sends for every answer under `/web/`: `default-src 'self'; script-src 'se
 
 - `web.html` and `src/web/main.ts`: Vue app, plain `vue-router` (`createWebHistory('/web/')`), i18n, theme. No Capacitor plugin is imported, directly or through a shared composable.
 - `src/web/`: shell (sidebar with team choice and areas, content), pages, and `useWebAuth` (the typed `openapi-fetch` client with the cookie refresh, access token in memory). The phone's `useAuth` and `token-storage.ts` stay as they are.
-- **Shared components** take their data as props and report changes as events; the page of each shell does the API calls. To make this work, the template editor moves out of `ChecklistTemplatesView.vue` into a component (`ChecklistTemplateEditor.vue`), the grid out of `ChecklistGridView.vue` into `ChecklistGrid.vue`. The editor logic is already in `src/lib/checklist.ts` (`toEditor`, `fromEditor`, `moved`, `newItem`, `newSection`).
+- **Shared components** take their data as props and report changes as events; the page of each shell does the API calls. The template editor is `ChecklistTemplateEditor.vue` (one column on the phone, `columns` in the browser; the fields of an item in `ChecklistItemFields.vue`), the grid `ChecklistGrid.vue` (ticks only on the phone, `detailed` in the browser: section row, answers as text, head and names stay in view; the name cell is a slot so the phone can link it). Neither imports anything that pulls in Capacitor (not even `ErrorText`, which reads `useAuth`: errors go into a slot). The logic is in `src/lib/checklist.ts` (`draftOf`, `draftSignature`, `draftBody`, `canHaveLists`, `openListArchers`, `listCounts`, `eachInTurn`, `sectionSpans`), tested with Vitest; the components themselves have no Vitest tests (no `@vue/test-utils` in the project), they were checked in the browser and on the phone.
+- Pages under `src/web/pages/`: `ChecklistsPage`, `ChecklistEditorPage` (new and edit; asks before leaving with unsaved changes, also on reload or closing the tab), `ChecklistAssignPage`, `ChecklistGridPage`. `src/web/load.ts` turns an API call into data or a message.
+- `npm run dev:web` answers `web.html` for deep links under `/web/` (a small plugin in `vite.web.config.ts`), as Django does.
 - Ionic components (`IonInput`, `IonSelect`, buttons) are used inside the web shell. The shell is wrapped in `IonApp` (without the Ionic router) so overlays work; `alertController` checked. Ionic fixes the body and gives `ion-app` `contain: size`, so the page scrolls inside `ion-app` (`web.css`).
 - A wide layout is the only one the web shell must support (from about 1024 px); below that it says the screen is too narrow and points to the app **[proposed]**.
 

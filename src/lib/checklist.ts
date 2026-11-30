@@ -71,7 +71,55 @@ export function fromEditor(sections: EditorSection[]) {
     }));
 }
 
-export const itemCount = (sections: Pick<ChecklistSection, 'items'>[]) => sections.reduce((n, s) => n + (s.items?.length ?? 0), 0);
+/** A template in the editor: `id` is null for a new one. */
+export type TemplateDraft = { id: number | null; name: string; description: string; sections: EditorSection[] };
+
+export const draftOf = (template?: Pick<ChecklistTemplate, 'id' | 'name' | 'description' | 'sections'>): TemplateDraft =>
+  template
+    ? { id: template.id, name: template.name, description: template.description ?? '', sections: toEditor(template.sections) }
+    : { id: null, name: '', description: '', sections: [newSection()] };
+
+/** What saving would send, as text: equal texts mean nothing to save (an empty row added by mistake is no change). */
+export const draftSignature = (d: TemplateDraft) => JSON.stringify([d.name.trim(), d.description.trim(), fromEditor(d.sections)]);
+
+/** The template body for the server. */
+export const draftBody = (d: TemplateDraft) => ({ name: d.name, description: d.description, sections: fromEditor(d.sections) });
+
+/** Who a list can be assigned to: archers, and coaches who also shoot (the server's rule, `note_teams`). */
+export const canHaveLists = (m: { role: string; also_shoots?: boolean }) => m.role === 'archer' || !!m.also_shoots;
+
+/** The archers who have a list of this template that is not finished. */
+export function openListArchers(lists: Pick<Checklist, 'archer' | 'template' | 'finished_at'>[], template: number): Set<number> {
+  return new Set(lists.filter((l) => l.template === template && !l.finished_at).map((l) => l.archer));
+}
+
+/** How many lists were assigned from each template. */
+export function listCounts(lists: Pick<Checklist, 'template'>[]): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const l of lists) if (l.template != null) counts.set(l.template, (counts.get(l.template) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * Runs `one` for each target, one after the other, and reports the progress. Answers the targets that failed (an error
+ * answer or no connection), so they can be tried again.
+ */
+export async function eachInTurn<T>(targets: T[], one: (target: T) => Promise<boolean>, progress?: (done: number) => void): Promise<T[]> {
+  const failed: T[] = [];
+  let done = 0;
+  for (const target of targets) {
+    const ok = await one(target).catch(() => false);
+    if (!ok) failed.push(target);
+    progress?.(++done);
+  }
+  return failed;
+}
+
+/** The sections of a template with the number of items in each, for a grouped table head. */
+export const sectionSpans = (sections: Pick<ChecklistSection, 'key' | 'title' | 'items'>[]) =>
+  sections.filter((s) => (s.items?.length ?? 0) > 0).map((s) => ({ key: s.key, title: s.title, span: s.items!.length }));
+
+export const itemCount =(sections: Pick<ChecklistSection, 'items'>[]) => sections.reduce((n, s) => n + (s.items?.length ?? 0), 0);
 
 /** Moves an element of a list to another place (for the up and down buttons). */
 export function moved<T>(list: T[], from: number, to: number): T[] {
