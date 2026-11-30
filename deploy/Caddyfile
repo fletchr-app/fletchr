@@ -1,7 +1,7 @@
 {$SITE_ADDRESS}
 
-# Django API, admin and static files
-@django path /api/* /admin/* /static/*
+# Django: API, admin, static files and the coach tools in the browser (/web/, built into the image)
+@django path /api/* /admin/* /static/* /web /web/*
 handle @django {
 	reverse_proxy django:8000
 }

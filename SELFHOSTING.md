@@ -37,6 +37,8 @@ sudo nginx -t && sudo systemctl reload nginx
 
 In `02-fletchr-https.conf`, allow only your own IP for `/admin/` (the commented `allow`/`deny` lines), or keep the admin off the internet and use an SSH tunnel. certbot renews the certificate by itself; nginx has to reload afterwards (`/etc/letsencrypt/renewal-hooks/deploy/`). With a panel (Plesk and the like) use its screens for the certificate and the domain, and put the contents of `deploy/nginx/fletchr-proxy.conf` and the body size limit into its "additional nginx directives". With Caddy, `deploy/Caddyfile` is a working example.
 
+The coach tools in the browser come with the Docker image: `https://app.example.org/web/` (and `/` leads there). Django serves them with their own Content Security Policy; the web server only passes everything on, nothing to add.
+
 ## 3. Django
 
 ```bash

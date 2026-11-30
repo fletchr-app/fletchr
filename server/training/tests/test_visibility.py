@@ -265,7 +265,8 @@ COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test
     "api/people/<int:user_id>/block/", "api/blocks/",  # blocks: core/tests/test_blocking.py
     "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/",
     "api/teams/<int:team_id>/checklist-templates/", "api/checklist-templates/", "api/checklist-templates/<int:pk>/", "api/checklists/", "api/checklists/<uuid:uid>/",
-    "api/checklists/<uuid:uid>/entries/<str:item>/", "api/checklists/<uuid:uid>/notes/<str:section>/"}  # checklists, no session data: checklists/tests/
+    "api/checklists/<uuid:uid>/entries/<str:item>/", "api/checklists/<uuid:uid>/notes/<str:section>/",  # checklists, no session data: checklists/tests/
+    "", "web/", "web/<path:rest>"}  # the page of the coach tools, no data: core/tests/test_web.py
 
 
 def all_routes():

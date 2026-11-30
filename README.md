@@ -48,6 +48,7 @@ cd deploy && docker compose up --build
 - Django admin: http://localhost:8080/admin/ (create a superuser with `docker compose exec django uv run --no-dev python manage.py createsuperuser`)
 - First account (signup is invite-only, so seed one): `docker compose exec django uv run --no-dev python manage.py seed --email you@example.com --password ... --name "Your Name"`. It creates a team with you as admin and prints an archer invite code. Further teams are created in the app (Settings, Create a team); invites come from the team screen (admins), `POST /api/teams/<id>/invites/` or the Django admin
 - Health check: http://localhost:8080/api/health/
+- Coach tools in the browser: http://localhost:8080/web/ (built into the Django image; for hot reload `npm run dev:web`, http://localhost:5174/web/, with this stack for the API)
 - Data (database, uploads) lives in `deploy/data/django/`
 
 For app development with hot reload, keep the backend running and start Vite (or run the server directly with `cd server && uv run python manage.py runserver`; then add `DJANGO_CORS_ORIGINS=http://localhost:5173` for the Vite dev server):

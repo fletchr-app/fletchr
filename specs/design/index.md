@@ -31,4 +31,4 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [blocking.md](blocking.md): removing a friend, blocking both ways outside shared teams, list in Settings (#181). **implemented**
 - [speech-output.md](speech-output.md): read scores aloud while entering ends, native text-to-speech, one switch in Settings (#179). **implemented**
 - [checklists-and-badges.md](checklists-and-badges.md): club checklists ticked by coaches (sections, tick/choice/value items, PDF, offline ticking) and badges with icon and colour (#178, #194). **stages 1 and 2 implemented**
-- [web-coach-tools.md](web-coach-tools.md): coach tools in the browser on app.fletchr.de, a second Vite entry, refresh token in an HttpOnly cookie, first checklists only (editor, assign to many, grid read only) (#196). **proposed**
+- [web-coach-tools.md](web-coach-tools.md): coach tools in the browser on app.fletchr.de, a second Vite entry, refresh token in an HttpOnly cookie, first checklists only (editor, assign to many, grid read only) (#196). **stage 1 implemented**

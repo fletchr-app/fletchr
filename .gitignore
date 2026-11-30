@@ -3,6 +3,7 @@ node_modules/
 
 # build output
 dist/
+dist-web/
 *.tsbuildinfo
 
 # Capacitor: the android/ project is committed, its build output and local files are not
