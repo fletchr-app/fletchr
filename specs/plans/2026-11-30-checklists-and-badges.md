@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: planned
+Status: stage 1 implemented
 Design: [checklists-and-badges.md](../design/checklists-and-badges.md)
 Issues: #178, #194
 
@@ -10,22 +10,22 @@ Four stages, each its own PR on `develop`, each usable on its own. Every stage e
 
 Server (new app `checklists`):
 
-- [ ] `ChecklistTemplate` (team, name, description, `sections` JSON, created_by, updated_at), `Checklist` (uid, team, archer, template null on delete, name, `sections` copy, assigned_by, created_at, finished_at), `ChecklistEntry` (checklist, item key, done, value, ticked_by, ticked_at; unique per checklist and key), `ChecklistNote` (checklist, section key, remarks, work_on, updated_by, updated_at). Migration.
-- [ ] Validation of `sections`: keys unique and stable, kinds `tick` / `choice` / `value`, options for `choice`, `field` only `dominant_eye` or `dominant_hand`; a template edit may not reuse a removed key.
-- [ ] Access: coaches of the team write templates and lists; the archer reads their own lists; nobody else (a test per route in `test_visibility.py`'s route list).
-- [ ] Routes: templates `GET`/`POST /api/teams/<id>/checklist-templates/`, `GET`/`PUT`/`DELETE .../<id>/`; lists `GET /api/checklists/?archer=<id>`, `PUT /api/checklists/<uid>/` (assign: copies the template), `GET`, `DELETE`, `POST .../finish/`; `PUT /api/checklists/<uid>/entries/<key>/`, `PUT /api/checklists/<uid>/notes/<section>/`. Items with `field` write the profile.
-- [ ] Profiles without an account as archers.
-- [ ] Export (the archer's lists with entries and texts), account deletion, transfer (classification test), privacy policy (de, en).
-- [ ] Tests: copy on assignment unchanged by a later template edit, several lists per archer, tick stores who and when, profile field written, access matrix, a coach who left the team.
+- [x] `ChecklistTemplate` (team, name, description, `sections` JSON, created_by, updated_at), `Checklist` (uid, team, archer, template null on delete, name, `sections` copy, assigned_by, created_at, finished_at), `ChecklistEntry` (checklist, item key, done, value, ticked_by, ticked_at; unique per checklist and key), `ChecklistNote` (checklist, section key, remarks, work_on, updated_by, updated_at). Migration.
+- [x] Validation of `sections`: keys unique and stable, kinds `tick` / `choice` / `value`, options for `choice`, `field` only `dominant_eye` or `dominant_hand`; a template edit may not reuse a removed key.
+- [x] Access: coaches of the team write templates and lists; the archer reads their own lists; nobody else (a test per route in `test_visibility.py`'s route list).
+- [x] Routes: templates `GET`/`POST /api/teams/<id>/checklist-templates/`, `GET`/`PUT`/`DELETE .../<id>/`; lists `GET /api/checklists/?archer=<id>`, `PUT /api/checklists/<uid>/` (assign: copies the template), `GET`, `PATCH` (finished), `DELETE`; `PUT /api/checklists/<uid>/entries/<key>/`, `PUT /api/checklists/<uid>/notes/<section>/`. Items with `field` write the profile.
+- [x] Profiles without an account as archers.
+- [x] Export (the archer's lists with entries and texts), account deletion, transfer (classification test), privacy policy (de, en).
+- [x] Tests: copy on assignment unchanged by a later template edit, several lists per archer, tick stores who and when, profile field written, access matrix, a coach who left the team.
 
 App:
 
-- [ ] `npm run types:api`; `src/lib/checklist.ts`: progress (done / total, choice and value count when answered), sections view model; Vitest.
-- [ ] Team settings: "Checklists" list and template editor (sections, items, kind, options, reorder), modelled on `EvaluationFormsView` / `EvaluationEditView`.
-- [ ] Archer page (coach): row "Checklists" with progress, "Assign" from a template, list screen with ticks (name and date), choice and value fields, section texts, "Finish".
-- [ ] You (archer): row "Checklists", list read only.
-- [ ] Team grid per template (archers × items), online.
-- [ ] Locales (en, de).
+- [x] `npm run types:api`; `src/lib/checklist.ts`: progress (done / total, choice and value count when answered), sections view model; Vitest.
+- [x] Team settings: "Checklists" list and template editor (sections, items, kind, options, reorder), modelled on `EvaluationFormsView` / `EvaluationEditView`.
+- [x] Archer page (coach): row "Checklists" with progress, "Assign" from a template, list screen with ticks (name and date), choice and value fields, section texts, "Finish".
+- [x] You (archer): row "Checklists", list read only.
+- [x] Team grid per template (archers × items), online.
+- [x] Locales (en, de).
 
 Docs: design status, CHANGELOG, privacy pages.
 

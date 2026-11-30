@@ -10,6 +10,7 @@ import ChipGroup from '@/components/ChipGroup.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import MonthGrid from '@/components/MonthGrid.vue'
+import SlotEditor from '@/components/SlotEditor.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
 import { useSchedule } from '@/composables/useSchedule'
@@ -180,6 +181,7 @@ function startAdding() {
         <div v-if="days.length === 0 && !agenda.error.value">{{ $t('schedule.nothing') }}</div>
         <AgendaDayList :days="days" :can-plan="() => isCoach" :members="members.data.value" :read-only="offline" @changed="agenda.reload()" />
       </template>
+      <SlotEditor v-if="isCoach" :team-id="teamId" @changed="agenda.reload()" />
     </div>
   </AppPage>
 </template>

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 20:39+0100\n"
+"POT-Creation-Date: 2026-11-30 17:19+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -17,6 +17,57 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
+
+#: checklists/serializers.py:28
+msgid "An item needs a title"
+msgstr "Ein Punkt braucht einen Titel"
+
+#: checklists/serializers.py:40
+#, python-format
+msgid "A choice needs between 2 and %(n)s different options"
+msgstr "Eine Auswahl braucht 2 bis %(n)s verschiedene Möglichkeiten"
+
+#: checklists/serializers.py:54
+msgid "A section needs a title"
+msgstr "Ein Abschnitt braucht einen Titel"
+
+#: checklists/serializers.py:70
+#, python-format
+msgid "A checklist can have %(n)s sections at most"
+msgstr "Eine Checkliste hat höchstens %(n)s Abschnitte"
+
+#: checklists/serializers.py:72
+#, python-format
+msgid "A checklist can have %(n)s items at most"
+msgstr "Eine Checkliste hat höchstens %(n)s Punkte"
+
+#: checklists/serializers.py:76
+msgid "The checklist changed meanwhile; open it again"
+msgstr "Die Checkliste wurde inzwischen geändert; öffne sie neu"
+
+#: checklists/serializers.py:116
+msgid "A checklist needs a name"
+msgstr "Eine Checkliste braucht einen Namen"
+
+#: checklists/views.py:37
+msgid "Only coaches can change the checklists of a team"
+msgstr "Nur Trainer können die Checklisten eines Teams ändern"
+
+#: checklists/views.py:60
+msgid "Only the archer's coaches can change this checklist"
+msgstr "Nur die Trainer des Schützen können diese Checkliste ändern"
+
+#: checklists/views.py:135
+msgid "Give a number"
+msgstr "Gib eine Zahl an"
+
+#: checklists/views.py:161
+msgid "Only the archer's coaches can assign a checklist"
+msgstr "Nur die Trainer des Schützen können eine Checkliste zuweisen"
+
+#: checklists/views.py:202
+msgid "Choose one of the options"
+msgstr "Wähle eine der Möglichkeiten"
 
 #: core/access.py:45
 #, python-format
@@ -204,26 +255,26 @@ msgstr ""
 "Diese E-Mail-Adresse hat schon ein Konto. Bitte einen Admin, es mit deiner Google-Anmeldung zu "
 "verbinden."
 
-#: core/transfer.py:137
+#: core/transfer.py:144
 msgid "Source and target are the same account"
 msgstr "Quelle und Ziel sind dasselbe Konto"
 
-#: core/transfer.py:140
+#: core/transfer.py:147
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr "%(email)s ist ein Profil ohne Konto oder ein Admin der Seite"
 
-#: core/transfer.py:142
+#: core/transfer.py:149
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr "%(email)s ist deaktiviert"
 
-#: core/transfer.py:146
+#: core/transfer.py:153
 #, python-format
 msgid "%(email)s already has data (%(what)s). Only an account without data can receive one."
 msgstr "%(email)s hat schon Daten (%(what)s). Nur ein Konto ohne Daten kann eines übernehmen."
 
-#: core/transfer.py:165
+#: core/transfer.py:172
 #, python-format
 msgid "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one of them first."
 msgstr "Beide sind in %(team)s, mit verschiedenen Rollen (%(a)s und %(b)s). Ändere zuerst eine davon."

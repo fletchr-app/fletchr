@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "training",
     "notes",
     "evaluations",
+    "checklists",
     "privacy",
     "push",
     "media",

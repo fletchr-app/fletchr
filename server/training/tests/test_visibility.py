@@ -263,7 +263,9 @@ COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test
     "api/friends/requests/<int:request_id>/accept/",  # names and pictures, no training data: core/tests/test_friends.py
     "api/people/<int:user_id>/", "api/people/<int:user_id>/sessions/",  # profile page and public read: core/tests/test_person_profile.py
     "api/people/<int:user_id>/block/", "api/blocks/",  # blocks: core/tests/test_blocking.py
-    "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/"}
+    "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/",
+    "api/teams/<int:team_id>/checklist-templates/", "api/checklist-templates/<int:pk>/", "api/checklists/", "api/checklists/<uuid:uid>/",
+    "api/checklists/<uuid:uid>/entries/<str:item>/", "api/checklists/<uuid:uid>/notes/<str:section>/"}  # checklists, no session data: checklists/tests/
 
 
 def all_routes():
