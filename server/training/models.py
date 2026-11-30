@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
@@ -84,6 +85,11 @@ class TrainingEvent(models.Model):
         return f"{self.team} {self.name or self.kind} {self.start:%Y-%m-%d}"
 
 
+# A session without `ended_at` counts as ending this long after it started: a coach's session that is never ended
+# would overlap every later session (merge.py), and a forgotten one would never reach the feed (`finished`).
+OPEN_SESSION_CAP = timedelta(hours=4)
+
+
 class TrainingSessionQuerySet(models.QuerySet):
     def visible_to(self, viewer):
         """The sessions `viewer` may see: their own, and those of the archers they coach that are shared with coaches.
@@ -91,20 +97,26 @@ class TrainingSessionQuerySet(models.QuerySet):
         shared = models.Q(owner__in=archers_visible_to(viewer), visibility__in=at_least("coaches"))
         return self.filter(models.Q(owner=viewer) | shared)
 
+    def finished(self):
+        """Sessions that are ended, or started more than `OPEN_SESSION_CAP` ago (a forgotten one counts as ended then).
+        Teammates, friends and strangers see only these; coaches follow a session live (specs/design/friends.md)."""
+        return self.filter(models.Q(ended_at__isnull=False) | models.Q(started_at__lt=timezone.now() - OPEN_SESSION_CAP))
+
     def shared_with(self, viewer):
         """Sessions teammates shared with the team and friends shared with friends, for the feed and its pages only (not
         statistics, notes or the other coach reads, which stay on `visible_to`). A teammate must show their name to the
         team: a card without a name says little. A friend always shows it (specs/design/friends.md). Profiles without an
-        account never share. The viewer's own sessions are not included."""
+        account never share. Only finished sessions (`finished`). The viewer's own sessions are not included."""
         team = models.Q(owner__in=teammates_of(viewer), owner__profile__visibility__in=at_least("team"), visibility__in=at_least("team"))
         friends = models.Q(owner__in=friends_of(viewer), visibility__in=at_least("friends"))
-        return self.filter(team | friends, owner__is_managed=False)
+        return self.finished().filter(team | friends, owner__is_managed=False)
 
     def public(self):
         """Sessions shared with everyone that anyone signed in may read on the owner's profile page, never in the feed of
         strangers (specs/design/person-profile.md): the owner shows their name to everyone (otherwise a stranger cannot
-        open the profile) and is not under 18 (the level is refused for minors, but a birth date can be corrected)."""
-        return self.filter(
+        open the profile) and is not under 18 (the level is refused for minors, but a birth date can be corrected). Only
+        finished sessions (`finished`)."""
+        return self.finished().filter(
             visibility="everyone",
             owner__is_managed=False,
             owner__is_active=True,

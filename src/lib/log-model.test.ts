@@ -447,3 +447,24 @@ test('a session with an end, a finished one, a technique one and a coach\'s are 
   assert.equal(holdsUpload({ ...session('s1'), type: 'technique' }), false);
   assert.equal(holdsUpload({ ...session('s1'), keep: true }), false);
 });
+
+test('finishStale ends a session left open for over four hours at four hours after its start', () => {
+  const s = run(
+    { type: 'startSession', session: { ...session('old'), ends: [end('e1', 0)] } },
+    { type: 'startSession', session: { ...session('recent'), started_at: '2026-10-18T12:00:00Z', ends: [end('e2', 0)] } },
+    { type: 'startSession', session: session('empty') },
+    { type: 'startSession', session: { ...session('done'), ended_at: '2026-10-18T10:00:00Z', ends: [end('e3', 0)] } },
+  );
+  const after = reduce(s, { type: 'finishStale', now: '2026-10-18T13:30:00Z' });
+  const ended = (id: string) => after.sessions.find((x) => x.id === id)!.ended_at;
+  assert.equal(ended('old'), '2026-10-18T13:00:00.000Z');
+  assert.equal(ended('recent'), null);
+  assert.equal(ended('empty'), null);
+  assert.equal(ended('done'), '2026-10-18T10:00:00Z');
+  assert.ok(after.outbox.some((o) => o.kind === 'session' && o.sessionId === 'old'));
+});
+
+test('finishStale leaves the state alone when nothing is stale', () => {
+  const s = run({ type: 'startSession', session: { ...session(), ends: [end('e1', 0)] } });
+  assert.equal(reduce(s, { type: 'finishStale', now: '2026-10-18T10:00:00Z' }), s);
+});

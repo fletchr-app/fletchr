@@ -49,3 +49,8 @@ export function sessionTimes(startLocal: string, durationMin: number, now: Date)
 export function canReopen(session: Pick<LogSession, 'started_at'>, now: Date = new Date()): boolean {
   return now.getTime() - new Date(session.started_at).getTime() <= OPEN_SESSION_CAP_MIN * 60_000
 }
+
+/** Ended, or started more than 4 hours ago: a forgotten session counts as finished then, as on the server (`finished`). */
+export function isFinished(session: { started_at: string; ended_at?: string | null }, now: Date = new Date()): boolean {
+  return !!session.ended_at || !canReopen(session, now)
+}

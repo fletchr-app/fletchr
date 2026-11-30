@@ -2,7 +2,6 @@
 
 The rule is on pairs and does not depend on which session arrives first (specs/adrs/0004-merging-sessions.md)."""
 
-from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Q
@@ -10,11 +9,7 @@ from django.utils import timezone
 
 from media.models import Media
 
-from .models import Comment, SessionTombstone, Thumb, TrainingSession
-
-# A session without `ended_at` counts as ending this long after it started, or a coach's session that
-# is never ended would overlap every later session.
-OPEN_SESSION_CAP = timedelta(hours=4)
+from .models import OPEN_SESSION_CAP, Comment, SessionTombstone, Thumb, TrainingSession
 
 # Copied from the loser into the winner where the winner's value is empty.
 FILLED_FIELDS = ("ended_at", "type", "environment", "location", "title", "description", "weather", "setup_id", "physical_rating", "mental_rating", "goals", "notes", "event_id")

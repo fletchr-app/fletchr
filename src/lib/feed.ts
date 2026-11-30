@@ -4,6 +4,7 @@ import type { components } from './api-types.ts';
 import { endTotal } from './log-model.ts';
 import { cardFace, fallbackTitle, maxScore } from './session-card.ts';
 import type { SessionRow } from './session-rows.ts';
+import { isFinished } from './session-time.ts';
 import { endFromServer } from './session-view.ts';
 
 export type FeedSession = components['schemas']['FeedSession'];
@@ -18,7 +19,7 @@ export function feedRow(s: FeedSession): SessionRow {
     started_at: s.started_at,
     type: s.type ?? '',
     location: s.location ?? '',
-    finished: !!s.ended_at,
+    finished: isFinished(s),
     ends: ends.length,
     arrows: scored + s.volume_arrows,
     points: ends.reduce((sum, e) => sum + endTotal(e), 0),
