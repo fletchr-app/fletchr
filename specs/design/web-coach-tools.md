@@ -1,0 +1,84 @@
+# Coach tools in the browser
+
+Status: proposed
+Issues: #196; builds on #178 (checklists), later #194 (badges)
+Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
+Date: 2026-11-30
+
+Some coach work is desk work: typing a checklist template with 40 items, assigning a list to a whole course, reading who in a course is how far. On the phone this is slow; in a browser with a keyboard and a wide screen it is quick. This adds a small team management in the browser for coaches. It starts with checklists only and is built so that more areas (evaluation forms, badges, members) can be added later as further entries in the sidebar.
+
+The phone app stays the product. The browser covers desk work only; anything done at the range (logging, ticking, video, push) stays in the app.
+
+## Decisions (2026-11-30)
+
+- **Served from `app.fletchr.de`**, the same host as the API: no CORS, no second certificate, and self-hosters need no second host name. The admin there is already limited to the operator's address.
+- **A second Vite entry (`web.html`)** with its own shell and router, not the phone app on a wide screen. Ionic's navigation stack (pages stacked, transitions, back button) fits a phone, not a desk tool with side-by-side areas. Logic in `src/lib`, texts, the API types and the form components are shared.
+- **Coaches only.** Who coaches no team sees "Use the app" after sign-in. Archers do not read their lists in the browser for now.
+- **First scope: checklists.** Templates (list, create, edit, delete), assigning a template to several archers at once, and the grid (archers × items) **read only**. Ticking stays in the app.
+- **Online only.** The browser keeps no copy of lists, logs or queues: nothing to sync, nothing left behind on a shared computer.
+- **Refresh token in an HttpOnly cookie, access token in memory only** (below). The phone keeps its tokens in the Keystore as today.
+
+## Hosting
+
+**The web build is part of the server image and Django serves it** (decided 2026-11-30). Nobody else is involved: the external nginx keeps passing everything for `app.fletchr.de` to the container, as today.
+
+- `npm run build-only` builds both entries into `dist/` (`build.rollupOptions.input`: `index.html` for the phone app, `web.html` for the browser). Capacitor keeps using `index.html`.
+- `server/Dockerfile` gets a first stage on a Node image that runs `npm ci` and `npm run build-only`; the final image copies only the web files out of it (a few MB, no Node). The repository root comes in as a second build context (`app`, next to `shared`) in `deploy.yml` and both compose files.
+- CI builds and pushes this image for each release tag (`deploy.yml`, unchanged otherwise); `update.sh` pulls it as today. Where the image cannot be pulled, `update.sh` builds it on the server, which needs Docker only.
+- The web routes live under `/web/` **[proposed: no clash with Django paths]**. Django serves the files through WhiteNoise (as `/static/` today) and answers every other path under `/web/` with `web.html` (single-page app), with the CSP header below. `/` redirects to `/web/` (the placeholder "Fletchr server" in nginx goes away).
+- Web app and API always have the same version: they ship in one image.
+- The dev stack: the Caddyfile sends `/web/*` to Django too; the phone app in the browser (`/`) stays as it is.
+- Self-hosting: nothing to configure, the next image brings the web tools.
+
+## Sign-in and tokens
+
+Why: in the browser localStorage is readable by any script on the page, so one XSS flaw would hand out a refresh token valid for 30 days. An HttpOnly cookie cannot be read by scripts.
+
+- **Sign-in**: `POST /api/token/` with the header `X-Fletchr-Client: web`. The server answers the access token in the JSON as today, sets the refresh token as a cookie (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/token/`, max age = refresh lifetime) and leaves it out of the JSON.
+- **Refresh**: `POST /api/token/refresh/` with the header and an empty body reads the refresh token from the cookie, rotates it (rotation and blacklist are already on) and sets the new cookie.
+- **Reload of the tab**: the access token is gone; the shell calls refresh on start. No cookie or a refused one: the sign-in page.
+- **Sign-out**: `POST /api/token/blacklist/` with the header blacklists the cookie's token and clears the cookie.
+- **CSRF**: `SameSite=Strict` keeps the cookie off requests started by other sites. In addition the cookie is read only when `X-Fletchr-Client: web` is set; another site cannot send a custom header to this host without passing CORS, which allows only the phone app's origin.
+- **Server**: three small subclasses of the simplejwt views (`TokenObtainPairView`, `SafeTokenRefreshView`, `TokenBlacklistView`); without the header they behave exactly as today. Tests for both modes. No change to the rights: the browser calls the same API with the same access token.
+- **Remaining risk**: while the tab is open, a script injected through XSS can still make requests as the coach. Hence the CSP below.
+- **Google sign-in** is not offered in the browser for now (it uses the native plugin). A coach with a Google account and no password cannot sign in to the browser (accounts.md: such an account cannot set a password). See Open.
+
+## Content Security Policy
+
+Django sends for every answer under `/web/`: `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
+
+- `style-src 'unsafe-inline'` because Ionic's components set inline styles **[check when building]**.
+- No `unsafe-eval`: vue-i18n must not compile messages at run time with `new Function` **[check: the production build of vue-i18n with precompiled or JIT messages]**.
+- Media served from S3 (media-and-video-player.md) needs the bucket in `img-src` once the browser shows photos; not in the first scope.
+
+## Structure in the code
+
+- `web.html` and `src/web/main.ts`: Vue app, plain `vue-router` (`createWebHistory('/web/')`), i18n, theme. No Capacitor plugin is imported, directly or through a shared composable.
+- `src/web/`: shell (sidebar with team choice and areas, content), pages, and `useWebAuth` (the typed `openapi-fetch` client with the cookie refresh, access token in memory). The phone's `useAuth` and `token-storage.ts` stay as they are.
+- **Shared components** take their data as props and report changes as events; the page of each shell does the API calls. To make this work, the template editor moves out of `ChecklistTemplatesView.vue` into a component (`ChecklistTemplateEditor.vue`), the grid out of `ChecklistGridView.vue` into `ChecklistGrid.vue`. The editor logic is already in `src/lib/checklist.ts` (`toEditor`, `fromEditor`, `moved`, `newItem`, `newSection`).
+- Ionic components (`IonInput`, `IonSelect`, buttons) may be used inside the web shell. Overlays (`alertController`, `IonModal`, toasts) partly expect `IonApp` **[check with the prototype: else the web shell wraps itself in `IonApp` without the Ionic router]**.
+- A wide layout is the only one the web shell must support (from about 1024 px); below that it says the screen is too narrow and points to the app **[proposed]**.
+
+## Screens (first scope)
+
+- **Sign-in**: email and password, password reset link (the existing reset flow).
+- **Shell**: sidebar with the team choice (teams you coach) and the areas; for now "Checklists" only. Name and sign-out at the bottom.
+- **Checklists of a team**: the templates as a table (name, items, lists assigned, last change), "New".
+- **Template editor**: two columns, sections on the left, the items of the chosen section on the right, all fields visible. Keyboard: Enter in an item's title adds the next item, Tab moves through the fields, reorder with buttons (drag later). Save and discard as in the app.
+- **Assign**: from a template, a list of the team's archers with check boxes; archers who already have an open list of this template are marked. "Assign" makes one list per chosen archer: one `PUT /api/checklists/<uid>/` each, with a new `uid` (the existing write, safe to repeat), sequentially, with progress and a summary of failures. No new endpoint **[proposed: a course is 5 to 20 archers]**.
+- **Grid**: per template, rows are the archers with a list of it, columns the items grouped by section, cells ticked, open or the answer; progress per row; sticky first column and header. Read only. Data: `GET /api/checklists/?template=` (as `ChecklistGridView`).
+
+## Testing
+
+- Server: pytest for the cookie mode of the three token views (sign-in sets the cookie and leaves the token out of the body, refresh rotates from the cookie, no header no cookie, blacklist clears it).
+- App: Vitest for `useWebAuth` (refresh on start, a refused refresh signs out) and for the shared components.
+- Manual: the dev stack on :8080 in the browser; check the CSP in the console (no violations).
+
+## Not now
+
+- Ticking in the grid, other areas (evaluation forms, badges #194, members and roles, schedule, statistics), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
+
+## Open
+
+- Google sign-in in the browser: Google Identity Services with the existing web client ID, the origin `https://app.fletchr.de` added in the Google project; the server already verifies an `id_token`. Proposed as a follow-up once a coach needs it.
+- `stack.md` says no public web app is planned; this doc is the narrow exception and is linked from there.
