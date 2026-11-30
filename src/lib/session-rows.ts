@@ -2,6 +2,7 @@
 import type { components } from './api-types.ts';
 import { isVisibility, type LogSession, sessionTotals, type Visibility } from './log-model.ts';
 import { cardFace, type CardFace, fallbackTitle, maxScore } from './session-card.ts';
+import { isFinished } from './session-time.ts';
 import type { Social } from './social.ts';
 
 export type SessionRow = {
@@ -64,7 +65,7 @@ export function sessionRows(
       .filter((s) => !local.some((l) => l.id === s.id) && !gone.has(s.id))
       .map((s) => ({
         id: s.id, to: `/sessions/${s.id}`, started_at: s.started_at, type: s.type ?? '', location: s.location ?? '',
-        finished: !!s.ended_at, ends: s.ends, arrows: s.scored_arrows + s.volume_arrows, points: s.score_total,
+        finished: isFinished(s), ends: s.ends, arrows: s.scored_arrows + s.volume_arrows, points: s.score_total,
         title: s.title ?? '', description: s.description ?? '', fallback: fallbackTitle({ type: s.type ?? '', event: s.event_info ?? null }),
         ...(fallback ? own(s.visibility) : {}),
       })),

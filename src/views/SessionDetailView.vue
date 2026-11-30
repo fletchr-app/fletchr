@@ -15,6 +15,7 @@ import { useRemote } from '@/composables/useRemote'
 import { useUnits } from '@/composables/useUnits'
 import { gearLine, sessionTotals, sessionTypeKey, usesEnds } from '@/lib/log-model'
 import { fromServer } from '@/lib/session-view'
+import { isFinished } from '@/lib/session-time'
 
 const REFRESH_MS = 5000
 
@@ -27,7 +28,7 @@ const toComments = route.query.comments === '1' // from a card's comment line or
 // An unfinished session is still being shot: keep fetching it, so a coach watches it fill up.
 const { data, error, loading } = useRemote(
   async () => (await api.GET('/api/sessions/{session_id}/', { params: { path: { session_id: id } } })).data ?? null,
-  { pollMs: REFRESH_MS, keepPolling: (s) => !s.ended_at },
+  { pollMs: REFRESH_MS, keepPolling: (s) => !isFinished(s) },
 )
 const session = computed(() => (data.value ? fromServer(data.value) : null))
 const totals = computed(() => (session.value ? sessionTotals(session.value) : null))
@@ -48,7 +49,7 @@ const mediaLink = computed(() => ({
       <h2 class="h5 m-0">{{ session.owner_name }} · {{ session.details?.title || $t(sessionTypeKey(session.type)) }}</h2>
       <div v-if="session.details?.description" class="text-pre">{{ session.details.description }}</div>
       <div class="muted">
-        {{ new Date(session.started_at).toLocaleString() }}{{ session.location ? ` · ${session.location}` : '' }}{{ session.ended_at ? ` · ${$t('session.finished')}` : ` · ${$t('training.inProgress')}` }}
+        {{ new Date(session.started_at).toLocaleString() }}{{ session.location ? ` · ${session.location}` : '' }}{{ isFinished(session) ? ` · ${$t('session.finished')}` : ` · ${$t('training.inProgress')}` }}
       </div>
       <div v-if="data.opened_by_name && data.opened_by !== data.owner" class="muted">{{ $t('training.openedBy', { name: data.opened_by_name }) }}</div>
       <div>{{ $t('count.arrows', totals.arrows) }}{{ usesEnds(session.type) ? ` · ${$t('count.points', totals.score)}` : '' }}</div>

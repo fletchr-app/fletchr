@@ -19,7 +19,7 @@ def add_session(owner, visibility, label):
     from django.utils import timezone
 
     started = timezone.now() - timedelta(hours={"T": 1, "C": 2, "Q": 3, "O": 4}[label])
-    return TrainingSession.objects.create(id=uuid.uuid4(), owner=owner, started_at=started, type="scoring", visibility=visibility)
+    return TrainingSession.objects.create(id=uuid.uuid4(), owner=owner, started_at=started, ended_at=started, type="scoring", visibility=visibility)
 
 
 @pytest.fixture(autouse=True)

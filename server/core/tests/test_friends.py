@@ -27,7 +27,7 @@ def befriend(a, b):
 
 
 def session(owner, visibility):
-    return TrainingSession.objects.create(id=uuid.uuid4(), owner=owner, started_at=timezone.now(), type="scoring", visibility=visibility)
+    return TrainingSession.objects.create(id=uuid.uuid4(), owner=owner, started_at=timezone.now(), ended_at=timezone.now(), type="scoring", visibility=visibility)
 
 
 def found(client, q):

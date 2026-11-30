@@ -1,6 +1,7 @@
 // Local copy of the sessions an archer logs on this device, plus the queue of uploads still to do.
 // Pure functions only (no React, no storage), so they can be tested with `npm test`.
 import type { EventLink } from './schedule.ts';
+import { OPEN_SESSION_CAP_MIN } from './session-time.ts';
 
 /** Empty for a session a coach opened: the archer chooses when adding the first results. */
 export type SessionType = '' | 'scoring' | 'volume' | 'technique' | 'competition';
@@ -97,6 +98,16 @@ export type LogSession = {
  * otherwise go up and be deleted a minute later. It goes up with its first end or volume entry, or when it is finished.
  * Not held: a session of a coach or from the server (`keep`), one without results by nature (technique), one the server has.
  */
+/**
+ * Sessions left open for longer than `OPEN_SESSION_CAP_MIN` after their start: they can no longer be reopened (`canReopen`), so
+ * `finishStale` ends them at that point, as the server already counts them (specs/design/friends.md). Not: one still empty on this
+ * phone (`holdsUpload`), one whose results are the archer's (`noResults`), one the server deleted (`gone`).
+ */
+export function staleSessions(state: LogState, now: Date): LogSession[] {
+  const cap = OPEN_SESSION_CAP_MIN * 60_000;
+  return state.sessions.filter((s) => !s.ended_at && !s.noResults && !s.gone && !holdsUpload(s) && now.getTime() - Date.parse(s.started_at) > cap);
+}
+
 export function holdsUpload(session: LogSession): boolean {
   return !session.keep && !session.sent && !session.ended_at && session.type !== 'technique' && session.ends.length === 0 && session.volume.length === 0;
 }
@@ -128,6 +139,7 @@ export const EMPTY_LOG: LogState = { sessions: [], outbox: [], nextRev: 1, equip
 export type LogAction =
   | { type: 'load'; state: LogState }
   | { type: 'startSession'; session: LogSession }
+  | { type: 'finishStale'; now: string }
   | { type: 'updateSession'; id: string; patch: Partial<Pick<LogSession, 'ended_at' | 'location' | 'environment' | 'gear' | 'details' | 'type' | 'event' | 'visibility'>> }
   /** Sessions the server has and this device does not (nothing to upload), and where the pull got to. */
   | { type: 'pulled'; sessions: LogSession[]; lastPull?: string }
@@ -285,6 +297,11 @@ export function reduce(state: LogState, action: LogAction): LogState {
       return { ...state, equipment: action.equipment };
     case 'startSession':
       return queue({ ...state, sessions: [action.session, ...state.sessions] }, 'session', action.session.id);
+    case 'finishStale':
+      return staleSessions(state, new Date(action.now)).reduce(
+        (next, s) => queue(mapSession(next, s.id, (x) => ({ ...x, ended_at: new Date(Date.parse(x.started_at) + OPEN_SESSION_CAP_MIN * 60_000).toISOString() })), 'session', s.id),
+        state,
+      );
     case 'updateSession': {
       const { type, ...patch } = action.patch;
       // The type decides how results are entered, so it can only be set while there are none.
