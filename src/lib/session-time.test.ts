@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { canReopen, MAX_BACKDATE_DAYS, sessionTimes, startRange, toLocalValue } from './session-time'
+import { canReopen, isFinished, MAX_BACKDATE_DAYS, sessionTimes, startRange, toLocalValue } from './session-time'
 
 // Local time of the machine running the tests; the expectations are built the same way.
 const now = new Date(2026, 9, 29, 12, 0)
@@ -63,5 +63,10 @@ describe('startRange and canReopen', () => {
   it('does not reopen a session of yesterday', () => {
     expect(canReopen({ started_at: new Date(2026, 9, 28, 17).toISOString() }, now)).toBe(false)
     expect(canReopen({ started_at: new Date(2026, 9, 29, 10).toISOString() }, now)).toBe(true)
+  })
+  it('counts a session as finished once ended or four hours after its start', () => {
+    expect(isFinished({ started_at: new Date(2026, 9, 29, 10).toISOString(), ended_at: null }, now)).toBe(false)
+    expect(isFinished({ started_at: new Date(2026, 9, 29, 10).toISOString(), ended_at: new Date(2026, 9, 29, 11).toISOString() }, now)).toBe(true)
+    expect(isFinished({ started_at: new Date(2026, 9, 29, 7).toISOString(), ended_at: null }, now)).toBe(true)
   })
 })

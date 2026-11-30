@@ -81,10 +81,11 @@ def test_media_and_notes_move_to_the_winner(client_for, club):
 
 def test_the_archers_values_win_and_empty_ones_are_filled(client_for, club):
     coach, archer = client_for(club["coach"]), client_for(club["archer1"])
-    coach_session(coach, club["archer1"], location="Coach hall", goals="Anchor")
-    archer_session(archer, T0 + timedelta(minutes=1), location="Archer hall", results=True)
+    coach_session(coach, club["archer1"], location="Coach hall", goals="Anchor", title="Coach title", description="From the coach")
+    archer_session(archer, T0 + timedelta(minutes=1), location="Archer hall", title="Archer title", results=True)
     session = TrainingSession.objects.get()
     assert (session.location, session.goals) == ("Archer hall", "Anchor")
+    assert (session.title, session.description) == ("Archer title", "From the coach")
 
 
 @pytest.mark.parametrize("coach_first", [True, False])

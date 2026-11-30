@@ -197,6 +197,22 @@ DE = {
     "This team has reached the limit of %(n)s members on this server.": "Dieses Team hat die Grenze von %(n)s Mitgliedern auf diesem Server erreicht.",
     "This server takes no new accounts at the moment.": "Dieser Server nimmt im Moment keine neuen Konten an.",
     "Creating teams is not open on this server yet. Ask its operator.": "Auf diesem Server können noch nicht alle Teams anlegen. Frag den Betreiber.",
+    "Team member": "Teammitglied",
+    "Write something first": "Schreib zuerst etwas",
+    "Only the author, the archer and their coaches can delete a comment": "Nur der Autor, der Schütze und seine Coaches können einen Kommentar löschen",
+    "Thumbs up for your session": "Daumen hoch für deine Einheit",
+    "Tap to see who.": "Tippe, um zu sehen, von wem.",
+    "New comment on your session": "Neuer Kommentar zu deiner Einheit",
+    "Tap to read the comment.": "Tippe, um den Kommentar zu lesen.",
+    "New friend request": "Neue Freundschaftsanfrage",
+    "Tap to see it.": "Tippe, um sie zu sehen.",
+    "Friend request accepted": "Freundschaftsanfrage angenommen",
+    "Tap to see the profile.": "Tippe, um das Profil zu sehen.",
+    "Archers under 18 can share with their friends at most": "Unter 18 kannst du höchstens mit deinen Freunden teilen",
+    "Only the archer's team and friends can react to this session": "Nur Team und Freunde können auf dieses Training reagieren",
+    "Archers under 18 cannot be found by people outside their teams": "Unter 18 kannst du nicht von Leuten außerhalb deiner Teams gefunden werden",
+    "You are friends already": "Ihr seid schon befreundet",
+    "You asked already": "Du hast schon gefragt",
 }
 
 PATH ="locale/de/LC_MESSAGES/django.po"

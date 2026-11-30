@@ -37,7 +37,8 @@ function edit(end: LogEnd) {
 <template>
   <div class="screen">
     <SyncBanner />
-    <h2 class="h5 m-0">{{ $t(sessionTypeKey(session.type)) }} · {{ new Date(session.started_at).toLocaleDateString() }}</h2>
+    <h2 class="h5 m-0">{{ session.details?.title || $t(sessionTypeKey(session.type)) }} · {{ new Date(session.started_at).toLocaleDateString() }}</h2>
+    <div v-if="session.details?.description" class="text-pre">{{ session.details.description }}</div>
     <div class="muted">{{ session.location ? `${session.location} · ` : '' }}{{ $t('session.finished') }}</div>
     <div v-if="session.owner_name" class="muted">{{ $t('session.forArcher', { name: session.owner_name }) }}</div>
     <div v-else class="muted">{{ $t('session.equipment', { gear: gearLine(session.gear) || $t('session.noneChosen') }) }}</div>

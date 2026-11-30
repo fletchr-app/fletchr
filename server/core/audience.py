@@ -2,19 +2,28 @@
 through `at_least`, never by listing values. `core.access` re-exports these (this module has no model imports, so
 models can take their choices from it)."""
 
-AUDIENCES = ("me", "coaches", "team", "everyone")
-# Only these are accepted by the serializers until the wider levels are built.
-ACCEPTED = ("me", "coaches")
+AUDIENCES = ("me", "coaches", "team", "friends", "everyone")
+# What the serializers accept. `team` and `friends` reach the feed (#77); `everyone` adds the person's profile page for
+# anyone who may open it, never the feed of strangers (specs/design/person-profile.md).
+ACCEPTED = AUDIENCES
 DEFAULT = "coaches"
-# Who sees a person's name and picture (`Profile.visibility`). `everyone` waits for a feed and a way to list people
-# outside a team (#77).
-PROFILE_ACCEPTED = ("me", "coaches", "team")
+# Who sees a person's name and picture (`Profile.visibility`). `everyone` makes them findable by name; friends see the
+# name whatever the level (specs/design/friends.md), so `friends` is no choice here.
+PROFILE_ACCEPTED = ("me", "coaches", "team", "everyone")
+# The widest an archer under 18 may choose (specs/design/friends.md, until the legal review #63).
+MINOR_MAX = "friends"
+MINOR_PROFILE_MAX = "team"
 PROFILE_DEFAULT = "team"
 
 
 def at_least(level):
     """The levels from `level` up: who is included when something is shared at `level` or wider."""
     return AUDIENCES[AUDIENCES.index(level) :]
+
+
+def wider(level, than):
+    """Whether `level` reaches further than `than`."""
+    return AUDIENCES.index(level) > AUDIENCES.index(than)
 
 
 def clamp(level):

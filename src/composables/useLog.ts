@@ -91,6 +91,8 @@ async function pullNow() {
 }
 
 async function sync() {
+  // A session left open for hours ends here, before the uploads (`staleSessions`).
+  if (loaded.value) dispatch({ type: 'finishStale', now: new Date().toISOString() });
   await pullNow();
   await flush();
 }

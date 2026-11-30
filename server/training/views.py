@@ -10,13 +10,13 @@ from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import generics, status
+from rest_framework import generics, pagination, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core import access
-from core.access import archers_visible_to, is_coach_in
+from core.access import archers_visible_to, can_see_equipment, is_coach_in, openable_person
 from core.claims import can_write_sessions_of
 from core.serializers import avatar_url
 from core.models import COACH_ROLES, Role, Team, TeamMember, User, display_name
@@ -29,6 +29,7 @@ from targets.catalogue import get_face
 
 from .arrow_stats import compute_arrow_stats
 from .ranking import compute_ranking
+from .social import social_for
 from .stats import compute_stats, spot_radius_cm
 from .serializers import (
     ArcherOverviewSerializer,
@@ -37,7 +38,9 @@ from .serializers import (
     RankingSerializer,
     StatsSerializer,
     EndSerializer,
+    FeedSessionSerializer,
     SessionSerializer,
+    SharedSessionSerializer,
     SessionSummarySerializer,
     SessionTombstoneSerializer,
     SessionWriteSerializer,
@@ -55,6 +58,16 @@ def visible_sessions(user):
     return TrainingSession.objects.visible_to(user).select_related(
         "owner__profile", "opened_by__profile", "setup__bow_revision", "setup__arrow_set_revision", "event__team"
     )
+
+
+def shared_sessions(user):
+    """Sessions teammates shared with the team and friends with friends: the feed."""
+    return TrainingSession.objects.shared_with(user).select_related("owner__profile", "event__team")
+
+
+def readable_shared_sessions(user):
+    """`shared_sessions` and public sessions: the session pages and profile pages, not the feed."""
+    return TrainingSession.objects.readable_by(user).select_related("owner__profile", "event__team")
 
 
 def get_session(request, session_id, write=False):
@@ -110,12 +123,73 @@ class SessionListView(generics.ListAPIView):
         )
 
 
+class FeedPagination(pagination.CursorPagination):
+    page_size = 20
+    max_page_size = 50
+    page_size_query_param = "limit"
+    ordering = ("-started_at", "-id")
+
+
+class FeedView(generics.ListAPIView):
+    """Sessions your teammates shared with the team, newest first: the cards of the feed. Your own sessions are not
+    in it (the app has them). Weather, ratings, goals, notes and equipment are not part of it."""
+
+    serializer_class = FeedSessionSerializer
+    pagination_class = FeedPagination
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return TrainingSession.objects.none()
+        volume = VolumeEntry.objects.filter(session=OuterRef("pk")).values("session").annotate(total=Sum("arrow_count")).values("total")
+        return (
+            shared_sessions(self.request.user)
+            .prefetch_related("ends__shots")
+            .annotate(volume_arrows=Coalesce(Subquery(volume, output_field=IntegerField()), 0))
+        )
+
+    def list(self, request, *args, **kwargs):
+        page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
+        social = social_for(request.user, [s.pk for s in page])
+        serializer = self.get_serializer(page, many=True, context={**self.get_serializer_context(), "social": social})
+        return self.get_paginated_response(serializer.data)
+
+
+class PersonSessionsView(FeedView):
+    """A person's sessions on their profile page, newest first, as feed cards: for their coach (and for yourself) all
+    from `coaches` up, for everyone else those shared with them as teammate or friend and those shared with everyone.
+    404 for someone whose profile you may not open (`/api/people/<id>/`)."""
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return TrainingSession.objects.none()
+        person, _ = openable_person(self.request.user, self.kwargs["user_id"])
+        if person is None:
+            raise NotFound()
+        volume = VolumeEntry.objects.filter(session=OuterRef("pk")).values("session").annotate(total=Sum("arrow_count")).values("total")
+        user = self.request.user
+        readable = Q(pk__in=TrainingSession.objects.visible_to(user).values("pk")) | Q(pk__in=TrainingSession.objects.readable_by(user).values("pk"))
+        return (
+            TrainingSession.objects.filter(readable, owner=person)
+            .select_related("owner__profile", "event__team")
+            .prefetch_related("ends__shots")
+            .annotate(volume_arrows=Coalesce(Subquery(volume, output_field=IntegerField()), 0))
+        )
+
+
 class SessionDetailView(APIView):
     @extend_schema(responses=SessionSerializer)
     def get(self, request, session_id):
-        session = get_session(request, session_id)
-        session = visible_sessions(request.user).prefetch_related("ends__shots", "volume_entries").get(pk=session.pk)
-        return Response(SessionSerializer(session).data)
+        """The owner and their coaches get everything; a teammate, a friend or (for a session shared with everyone) anyone
+        else gets it without what the archer wrote for themselves and their coaches (weather, ratings, goals, notes,
+        equipment come back empty)."""
+        session_id = resolve_session_id(session_id) or session_id
+        session = visible_sessions(request.user).prefetch_related("ends__shots", "volume_entries").filter(pk=session_id).first()
+        if session is not None:
+            return Response(SessionSerializer(session).data)
+        shared = readable_shared_sessions(request.user).prefetch_related("ends__shots", "volume_entries").filter(pk=session_id).first()
+        if shared is None:
+            raise NotFound()
+        return Response(SharedSessionSerializer(shared, context={"equipment": can_see_equipment(request.user, shared.owner)}).data)
 
     @extend_schema(
         request=SessionWriteSerializer,

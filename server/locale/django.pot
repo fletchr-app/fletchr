@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-23 20:38+0100\n"
+"POT-Creation-Date: 2026-11-29 20:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,29 +17,33 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: core/access.py:44
+#: core/access.py:45
 #, python-format
 msgid "This team has reached the limit of %(n)s members on this server."
 msgstr ""
 
-#: core/access.py:52
+#: core/access.py:53
 msgid "This server takes no new accounts at the moment."
 msgstr ""
 
-#: core/access.py:114
+#: core/access.py:129
 msgid "Invalid or expired invite code"
 msgstr ""
 
-#: core/access.py:116
+#: core/access.py:131
 msgid "You are already a member of this team"
 msgstr ""
 
-#: core/access.py:176 training/views.py:161
+#: core/access.py:241 training/views.py:235
 msgid "Only the archer can choose who sees this"
 msgstr ""
 
-#: core/access.py:178 core/serializers.py:52
+#: core/access.py:243 core/serializers.py:61
 msgid "Not available yet"
+msgstr ""
+
+#: core/access.py:245
+msgid "Archers under 18 can share with their friends at most"
 msgstr ""
 
 #: core/avatar.py:36 core/avatar.py:41
@@ -66,6 +70,14 @@ msgstr ""
 msgid ""
 "You are a coach in this team. A profile of an archer can only be taken "
 "over by an archer."
+msgstr ""
+
+#: core/friend_views.py:167
+msgid "You are friends already"
+msgstr ""
+
+#: core/friend_views.py:169 core/friend_views.py:179
+msgid "You asked already"
 msgstr ""
 
 #: core/mail.py:32
@@ -111,39 +123,43 @@ msgid ""
 "email password."
 msgstr ""
 
-#: core/serializers.py:14
+#: core/serializers.py:15
 msgid "Enter a date of birth in the past"
 msgstr ""
 
-#: core/serializers.py:43
+#: core/serializers.py:48
 msgid "Enter your name"
 msgstr ""
 
-#: core/serializers.py:102
+#: core/serializers.py:63
+msgid "Archers under 18 cannot be found by people outside their teams"
+msgstr ""
+
+#: core/serializers.py:113
 msgid "An account with this email already exists"
 msgstr ""
 
-#: core/serializers.py:135
+#: core/serializers.py:146
 msgid "A team needs a name"
 msgstr ""
 
-#: core/serializers.py:148
+#: core/serializers.py:159
 msgid "Give a name or show_ranking"
 msgstr ""
 
-#: core/serializers.py:229 core/serializers.py:244
+#: core/serializers.py:240 core/serializers.py:255
 msgid "An archer needs a name"
 msgstr ""
 
-#: core/serializers.py:294 privacy/serializers.py:17
+#: core/serializers.py:305 privacy/serializers.py:17
 msgid "Wrong password"
 msgstr ""
 
-#: core/serializers.py:304
+#: core/serializers.py:315
 msgid "Choose a different password"
 msgstr ""
 
-#: core/serializers.py:318
+#: core/serializers.py:329
 msgid "This address is not available"
 msgstr ""
 
@@ -171,28 +187,28 @@ msgid ""
 "with your Google sign-in."
 msgstr ""
 
-#: core/transfer.py:129
+#: core/transfer.py:137
 msgid "Source and target are the same account"
 msgstr ""
 
-#: core/transfer.py:132
+#: core/transfer.py:140
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr ""
 
-#: core/transfer.py:134
+#: core/transfer.py:142
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr ""
 
-#: core/transfer.py:138
+#: core/transfer.py:146
 #, python-format
 msgid ""
 "%(email)s already has data (%(what)s). Only an account without data can "
 "receive one."
 msgstr ""
 
-#: core/transfer.py:157
+#: core/transfer.py:165
 #, python-format
 msgid ""
 "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one "
@@ -260,19 +276,19 @@ msgstr ""
 msgid "This account no longer exists"
 msgstr ""
 
-#: equipment/serializers.py:62 training/serializers.py:216
+#: equipment/serializers.py:62 training/serializers.py:217
 msgid "Not your bow"
 msgstr ""
 
-#: equipment/serializers.py:67 training/serializers.py:221
+#: equipment/serializers.py:67 training/serializers.py:222
 msgid "Not your arrow set"
 msgstr ""
 
-#: equipment/views.py:67
+#: equipment/views.py:68
 msgid "This has been used in a session. Deactivate it instead of deleting it."
 msgstr ""
 
-#: equipment/views.py:129
+#: equipment/views.py:130
 msgid "This revision belongs to something else"
 msgstr ""
 
@@ -487,51 +503,51 @@ msgstr ""
 msgid "This evaluation was deleted"
 msgstr ""
 
-#: media/serializers.py:73
+#: media/serializers.py:81
 msgid "This session belongs to another archer"
 msgstr ""
 
-#: media/serializers.py:92
+#: media/serializers.py:100
 msgid "A video must be an MP4 file"
 msgstr ""
 
-#: media/serializers.py:94
+#: media/serializers.py:102
 #, python-format
 msgid "The video is larger than %(n)s MB"
 msgstr ""
 
-#: media/serializers.py:98
+#: media/serializers.py:106
 #, python-format
 msgid "The video is longer than %(n)s seconds"
 msgstr ""
 
-#: media/serializers.py:101
+#: media/serializers.py:109
 msgid "A photo must be a JPEG file"
 msgstr ""
 
-#: media/serializers.py:103
+#: media/serializers.py:111
 #, python-format
 msgid "The photo is larger than %(n)s MB"
 msgstr ""
 
-#: media/serializers.py:107
+#: media/serializers.py:115
 msgid "The preview must be a small JPEG file"
 msgstr ""
 
-#: media/serializers.py:110
+#: media/serializers.py:118
 msgid "There is no room left for your photos and videos"
 msgstr ""
 
-#: media/views.py:35
+#: media/views.py:36
 msgid "Only the archer or whoever added it can change a photo or video"
 msgstr ""
 
-#: media/views.py:98 notes/views.py:146 training/schedule_views.py:268
-#: training/views.py:155
+#: media/views.py:102 notes/views.py:146 training/schedule_views.py:268
+#: training/views.py:229
 msgid "Give the id of the archer"
 msgstr ""
 
-#: media/views.py:105
+#: media/views.py:109
 msgid ""
 "Video of an archer under 18 needs the consent of the parents first. A "
 "coach can record it on the archer's page."
@@ -623,28 +639,60 @@ msgid ""
 "first."
 msgstr ""
 
-#: push/notify.py:33
+#: push/notify.py:42
 msgid "New note from your coach"
 msgstr ""
 
-#: push/notify.py:33
+#: push/notify.py:42
 msgid "Tap to read it."
 msgstr ""
 
-#: push/notify.py:34
+#: push/notify.py:43
 msgid "New evaluation"
 msgstr ""
 
-#: push/notify.py:34
+#: push/notify.py:43
 msgid "Your coach shared an evaluation with you."
 msgstr ""
 
-#: push/notify.py:35
+#: push/notify.py:44
 msgid "Someone joined your team"
 msgstr ""
 
-#: push/notify.py:35
+#: push/notify.py:44
 msgid "Tap to see your team."
+msgstr ""
+
+#: push/notify.py:45
+msgid "Thumbs up for your session"
+msgstr ""
+
+#: push/notify.py:45
+msgid "Tap to see who."
+msgstr ""
+
+#: push/notify.py:46
+msgid "New comment on your session"
+msgstr ""
+
+#: push/notify.py:46
+msgid "Tap to read the comment."
+msgstr ""
+
+#: push/notify.py:47
+msgid "New friend request"
+msgstr ""
+
+#: push/notify.py:47
+msgid "Tap to see it."
+msgstr ""
+
+#: push/notify.py:48
+msgid "Friend request accepted"
+msgstr ""
+
+#: push/notify.py:48
+msgid "Tap to see the profile."
 msgstr ""
 
 #: training/schedule.py:88 training/schedule.py:121
@@ -738,131 +786,147 @@ msgstr ""
 msgid "Only the archer or a coach of the team can do this"
 msgstr ""
 
-#: training/serializers.py:40
+#: training/serializers.py:41
 msgid "Give both x and y, or neither"
 msgstr ""
 
-#: training/serializers.py:42
+#: training/serializers.py:43
 msgid "Position is out of range"
 msgstr ""
 
-#: training/serializers.py:56 training/views.py:423 training/views.py:484
+#: training/serializers.py:57 training/views.py:497 training/views.py:558
 msgid "Unknown target face"
 msgstr ""
 
-#: training/serializers.py:63
+#: training/serializers.py:64
 msgid "More shots than arrows per end"
 msgstr ""
 
-#: training/serializers.py:66
+#: training/serializers.py:67
 msgid "Duplicate shot id"
 msgstr ""
 
-#: training/serializers.py:75
+#: training/serializers.py:76
 #, python-format
 msgid "Shot %(n)s: this face has no spot %(spot)s"
 msgstr ""
 
-#: training/serializers.py:91
+#: training/serializers.py:92
 #, python-format
 msgid "Shot %(n)s: this face has no scores, place the arrow on it"
 msgstr ""
 
-#: training/serializers.py:96
+#: training/serializers.py:97
 #, python-format
 msgid "Shot %(n)s: %(value)s is not a score on this face"
 msgstr ""
 
-#: training/serializers.py:98
+#: training/serializers.py:99
 #, python-format
 msgid "Shot %(n)s: this face has no X ring"
 msgstr ""
 
-#: training/serializers.py:231
+#: training/serializers.py:232
 msgid "Send the revision either by id or by uid, not both"
 msgstr ""
 
-#: training/serializers.py:237
+#: training/serializers.py:238
 msgid "The type can't change once there are results"
 msgstr ""
 
-#: training/serializers.py:242
+#: training/serializers.py:243
 msgid "Arrows go with a bow: choose the bow too"
 msgstr ""
 
-#: training/serializers.py:247
+#: training/serializers.py:248
 msgid "The end can't be before the start"
 msgstr ""
 
-#: training/views.py:67 training/views.py:149
+#: training/social.py:48
+msgid "Team member"
+msgstr ""
+
+#: training/social_views.py:29
+msgid "Only the archer's team and friends can react to this session"
+msgstr ""
+
+#: training/social_views.py:111
+msgid "Write something first"
+msgstr ""
+
+#: training/social_views.py:125
+msgid "Only the author, the archer and their coaches can delete a comment"
+msgstr ""
+
+#: training/views.py:80 training/views.py:223
 msgid "Only the archer can change a session"
 msgstr ""
 
-#: training/views.py:73
+#: training/views.py:86
 msgid "Choose the type of session first"
 msgstr ""
 
-#: training/views.py:136
+#: training/views.py:210
 msgid "This session was deleted"
 msgstr ""
 
-#: training/views.py:222
+#: training/views.py:296
 msgid "This end id belongs to another session"
 msgstr ""
 
-#: training/views.py:228
+#: training/views.py:302
 msgid "Another end of this session has this index"
 msgstr ""
 
-#: training/views.py:230
+#: training/views.py:304
 msgid "A shot id is already used in another end"
 msgstr ""
 
-#: training/views.py:259
+#: training/views.py:333
 msgid "This entry id belongs to another session"
 msgstr ""
 
-#: training/views.py:290 training/views.py:469
+#: training/views.py:364 training/views.py:543
 msgid "Only coaches can see the team overview"
 msgstr ""
 
-#: training/views.py:371
+#: training/views.py:445
 msgid "owner and weeks must be numbers"
 msgstr ""
 
-#: training/views.py:373
+#: training/views.py:447
 msgid "Between 1 and 52"
 msgstr ""
 
-#: training/views.py:377 training/views.py:420
+#: training/views.py:451 training/views.py:494
 msgid "Unknown time zone"
 msgstr ""
 
-#: training/views.py:416
+#: training/views.py:490
 msgid "owner, distance_m and setup must be numbers"
 msgstr ""
 
-#: training/views.py:430
+#: training/views.py:504
 msgid "Use a date like 2026-10-25"
 msgstr ""
 
-#: training/views.py:471
+#: training/views.py:545
 msgid "The ranking is switched off for this team"
 msgstr ""
 
-#: training/views.py:477
+#: training/views.py:551
 msgid "days and distance_m must be numbers"
 msgstr ""
 
-#: training/views.py:479
+#: training/views.py:553
 msgid "Between 1 and 365"
 msgstr ""
 
-#: training/views.py:482
+#: training/views.py:556
 msgid "Give face and distance_m together"
 msgstr ""
 
-#: training/views.py:514
+#: training/views.py:588
 msgid "owner must be a number"
 msgstr ""
 

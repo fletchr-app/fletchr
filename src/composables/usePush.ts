@@ -20,7 +20,7 @@ import { type PushData, pushTarget } from '@/lib/push-target';
 const BUILT = import.meta.env.VITE_PUSH === '1' && Capacitor.isNativePlatform();
 const TOKEN_KEY = 'pushToken';
 const ENABLED_KEY = 'pushEnabled';
-const CHANNELS = ['notes', 'evaluations', 'team'] as const;
+const CHANNELS = ['notes', 'evaluations', 'team', 'thumbs', 'comments', 'friends'] as const;
 export type PushType = (typeof CHANNELS)[number];
 
 const { api, status, userId } = useAuth();
@@ -36,11 +36,11 @@ const enabled = ref(false);
 /** The switch as the person sees it: on only while Android allows it too (it can be taken back in the system settings). */
 const on = computed(() => enabled.value && permission.value === 'granted');
 /** The switches in Settings (kept on the server, one choice for all phones). */
-const prefs = ref<Record<PushType, boolean>>({ notes: true, evaluations: true, team: true });
+const prefs = ref<Record<PushType, boolean>>({ notes: true, evaluations: true, team: true, thumbs: true, comments: true, friends: true });
 const prefsError = ref('');
 
 let token: string | null = null;
-const SWITCH = { notes: 'push_notes', evaluations: 'push_evaluations', team: 'push_team' } as const;
+const SWITCH = { notes: 'push_notes', evaluations: 'push_evaluations', team: 'push_team', thumbs: 'push_thumbs', comments: 'push_comments', friends: 'push_friends' } as const;
 
 async function readPermission() {
   if (!BUILT) return;
@@ -109,7 +109,10 @@ async function forget() {
 async function loadPrefs() {
   try {
     const { data } = await api.GET('/api/me/');
-    if (data) prefs.value = { notes: data.profile.push_notes ?? true, evaluations: data.profile.push_evaluations ?? true, team: data.profile.push_team ?? true };
+    if (data) {
+      const p = data.profile;
+      prefs.value = { notes: p.push_notes ?? true, evaluations: p.push_evaluations ?? true, team: p.push_team ?? true, thumbs: p.push_thumbs ?? true, comments: p.push_comments ?? true, friends: p.push_friends ?? true };
+    }
   } catch {
     // Offline: the switches show what they showed.
   }

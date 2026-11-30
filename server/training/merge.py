@@ -2,7 +2,6 @@
 
 The rule is on pairs and does not depend on which session arrives first (specs/adrs/0004-merging-sessions.md)."""
 
-from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Q
@@ -10,14 +9,10 @@ from django.utils import timezone
 
 from media.models import Media
 
-from .models import SessionTombstone, TrainingSession
-
-# A session without `ended_at` counts as ending this long after it started, or a coach's session that
-# is never ended would overlap every later session.
-OPEN_SESSION_CAP = timedelta(hours=4)
+from .models import OPEN_SESSION_CAP, Comment, SessionTombstone, Thumb, TrainingSession
 
 # Copied from the loser into the winner where the winner's value is empty.
-FILLED_FIELDS = ("ended_at", "type", "environment", "location", "weather", "setup_id", "physical_rating", "mental_rating", "goals", "notes", "event_id")
+FILLED_FIELDS = ("ended_at", "type", "environment", "location", "title", "description", "weather", "setup_id", "physical_rating", "mental_rating", "goals", "notes", "event_id")
 
 
 def window(session):
@@ -77,6 +72,9 @@ def merge(loser, winner):
     now = timezone.now()  # `update()` does not set `updated_at`, and the phones pull by it
     Media.objects.filter(session=loser).update(session=winner, updated_at=now)
     Note.objects.filter(session=loser).update(session=winner, updated_at=now)
+    Comment.objects.filter(session=loser).update(session=winner)
+    # A thumbs up for both counts once: the loser's go with it where the winner has one from the same person.
+    Thumb.objects.filter(session=loser).exclude(user__in=Thumb.objects.filter(session=winner).values("user")).update(session=winner)
     changed = []
     for field in FILLED_FIELDS:
         mine, theirs = getattr(winner, field), getattr(loser, field)

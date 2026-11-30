@@ -6,6 +6,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import EndRows from '@/components/EndRows.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import NotesSection from '@/components/NotesSection.vue'
+import SessionComments from '@/components/SessionComments.vue'
 import SessionDetailsText from '@/components/SessionDetailsText.vue'
 import SessionPlots from '@/components/SessionPlots.vue'
 import UnattachedHint from '@/components/UnattachedHint.vue'
@@ -14,6 +15,7 @@ import { useRemote } from '@/composables/useRemote'
 import { useUnits } from '@/composables/useUnits'
 import { gearLine, sessionTotals, sessionTypeKey, usesEnds } from '@/lib/log-model'
 import { fromServer } from '@/lib/session-view'
+import { isFinished } from '@/lib/session-time'
 
 const REFRESH_MS = 5000
 
@@ -22,10 +24,11 @@ const route = useRoute()
 const { formatDistance } = useUnits()
 const { api, userId } = useAuth()
 const id = route.params.id as string
+const toComments = route.query.comments === '1' // from a card's comment line or a notification
 // An unfinished session is still being shot: keep fetching it, so a coach watches it fill up.
 const { data, error, loading } = useRemote(
   async () => (await api.GET('/api/sessions/{session_id}/', { params: { path: { session_id: id } } })).data ?? null,
-  { pollMs: REFRESH_MS, keepPolling: (s) => !s.ended_at },
+  { pollMs: REFRESH_MS, keepPolling: (s) => !isFinished(s) },
 )
 const session = computed(() => (data.value ? fromServer(data.value) : null))
 const totals = computed(() => (session.value ? sessionTotals(session.value) : null))
@@ -43,9 +46,10 @@ const mediaLink = computed(() => ({
       <ErrorText :message="error" />
     </div>
     <div v-else class="screen">
-      <h2 class="h5 m-0">{{ session.owner_name }} · {{ $t(sessionTypeKey(session.type)) }}</h2>
+      <h2 class="h5 m-0">{{ session.owner_name }} · {{ session.details?.title || $t(sessionTypeKey(session.type)) }}</h2>
+      <div v-if="session.details?.description" class="text-pre">{{ session.details.description }}</div>
       <div class="muted">
-        {{ new Date(session.started_at).toLocaleString() }}{{ session.location ? ` · ${session.location}` : '' }}{{ session.ended_at ? ` · ${$t('session.finished')}` : ` · ${$t('training.inProgress')}` }}
+        {{ new Date(session.started_at).toLocaleString() }}{{ session.location ? ` · ${session.location}` : '' }}{{ isFinished(session) ? ` · ${$t('session.finished')}` : ` · ${$t('training.inProgress')}` }}
       </div>
       <div v-if="data.opened_by_name && data.opened_by !== data.owner" class="muted">{{ $t('training.openedBy', { name: data.opened_by_name }) }}</div>
       <div>{{ $t('count.arrows', totals.arrows) }}{{ usesEnds(session.type) ? ` · ${$t('count.points', totals.score)}` : '' }}</div>
@@ -59,6 +63,7 @@ const mediaLink = computed(() => ({
       <EndRows v-if="session.ends.length > 0" :ends="session.ends" :event="session.event" />
       <NotesSection :archer-id="data.owner" :session-id="data.id" :ends="session.ends" :event="session.event" />
       <div v-for="v in session.volume" :key="v.id">{{ $t('volume.entry', { n: v.arrow_count, d: formatDistance(v.distance_m) }, v.arrow_count) }}</div>
+      <SessionComments :session-id="data.id" :focus="toComments" />
     </div>
   </AppPage>
 </template>

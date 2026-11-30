@@ -7,6 +7,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/AppButton.vue'
 import ChipGroup from '@/components/ChipGroup.vue'
 import SessionEvent from '@/components/SessionEvent.vue'
+import SessionComments from '@/components/SessionComments.vue'
 import SessionDetailsText from '@/components/SessionDetailsText.vue'
 import SessionActions from '@/components/SessionActions.vue'
 import SessionLive from '@/components/SessionLive.vue'
@@ -24,10 +25,11 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { loaded, sessions, finishSession, deleteSession, setType, renamed } = useLog()
-const { userId } = useAuth()
+const { userId, isLocal } = useAuth()
 const archer = computed(() => session.value?.owner ?? Number(userId.value))
 
 const sessionId = route.params.id as string
+const toComments = route.query.comments === '1' // from a card's comment line or a notification
 // Photos of this session; for an archer without an account, the coach adds them for that archer.
 const mediaLink = computed(() => ({
   path: '/media',
@@ -89,7 +91,8 @@ function finish() {
     <SessionSummary v-else-if="usesEnds(session.type)" :session="session" />
     <div v-else class="screen">
       <SyncBanner />
-      <h2 class="h5 m-0">{{ $t(sessionTypeKey(session.type)) }} · {{ new Date(session.started_at).toLocaleDateString() }}</h2>
+      <h2 class="h5 m-0">{{ session.details?.title || $t(sessionTypeKey(session.type)) }} · {{ new Date(session.started_at).toLocaleDateString() }}</h2>
+      <div v-if="session.details?.description" class="text-pre">{{ session.details.description }}</div>
       <div class="muted">
         {{ session.location ? `${session.location} · ` : '' }}{{ $t('count.arrows', totals.arrows) }}{{ session.ended_at ? ` · ${$t('session.finished')}` : '' }}
       </div>
@@ -100,6 +103,10 @@ function finish() {
       <UnattachedHint :owner="archer" :session="session" :event-id="session.event?.id" :name="session.owner_name" />
       <VolumeLog :session="session" />
       <AppButton v-if="canToggle" secondary @click="finish">{{ session.ended_at ? $t('session.reopenSession') : $t('session.finish') }}</AppButton>
+    </div>
+    <!-- Thumbs up and comments: with an account, once the session is finished (a live session has its own screen). -->
+    <div v-if="session && session.type && !live && !isLocal" class="screen pt-0">
+      <SessionComments :session-id="session.id" :focus="toComments" />
     </div>
   </AppPage>
 </template>

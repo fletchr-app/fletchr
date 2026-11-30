@@ -101,14 +101,19 @@ class Profile(models.Model):
     avatar_updated_at = models.DateTimeField(null=True, blank=True)
     # What this person may upload, in MB (an admin sets it in the Django admin); empty follows the server's `MEDIA_QUOTA_BYTES`.
     media_quota_mb = models.PositiveIntegerField(null=True, blank=True, help_text="Empty: the server's default")
-    # The visibility new sessions start with (specs/design/session-visibility.md). Never above `coaches` for now.
+    # The visibility new sessions start with (specs/design/session-visibility.md). Never above `team` for now.
     training_visibility = models.CharField(max_length=10, choices=audience.CHOICES, default=audience.DEFAULT)
     # Who sees this person's name and picture in the team roster (not their training data, that is `training_visibility`).
     visibility = models.CharField(max_length=10, choices=audience.CHOICES, default=audience.PROFILE_DEFAULT)
+    # Who sees their bows, arrows and the equipment on shared sessions (specs/design/one-profile.md). Coaches always do.
+    equipment_visibility = models.CharField(max_length=10, choices=audience.CHOICES, default=audience.DEFAULT)
     # Which notifications this person wants (push/notify.py). One choice for all their phones.
     push_notes = models.BooleanField(default=True)
     push_evaluations = models.BooleanField(default=True)
     push_team = models.BooleanField(default=True)
+    push_thumbs = models.BooleanField(default=True)
+    push_comments = models.BooleanField(default=True)
+    push_friends = models.BooleanField(default=True)
 
     def __str__(self):
         return display_name(self.user)
@@ -288,3 +293,40 @@ class Tombstone(models.Model):
 
     def __str__(self):
         return f"{self.kind} {self.uid} gone for {self.owner_id}"
+
+
+class Friendship(models.Model):
+    """Two archers who are friends (specs/design/friends.md). A request until the person asked accepts it
+    (`accepted_at` set). One row per pair, whoever asked: crossing requests cannot make two."""
+
+    from_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="friend_requests_sent")
+    to_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="friend_requests_received")
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(models.functions.Least("from_user", "to_user"), models.functions.Greatest("from_user", "to_user"), name="one_friendship_per_pair"),
+            models.CheckConstraint(condition=~models.Q(from_user=models.F("to_user")), name="no_friendship_with_oneself"),
+        ]
+
+    def __str__(self):
+        return f"{self.from_user_id} -> {self.to_user_id}" + ("" if self.accepted_at else " (asked)")
+
+
+class Block(models.Model):
+    """`blocker` blocked `blocked` (specs/design/blocking.md). Works both ways and only outside shared teams: see
+    `access.shut_out`. One row per direction, so each side can lift only their own."""
+
+    blocker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocks_made")
+    blocked = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocks_received")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="one_block_per_direction"),
+            models.CheckConstraint(condition=~models.Q(blocker=models.F("blocked")), name="no_block_of_oneself"),
+        ]
+
+    def __str__(self):
+        return f"{self.blocker_id} blocks {self.blocked_id}"

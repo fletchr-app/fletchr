@@ -155,12 +155,12 @@ def test_under_18_without_consent_has_no_picture_whatever_the_setting(api, club)
             assert avatar_url_in_roster(api, club, who) == ""
 
 
-def test_the_setting_defaults_to_team_and_takes_three_values(api, club):
+def test_the_setting_defaults_to_team_and_takes_four_values(api, club):
     assert api("archer1").get("/api/me/").data["profile"]["visibility"] == "team"
-    for value in SETTINGS:
+    for value in (*SETTINGS, "everyone"):
         res = api("archer1").patch("/api/me/", {"profile": {"visibility": value}}, format="json")
         assert res.status_code == 200 and res.data["profile"]["visibility"] == value
-    for value in ("everyone", "nonsense"):
+    for value in ("friends", "nonsense"):  # friends see the name anyway (specs/design/friends.md)
         assert api("archer1").patch("/api/me/", {"profile": {"visibility": value}}, format="json").status_code == 400
 
 

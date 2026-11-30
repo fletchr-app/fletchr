@@ -22,3 +22,15 @@ class Device(models.Model):
 
     def __str__(self):
         return f"{self.user} ({self.app_id})"
+
+
+class RequestNotice(models.Model):
+    """When `asker` last caused a friend request push to `asked`: at most one a day per pair, also after a decline and a
+    new request (push/notify.py `friend_asked`). Rows older than a day mean nothing and are replaced."""
+
+    asker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    asked = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    sent_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["asker", "asked"], name="one_request_notice_per_pair")]

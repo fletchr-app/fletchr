@@ -21,10 +21,19 @@ log = logging.getLogger(__name__)
 BUDGET_S = 5  # all devices of one event together; what is left over is dropped
 STALE_AFTER = timedelta(days=270)  # Google treats a token that was not used for this long as stale
 
-NOTE, EVALUATION, TEAM = "note", "evaluation", "team"
+REQUEST_EVERY = timedelta(days=1)  # at most one friend request push per pair in this time
+
+NOTE, EVALUATION, TEAM, THUMB, COMMENT = "note", "evaluation", "team", "thumb", "comment"
+FRIEND_REQUEST, FRIEND_ACCEPTED = "friend_request", "friend_accepted"
 # The Profile switch of each type, and the Android channel it shows in (the app creates the channels).
-SWITCH = {NOTE: "push_notes", EVALUATION: "push_evaluations", TEAM: "push_team"}
-CHANNEL = {NOTE: "notes", EVALUATION: "evaluations", TEAM: "team"}
+SWITCH = {
+    NOTE: "push_notes", EVALUATION: "push_evaluations", TEAM: "push_team", THUMB: "push_thumbs", COMMENT: "push_comments",
+    FRIEND_REQUEST: "push_friends", FRIEND_ACCEPTED: "push_friends",
+}
+CHANNEL = {
+    NOTE: "notes", EVALUATION: "evaluations", TEAM: "team", THUMB: "thumbs", COMMENT: "comments",
+    FRIEND_REQUEST: "friends", FRIEND_ACCEPTED: "friends",
+}
 
 
 def _texts(kind):
@@ -33,7 +42,19 @@ def _texts(kind):
         NOTE: (gettext("New note from your coach"), gettext("Tap to read it.")),
         EVALUATION: (gettext("New evaluation"), gettext("Your coach shared an evaluation with you.")),
         TEAM: (gettext("Someone joined your team"), gettext("Tap to see your team.")),
+        THUMB: (gettext("Thumbs up for your session"), gettext("Tap to see who.")),
+        COMMENT: (gettext("New comment on your session"), gettext("Tap to read the comment.")),
+        FRIEND_REQUEST: (gettext("New friend request"), gettext("Tap to see it.")),
+        FRIEND_ACCEPTED: (gettext("Friend request accepted"), gettext("Tap to see the profile.")),
     }[kind]
+
+
+def _tag_id(kind, data):
+    """What the phone groups by: the next notification with the same tag replaces the one before."""
+    for key in (kind, "session", "team", "request", "friend"):
+        if data.get(key):
+            return data[key]
+    return ""
 
 
 def _message(kind, data, language):
@@ -43,7 +64,7 @@ def _message(kind, data, language):
         "notification": {"title": title, "body": body},
         "android": {
             "ttl": "604800s",
-            "notification": {"channel_id": CHANNEL[kind], "tag": f"{kind}-{data.get(kind, data.get('team', ''))}"},
+            "notification": {"channel_id": CHANNEL[kind], "tag": f"{kind}-{_tag_id(kind, data)}"},
         },
         "data": {"type": kind, **{k: str(v) for k, v in data.items() if v not in (None, "")}},
     }
@@ -108,3 +129,33 @@ def code_used(created_by_id, team, user):
         return
     if TeamMember.objects.filter(team=team, user_id=created_by_id, role__in=COACH_ROLES).exists():
         notify(created_by_id, TEAM, team=team.pk)
+
+
+def thumb_given(session, user):
+    """A new thumbs up (not a repeated one): the owner hears of it, unless it is their own. One notification per session
+    on the phone: the tag makes the next one replace it."""
+    if session.owner_id != user.pk:
+        notify(session.owner_id, THUMB, session=session.pk)
+
+
+def comment_written(comment, session):
+    if session.owner_id != comment.author_id:
+        notify(session.owner_id, COMMENT, session=session.pk, comment=comment.pk)
+
+
+def friend_asked(friendship):
+    """A new friend request: the person asked hears of it, at most once a day from the same person (asking again after a
+    decline or a take-back sends nothing new that day). Generic text, the data has the request id only."""
+    from .models import RequestNotice
+
+    now = timezone.now()
+    notice = RequestNotice.objects.filter(asker_id=friendship.from_user_id, asked_id=friendship.to_user_id).first()
+    if notice and now - notice.sent_at < REQUEST_EVERY:
+        return
+    RequestNotice.objects.update_or_create(asker_id=friendship.from_user_id, asked_id=friendship.to_user_id, defaults={"sent_at": now})
+    notify(friendship.to_user_id, FRIEND_REQUEST, request=friendship.pk)
+
+
+def friend_accepted(friendship):
+    """A request was accepted (also by asking back): the one who asked hears of it. The data has the new friend's id."""
+    notify(friendship.from_user_id, FRIEND_ACCEPTED, friend=friendship.to_user_id)

@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { SessionDetails } from '@/lib/log-model'
 import { describeWeather } from '@/lib/weather'
 
-// What the archer wrote about a session, as short lines. Nothing is shown for what is empty.
+// What the archer wrote about a session, as short lines. Title and description are in the screen's heading instead. Nothing is shown for what is empty.
 const props = defineProps<{ details?: SessionDetails }>()
 const { t } = useI18n()
 

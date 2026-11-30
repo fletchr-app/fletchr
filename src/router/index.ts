@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 
 import { authReady, useAuth } from '@/composables/useAuth'
 
@@ -12,12 +13,19 @@ declare module 'vue-router' {
   }
 }
 
+/** Your own profile is the Du tab (specs/design/one-profile.md). */
+function ownToYou(to: RouteLocationNormalized) {
+  const { userId } = useAuth()
+  if (userId.value !== null && String(to.params.id) === String(userId.value)) return '/you'
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { title: 'Fletchr', auth: 'in', tab: true } },
+    { path: '/', name: 'home', component: () => import('@/views/FeedView.vue'), meta: { title: 'Fletchr', auth: 'in', tab: true } },
+    { path: '/you', component: () => import('@/views/YouView.vue'), meta: { title: 'You', auth: 'in', tab: true } },
     { path: '/join-team', component: () => import('@/views/JoinTeamView.vue'), meta: { title: 'Join a team', auth: 'account' } },
-    { path: '/training', component: () => import('@/views/TrainingListView.vue'), meta: { title: 'Training', auth: 'in', tab: true } },
+    { path: '/training', component: () => import('@/views/TrainingListView.vue'), meta: { title: 'Training', auth: 'in' } },
     { path: '/training/new', component: () => import('@/views/NewSessionView.vue'), meta: { title: 'New session', auth: 'in' } },
     { path: '/training/:id', component: () => import('@/views/TrainingSessionView.vue'), meta: { title: 'Session', auth: 'in' } },
     { path: '/events/:id', component: () => import('@/views/EventView.vue'), meta: { title: 'Training', auth: 'account' } },
@@ -31,6 +39,7 @@ const router = createRouter({
     { path: '/training/:id/end', component: () => import('@/views/EndEntryView.vue'), meta: { title: 'Arrows', auth: 'in' } },
     { path: '/profile', component: () => import('@/views/ProfileView.vue'), meta: { title: 'Profile', auth: 'account' } },
     { path: '/account', component: () => import('@/views/AccountView.vue'), meta: { title: 'Account', auth: 'account' } },
+    { path: '/friends', component: () => import('@/views/FriendsView.vue'), meta: { title: 'Friends', auth: 'account' } },
     { path: '/privacy', component: () => import('@/views/PrivacyView.vue'), meta: { title: 'Your data', auth: 'account' } },
     { path: '/stats', component: () => import('@/views/StatsView.vue'), meta: { title: 'Statistics', auth: 'in', tab: true } },
     { path: '/archers/:id/stats', component: () => import('@/views/StatsView.vue'), meta: { title: 'Statistics', auth: 'account' } },
@@ -52,7 +61,8 @@ const router = createRouter({
     { path: '/archers/:id/details', component: () => import('@/views/ArcherDetailsView.vue'), meta: { title: 'Archer details', auth: 'account' } },
     { path: '/archers/:id/sessions', component: () => import('@/views/ArcherTrainingsView.vue'), meta: { title: 'Archer sessions', auth: 'account' } },
     { path: '/archers/:id/notes', component: () => import('@/views/ArcherNotesView.vue'), meta: { title: 'Coach notes', auth: 'account' } },
-    { path: '/archers/:id', component: () => import('@/views/ArcherProfileView.vue'), meta: { title: 'Archer', auth: 'account' } },
+    { path: '/archers/:id', component: () => import('@/views/ArcherProfileView.vue'), meta: { title: 'Archer', auth: 'account' }, beforeEnter: ownToYou },
+    { path: '/archers/:id/cards', component: () => import('@/views/PersonSessionsView.vue'), meta: { title: 'Sessions', auth: 'account' } },
     { path: '/equipment', component: () => import('@/views/EquipmentListView.vue'), meta: { title: 'Equipment', auth: 'in' } },
     { path: '/equipment/bows/:id', component: () => import('@/views/BowView.vue'), meta: { title: 'Bow', auth: 'in' } },
     { path: '/equipment/arrow-sets/:id', component: () => import('@/views/ArrowSetView.vue'), meta: { title: 'Arrow set', auth: 'in' } },
@@ -65,6 +75,7 @@ const router = createRouter({
     { path: '/settings', component: () => import('@/views/SettingsView.vue'), meta: { title: 'Settings', auth: 'in', tab: true } },
     { path: '/settings/data', component: () => import('@/views/LocalDataView.vue'), meta: { title: 'Your data', auth: 'in' } },
     { path: '/settings/whats-new', component: () => import('@/views/WhatsNewView.vue'), meta: { title: "What's new", auth: 'in' } },
+    { path: '/settings/blocked', component: () => import('@/views/BlockedView.vue'), meta: { title: 'Blocked people', auth: 'account' } },
     { path: '/settings/about', component: () => import('@/views/SettingsAboutView.vue'), meta: { title: 'About', auth: 'in' } },
     { path: '/:rest(.*)*', redirect: '/' },
   ],

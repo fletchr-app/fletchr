@@ -1,14 +1,15 @@
 """Everything the server holds about one user, as one document (GDPR right of access and portability)."""
 
+from django.db.models import Q
 from django.utils import timezone
 
-from core.models import TeamMember, display_name
+from core.models import Block, Friendship, TeamMember, display_name
 from evaluations.defaults import localize
 from evaluations.models import Evaluation
 from equipment.models import ArrowSet, Bow, Setup
 from equipment.serializers import ArrowSetRevisionSerializer, ArrowSetSerializer, BowRevisionSerializer, BowSerializer
 from notes.models import Note
-from training.models import TrainingSession
+from training.models import Comment, Thumb, TrainingSession
 from training.serializers import SessionSerializer
 
 from . import media_zip
@@ -129,9 +130,13 @@ def export_user_data(user) -> dict:
             "units": profile.units,
             "training_visibility": profile.training_visibility,
             "visibility": profile.visibility,
+            "equipment_visibility": profile.equipment_visibility,
             "push_notes": profile.push_notes,
             "push_evaluations": profile.push_evaluations,
             "push_team": profile.push_team,
+            "push_thumbs": profile.push_thumbs,
+            "push_comments": profile.push_comments,
+            "push_friends": profile.push_friends,
             "avatar": media_zip.AVATAR_NAME if profile.avatar else None,  # the name in the zip of the files
             "avatar_updated_at": profile.avatar_updated_at,
             "video_consent_at": profile.video_consent_at,
@@ -171,4 +176,35 @@ def export_user_data(user) -> dict:
             _note(n, author=display_name(n.author) if n.author else "Former coach") for n in about
         ],
         "notes_i_wrote": [_note(n, about=display_name(n.archer)) for n in wrote],
+        # Comments and thumbs up under the user's own sessions (data about their sessions), and those the user gave others.
+        "comments_on_my_sessions": [
+            {"session": c.session_id, "author": display_name(c.author), "text": c.text, "created_at": c.created_at}
+            for c in Comment.objects.filter(session__owner=user).select_related("author__profile").order_by("created_at")
+        ],
+        "thumbs_on_my_sessions": [
+            {"session": t.session_id, "by": display_name(t.user), "created_at": t.created_at}
+            for t in Thumb.objects.filter(session__owner=user).select_related("user__profile").order_by("created_at")
+        ],
+        "comments_i_wrote": [
+            {"session_of": display_name(c.session.owner), "session_started_at": c.session.started_at, "text": c.text, "created_at": c.created_at}
+            for c in Comment.objects.filter(author=user).exclude(session__owner=user).select_related("session__owner__profile").order_by("created_at")
+        ],
+        "thumbs_i_gave": [
+            {"session_of": display_name(t.session.owner), "session_started_at": t.session.started_at, "created_at": t.created_at}
+            for t in Thumb.objects.filter(user=user).exclude(session__owner=user).select_related("session__owner__profile").order_by("created_at")
+        ],
+        "friends": [
+            {
+                "person": display_name(f.to_user if f.from_user_id == user.pk else f.from_user),
+                "asked_by": "me" if f.from_user_id == user.pk else "them",
+                "asked_at": f.created_at,
+                "accepted_at": f.accepted_at,
+            }
+            for f in Friendship.objects.filter(Q(from_user=user) | Q(to_user=user)).select_related("from_user__profile", "to_user__profile").order_by("created_at")
+        ],
+        # Only the blocks you made: who blocked you is their private decision (specs/design/blocking.md).
+        "blocked": [
+            {"person": display_name(b.blocked), "blocked_at": b.created_at}
+            for b in Block.objects.filter(blocker=user).select_related("blocked__profile").order_by("created_at")
+        ],
     }

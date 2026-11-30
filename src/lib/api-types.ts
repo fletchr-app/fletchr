@@ -126,6 +126,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/blocks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The people you blocked, newest first, to lift a block in Settings. */
+        get: operations["blocks_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bows/": {
         parameters: {
             query?: never;
@@ -225,6 +242,23 @@ export interface paths {
         /** @description What a code would do, so the screen can ask for confirmation first. Open to everybody (the code is the secret). */
         post: operations["codes_preview_create"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comments/{comment_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete a comment: its author, the session's owner, or a coach or admin of a team the owner is in. */
+        delete: operations["comments_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -444,6 +478,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Sessions your teammates shared with the team, newest first: the cards of the feed. Your own sessions are not
+         *     in it (the app has them). Weather, ratings, goals, notes and equipment are not part of it.
+         */
+        get: operations["feed_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your friends, the requests you received and the ones you sent, newest first. */
+        get: operations["friends_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Ask someone to be your friend. When they asked you already, this accepts their request (200). Someone you may
+         *     not ask gives the same 404 as an id that does not exist.
+         */
+        post: operations["friends_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/requests/{request_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Decline a request you received, take back one you sent, or end a friendship (either side). Nobody is told. */
+        delete: operations["friends_requests_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/requests/{request_id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accept a request you received. */
+        post: operations["friends_requests_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gone/": {
         parameters: {
             query?: never;
@@ -647,6 +772,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/social/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Your sessions that have at least one thumbs up or comment, for the cards of your own sessions (the phone knows
+         *     the sessions, not what others did with them).
+         */
+        get: operations["me_social_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/": {
         parameters: {
             query?: never;
@@ -654,7 +799,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Photos and videos you may see: your own and those of the archers you coach, newest first. */
+        /**
+         * @description Photos and videos you may see: your own, those of the archers you coach, those in sessions teammates and friends
+         *     shared, and with `session` those of a session shared with everyone; newest first.
+         */
         get: operations["media_list"];
         put?: never;
         post?: never;
@@ -827,6 +975,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description People whose name contains `q` and whom you may ask: who shows their name to everyone (adults only), and
+         *     teammates and friends whose name you see. At most 20, by name.
+         */
+        get: operations["people_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{user_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Who this is, for their profile page: someone whose name you see (a teammate as their profile allows, a friend,
+         *     anyone who shows their name to everyone). Otherwise 404. Their sessions: `/api/people/<id>/sessions/`.
+         */
+        get: operations["people_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{user_id}/block/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Block someone whose profile you may open (specs/design/blocking.md). Ends a friendship or open request between
+         *     you. Outside a shared team you then see nothing of each other. Nobody is told. Repeatable.
+         */
+        put: operations["people_block_update"];
+        post?: never;
+        /** @description Lift your block. A block the other person made stays. Repeatable. */
+        delete: operations["people_block_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{user_id}/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description A person's sessions on their profile page, newest first, as feed cards: for their coach (and for yourself) all
+         *     from `coaches` up, for everyone else those shared with them as teammate or friend and those shared with everyone.
+         *     404 for someone whose profile you may not open (`/api/people/<id>/`).
+         */
+        get: operations["people_sessions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/register/": {
         parameters: {
             query?: never;
@@ -890,6 +1120,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The owner and their coaches get everything; a teammate, a friend or (for a session shared with everyone) anyone
+         *     else gets it without what the archer wrote for themselves and their coaches (weather, ratings, goals, notes,
+         *     equipment come back empty).
+         */
         get: operations["sessions_retrieve"];
         /**
          * @description Create the session with this id, or update it. Safe to repeat.
@@ -908,6 +1143,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The comments under a session, oldest first. */
+        get: operations["sessions_comments_list"];
+        put?: never;
+        /** @description Write a comment. The session's owner is told, unless they wrote it. */
+        post: operations["sessions_comments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/ends/{end_id}/": {
         parameters: {
             query?: never;
@@ -920,6 +1173,41 @@ export interface paths {
         put: operations["sessions_ends_update"];
         post?: never;
         delete: operations["sessions_ends_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/thumb/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Your thumbs up for a session: PUT gives it, DELETE takes it back. Both may be repeated. */
+        put: operations["sessions_thumb_update"];
+        post?: never;
+        /** @description Your thumbs up for a session: PUT gives it, DELETE takes it back. Both may be repeated. */
+        delete: operations["sessions_thumb_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/thumbs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How many, whether you gave one, and who, oldest first. */
+        get: operations["sessions_thumbs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1677,6 +1965,9 @@ export interface components {
             radius_cm: number;
             sets: components["schemas"]["ArrowSetStats"][];
         };
+        AskRequest: {
+            user: number;
+        };
         AttachRequest: {
             /** @description Whose rows of the event */
             archer: number;
@@ -1704,6 +1995,10 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        Blocked: {
+            id: number;
+            name: string;
+        };
         BlockingTeam: {
             id: number;
             name: string;
@@ -1918,6 +2213,27 @@ export interface components {
          * @enum {string}
          */
         CodePreviewKindEnum: "invite" | "claim";
+        Comment: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description For a link to the profile; null when the name is not shown */
+            readonly author_id: number | null;
+            readonly author_name: string;
+            /** @description Empty without a picture the viewer may see; opens for an hour */
+            readonly author_avatar_url: string;
+            /** @description Written by the viewer */
+            readonly mine: boolean;
+            /** @description The author, the session's owner and the owner's coaches may delete */
+            readonly can_delete: boolean;
+            /** @description Plain text, at most 1000 characters */
+            text: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        CommentRequest: {
+            /** @description Plain text, at most 1000 characters */
+            text: string;
+        };
         CriterionRequest: {
             /** @description Stays the same through the versions; made from the label for a new criterion */
             key?: string;
@@ -2035,6 +2351,15 @@ export interface components {
          * @enum {string}
          */
         EnvironmentEnum: "indoor" | "outdoor";
+        /**
+         * @description * `me` - me
+         *     * `coaches` - coaches
+         *     * `team` - team
+         *     * `friends` - friends
+         *     * `everyone` - everyone
+         * @enum {string}
+         */
+        EquipmentVisibilityEnum: "me" | "coaches" | "team" | "friends" | "everyone";
         Evaluation: {
             readonly id: number;
             /** Format: uuid */
@@ -2208,6 +2533,38 @@ export interface components {
          * @enum {string}
          */
         FaceKindEnum: "wa" | "field" | "blank";
+        /**
+         * @description A teammate's session in the feed: what its card shows. The ends go with it, so the app picks the face and the
+         *     best possible score with the same code as for the archer's own sessions.
+         */
+        FeedSession: {
+            /** Format: uuid */
+            readonly id: string;
+            owner: number;
+            readonly owner_name: string;
+            /** @description Empty without a picture the viewer may see; opens for an hour */
+            readonly owner_avatar_url: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at?: string | null;
+            type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
+            location?: string;
+            title?: string;
+            description?: string;
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
+            /** Format: uuid */
+            readonly event: string;
+            readonly event_info: components["schemas"]["EventInfo"] | null;
+            readonly ends: components["schemas"]["End"][];
+            readonly volume_arrows: number;
+            readonly social: components["schemas"]["Social"];
+        };
+        Friends: {
+            friends: components["schemas"]["Person"][];
+            received: components["schemas"]["Person"][];
+            sent: components["schemas"]["Person"][];
+        };
         GoogleSignInRequest: {
             /** @description From the Google sign-in on the phone */
             id_token: string;
@@ -2263,6 +2620,11 @@ export interface components {
             /** @description Not finished and changed in the last few hours */
             live: boolean;
         };
+        LatestComment: {
+            author_name: string;
+            /** @description The beginning of the comment; the card cuts it to one line */
+            text: string;
+        };
         Me: {
             readonly id: number;
             /** Format: email */
@@ -2308,7 +2670,7 @@ export interface components {
             /** Format: int64 */
             frame_count?: number | null;
             note?: string;
-            visibility?: (components["schemas"]["VisibilityA4eEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            visibility?: (components["schemas"]["EquipmentVisibilityEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -2371,14 +2733,15 @@ export interface components {
             /** Format: uuid */
             session?: string | null;
             /**
-             * @description Only for a clip in no session: `me` or `coaches`; null follows the archer's default. A clip in a session follows the session. Only the archer chooses.
+             * @description Only for a clip in no session: `me` or `coaches` (`team` reaches the coaches only: clips without a session are not shared with the team); null follows the archer's default. A clip in a session follows the session. Only the archer chooses.
              *
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: (components["schemas"]["VisibilityA4eEnum"] | components["schemas"]["NullEnum"]) | null;
+            visibility?: (components["schemas"]["EquipmentVisibilityEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         Member: {
             readonly user_id: number;
@@ -2519,6 +2882,30 @@ export interface components {
         NoteVisibilityEnum: "private" | "coach_only" | "shared";
         /** @enum {unknown} */
         NullEnum: null;
+        /** @description Thumbs up and comments of a session, as a card shows them. */
+        OwnSocial: {
+            thumbs: number;
+            /** @description Whether the viewer gave a thumbs up */
+            mine: boolean;
+            comments: number;
+            /** @description The newest comment, or null */
+            latest: components["schemas"]["LatestComment"] | null;
+            /** Format: uuid */
+            session: string;
+        };
+        PaginatedFeedSessionList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["FeedSession"][];
+        };
         /** @description Changing the login needs the current password, even when signed in: a stolen phone must not be enough. */
         PasswordChangeRequest: {
             current_password: string;
@@ -2675,6 +3062,59 @@ export interface components {
             /** @description Whether coaches see the table that compares the archers */
             show_ranking?: boolean;
         };
+        Person: {
+            id: number;
+            name: string;
+            /** @description Empty without a picture or when it is not shown to you */
+            avatar_url: string;
+            /**
+             * @description Where you stand: none, friend, sent (you asked), received (they asked)
+             *
+             *     * `none` - none
+             *     * `friend` - friend
+             *     * `sent` - sent
+             *     * `received` - received
+             */
+            state: components["schemas"]["StateEnum"];
+            /** @description The id of the friendship or request, null for none */
+            request: number | null;
+        };
+        PersonProfile: {
+            id: number;
+            name: string;
+            /** @description Empty without a picture or when it is not shown to you */
+            avatar_url: string;
+            /**
+             * @description Where you stand: none, friend, sent (you asked), received (they asked)
+             *
+             *     * `none` - none
+             *     * `friend` - friend
+             *     * `sent` - sent
+             *     * `received` - received
+             */
+            state: components["schemas"]["StateEnum"];
+            /** @description The id of the friendship or request, null for none */
+            request: number | null;
+            /**
+             * @description How you stand to them; null for nobody
+             *
+             *     * `me` - me
+             *     * `coaches` - coaches
+             *     * `team` - team
+             *     * `friends` - friends
+             */
+            relation: (components["schemas"]["RelationEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description You may send them a friend request (when `state` is none) */
+            can_ask: boolean;
+            /** @description You coach them: the page adds statistics, evaluations, coach notes, details and the archer menu */
+            coach_view: boolean;
+            /** @description Their equipment level reaches you (or you coach them, or it is you): the page shows bows and arrows */
+            equipment: boolean;
+            /** @description You blocked them. Seen only inside a shared team: outside, a block hides the page */
+            blocked: boolean;
+            /** @description You may block them: an account other than yours */
+            can_block: boolean;
+        };
         Positions: {
             owner: number;
             face: string;
@@ -2699,29 +3139,47 @@ export interface components {
             date_of_birth?: string | null;
             units?: components["schemas"]["UnitsEnum"];
             /**
-             * @description Who sees a new session unless the session says otherwise: `me` or `coaches`. `team` and `everyone` are refused for now
+             * @description Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
              *
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            training_visibility?: components["schemas"]["TrainingVisibilityEnum"];
+            training_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /**
              * @description Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
              *
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
+            /**
+             * @description Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
+             *
+             *     * `me` - me
+             *     * `coaches` - coaches
+             *     * `team` - team
+             *     * `friends` - friends
+             *     * `everyone` - everyone
+             */
+            equipment_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /** @description Notify me when a coach shares a note with me */
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
             push_evaluations?: boolean;
             /** @description Notify me when somebody uses an invite or claim code I made */
             push_team?: boolean;
+            /** @description Notify me when somebody gives one of my sessions a thumbs up */
+            push_thumbs?: boolean;
+            /** @description Notify me when somebody comments on one of my sessions */
+            push_comments?: boolean;
+            /** @description Notify me when somebody sends me a friend request or accepts mine */
+            push_friends?: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
             readonly video_allowed: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
@@ -2741,29 +3199,47 @@ export interface components {
             date_of_birth?: string | null;
             units?: components["schemas"]["UnitsEnum"];
             /**
-             * @description Who sees a new session unless the session says otherwise: `me` or `coaches`. `team` and `everyone` are refused for now
+             * @description Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
              *
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            training_visibility?: components["schemas"]["TrainingVisibilityEnum"];
+            training_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /**
              * @description Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
              *
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
+            /**
+             * @description Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
+             *
+             *     * `me` - me
+             *     * `coaches` - coaches
+             *     * `team` - team
+             *     * `friends` - friends
+             *     * `everyone` - everyone
+             */
+            equipment_visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             /** @description Notify me when a coach shares a note with me */
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
             push_evaluations?: boolean;
             /** @description Notify me when somebody uses an invite or claim code I made */
             push_team?: boolean;
+            /** @description Notify me when somebody gives one of my sessions a thumbs up */
+            push_thumbs?: boolean;
+            /** @description Notify me when somebody comments on one of my sessions */
+            push_comments?: boolean;
+            /** @description Notify me when somebody sends me a friend request or accepts mine */
+            push_friends?: boolean;
         };
         Ranking: {
             days: number;
@@ -2812,6 +3288,14 @@ export interface components {
             refresh: string;
             user: components["schemas"]["Me"];
         };
+        /**
+         * @description * `me` - me
+         *     * `coaches` - coaches
+         *     * `team` - team
+         *     * `friends` - friends
+         * @enum {string}
+         */
+        RelationEnum: "me" | "coaches" | "team" | "friends";
         Ring: {
             value: number;
             /**
@@ -2909,8 +3393,10 @@ export interface components {
             type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
             environment?: components["schemas"]["EnvironmentEnum"] | components["schemas"]["BlankEnum"];
             location?: string;
+            title?: string;
+            description?: string;
             weather?: string;
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             setup?: number | null;
             readonly setup_info: components["schemas"]["SetupInfo"] | null;
             physical_rating?: number | null;
@@ -2988,7 +3474,9 @@ export interface components {
             type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
             environment?: components["schemas"]["EnvironmentEnum"] | components["schemas"]["BlankEnum"];
             location?: string;
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            title?: string;
+            description?: string;
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
             setup?: number | null;
             /** Format: uuid */
             readonly event: string;
@@ -3030,6 +3518,8 @@ export interface components {
             type?: components["schemas"]["SessionTypeEnum"] | components["schemas"]["BlankEnum"];
             environment?: components["schemas"]["EnvironmentEnum"] | components["schemas"]["BlankEnum"];
             location?: string;
+            title?: string;
+            description?: string;
             weather?: string;
             bow_revision?: number | null;
             arrow_set_revision?: number | null;
@@ -3057,14 +3547,15 @@ export interface components {
              */
             event_date?: string;
             /**
-             * @description Who sees the session: `me` or `coaches`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
+             * @description Who sees the session: `me`, `coaches` or `team`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
              *
              *     * `me` - me
              *     * `coaches` - coaches
              *     * `team` - team
+             *     * `friends` - friends
              *     * `everyone` - everyone
              */
-            visibility?: components["schemas"]["VisibilityA4eEnum"];
+            visibility?: components["schemas"]["EquipmentVisibilityEnum"];
         };
         Setup: {
             readonly id: number;
@@ -3211,6 +3702,15 @@ export interface components {
              */
             pause_until?: string | null;
         };
+        /** @description Thumbs up and comments of a session, as a card shows them. */
+        Social: {
+            thumbs: number;
+            /** @description Whether the viewer gave a thumbs up */
+            mine: boolean;
+            comments: number;
+            /** @description The newest comment, or null */
+            latest: components["schemas"]["LatestComment"] | null;
+        };
         Spot: {
             /**
              * Format: double
@@ -3223,6 +3723,14 @@ export interface components {
              */
             y: number;
         };
+        /**
+         * @description * `none` - none
+         *     * `friend` - friend
+         *     * `sent` - sent
+         *     * `received` - received
+         * @enum {string}
+         */
+        StateEnum: "none" | "friend" | "sent" | "received";
         Stats: {
             owner: number;
             tz: string;
@@ -3260,6 +3768,18 @@ export interface components {
             /** @description Ratings go from 1 to this; set when the form is made and not changed later, so ratings stay comparable */
             scale?: number;
             criteria?: components["schemas"]["CriterionRequest"][];
+        };
+        ThumbList: {
+            thumbs: number;
+            mine: boolean;
+            /** @description Oldest first, as the roster shows them; "Team member" for someone who hides their name */
+            names: string[];
+            /** @description You may give a thumbs up and comment; false for a stranger reading a session shared with everyone */
+            can_react: boolean;
+        };
+        ThumbState: {
+            thumbs: number;
+            mine: boolean;
         };
         TokenBlacklistRequest: {
             refresh: string;
@@ -3301,14 +3821,6 @@ export interface components {
          */
         TombstoneKindEnum: "media" | "note" | "evaluation";
         /**
-         * @description * `me` - me
-         *     * `coaches` - coaches
-         *     * `team` - team
-         *     * `everyone` - everyone
-         * @enum {string}
-         */
-        TrainingVisibilityEnum: "me" | "coaches" | "team" | "everyone";
-        /**
          * @description * `metric` - Metric
          *     * `imperial` - Imperial
          * @enum {string}
@@ -3325,14 +3837,6 @@ export interface components {
             video_consent_at: string | null;
             video_consent_by: string | null;
         };
-        /**
-         * @description * `me` - me
-         *     * `coaches` - coaches
-         *     * `team` - team
-         *     * `everyone` - everyone
-         * @enum {string}
-         */
-        VisibilityA4eEnum: "me" | "coaches" | "team" | "everyone";
         VolumeEntry: {
             /** Format: uuid */
             readonly id: string;
@@ -3672,6 +4176,25 @@ export interface operations {
             };
         };
     };
+    blocks_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Blocked"][];
+                };
+            };
+        };
+    };
     bows_list: {
         parameters: {
             query?: {
@@ -3925,6 +4448,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CodePreview"];
                 };
+            };
+        };
+    };
+    comments_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4416,6 +4959,123 @@ export interface operations {
             };
         };
     };
+    feed_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedFeedSessionList"];
+                };
+            };
+        };
+    };
+    friends_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Friends"];
+                };
+            };
+        };
+    };
+    friends_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AskRequest"];
+                "multipart/form-data": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+        };
+    };
+    friends_requests_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    friends_requests_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+        };
+    };
     gone_list: {
         parameters: {
             query?: {
@@ -4751,6 +5411,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+        };
+    };
+    me_social_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnSocial"][];
                 };
             };
         };
@@ -5173,6 +5852,115 @@ export interface operations {
             };
         };
     };
+    people_list: {
+        parameters: {
+            query?: {
+                /** @description At least 2 characters of the name */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    people_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonProfile"];
+                };
+            };
+        };
+    };
+    people_block_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    people_block_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    people_sessions_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedFeedSessionList"];
+                };
+            };
+        };
+    };
     register_create: {
         parameters: {
             query?: never;
@@ -5347,6 +6135,54 @@ export interface operations {
             };
         };
     };
+    sessions_comments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+        };
+    };
+    sessions_comments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommentRequest"];
+                "multipart/form-data": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+        };
+    };
     sessions_ends_update: {
         parameters: {
             query?: never;
@@ -5401,6 +6237,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sessions_thumb_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThumbState"];
+                };
+            };
+        };
+    };
+    sessions_thumb_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sessions_thumbs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThumbList"];
+                };
             };
         };
     };

@@ -9,15 +9,17 @@ Today a coach sees every session of every archer they coach (`archers_visible_to
 
 ## The audience scale
 
-- One ordered scale of strings: `me` < `coaches` < `team` < `everyone`. A wider level includes every narrower one. The order is defined once, in `server/core/access.py` (`AUDIENCES`), and nowhere else; code compares levels through it (`at_least(level)`), never by spelling out lists.
-- Only `me` and `coaches` are accepted now. The serializers refuse `team` and `everyone` with a 400 until they are built. The server clamps, the app does not decide.
-- `followers` (#77) may later slot in between `team` and `everyone`; not added now (decided).
+- One ordered scale of strings: `me` < `coaches` < `team` < `friends` < `everyone`. A wider level includes every narrower one. The order is defined once, in `server/core/access.py` (`AUDIENCES`), and nowhere else; code compares levels through it (`at_least(level)`), never by spelling out lists.
+- All levels are accepted (`team` since the feed, [feed.md](feed.md), `friends` since [friends.md](friends.md), `everyone` since [person-profile.md](person-profile.md): on the profile page, not in the feed of strangers). The server clamps, the app does not decide.
+- `friends` (#77, [friends.md](friends.md)) slots in between `team` and `everyone`, named `followers` here before friendships became mutual. Being a level on the scale, it means "team and friends": sharing with friends but not the team is not possible (decided 2026-11-28, accepted to keep one scale).
+- Meaning of the wider levels (decided 2026-11-28): `team` is every member of every team the owner is in (no choice per team); coaches are always team members, since `archers_visible_to` only covers teams one coaches **[fact]**. `everyone` is every user of this server, not public on the web.
+- UI labels: Nur ich / Ich und meine Trainer / Mein Team / Team und Freunde / Alle. With more than two levels the session toggle becomes a choice of levels (on the session details screen, `SessionVisibility`).
 - Each subject has its own field and its own default, all on this scale: training (this doc), profile name and picture (#80, later), feed (#77, later). Setting one never changes another.
 
 ## What carries a visibility
 
 - **Session**: `TrainingSession.visibility`. Changeable by the owner at any time, in both directions. Ends, shots and volume entries follow their session.
-- **Archer's default**: `Profile.training_visibility`, used when a session is created without a visibility. Default for new accounts: `coaches` (decided). It must never default above `coaches`. Set in Settings.
+- **Archer's default**: `Profile.training_visibility`, used when a session is created without a visibility. Default for new accounts: `coaches` (decided). The system default must never be above `coaches` (privacy by default, GDPR Art. 25(2); many archers are minors); an archer may pick a wider default for themselves. Set in Settings.
 - **Existing sessions**: migrate to `coaches`, which is what coaches see today.
 - **Photos and videos**: a clip in a session follows the session. A clip in no session follows the archer's default, unless it has its own value (`Media.visibility`, null by default; needed so "keep private" at the upload of local data covers clips without a session, see [local-mode.md](local-mode.md)). Decided.
 - **Notes**: keep their own `private | coach_only | shared` field; that is a different question (who reads a note), not unified with this scale. A note on a session, end or clip is shown to a coach only when the coach can also see that session or clip. Its own visibility still applies on top.
@@ -61,8 +63,7 @@ Team progress (`TeamProgressView`) reads evaluations only, not sessions **[fact]
 ## Open points (not decided)
 
 - **Several teams per archer**: an archer may want a session seen by the coaches of one team and not another. The audience may later become a level plus an optional list of teams. No column may block that: keep `visibility` a plain level and add a team list beside it later, do not encode teams into the level.
-- **Minors and `everyone`**: whether an archer under 18 may choose `everyone` (or `team`), and who decides (parents' consent like video).
-- **`followers`**: whether and where it slots in (#77).
+- Decided 2026-11-29 ([friends.md](friends.md)): an archer under 18 shares sessions at most with `friends`, shows the name at most to `team`, and makes friends only within their teams.
 - Decided: a coach's own note on a session that later becomes private is hidden from the coach too. It comes back if the archer shares again.
 
 ## What was built

@@ -1,6 +1,9 @@
 // The rows of a list of sessions: those on this device (can be edited) and those only the server has.
 import type { components } from './api-types.ts';
 import { isVisibility, type LogSession, sessionTotals, type Visibility } from './log-model.ts';
+import { cardFace, type CardFace, fallbackTitle, maxScore } from './session-card.ts';
+import { isFinished } from './session-time.ts';
+import type { Social } from './social.ts';
 
 export type SessionRow = {
   id: string;
@@ -14,6 +17,18 @@ export type SessionRow = {
   points: number;
   /** Who sees it; set for the archer's own sessions only (`me` shows a lock). */
   visibility?: Visibility;
+  /** What the archer called it; empty when they gave no title (the card then shows `fallback`). */
+  title: string;
+  description: string;
+  fallback: { key: string } | { text: string };
+  /** The best possible score of the arrows shot; known for sessions on this device only. */
+  maxPoints?: number | null;
+  /** The face the card draws; for sessions on this device only. */
+  face?: CardFace | null;
+  /** Whose session it is, when that is not the viewer (the feed): their name and picture for the card's head, and their id for a link to the profile. */
+  person?: { name: string; avatarUrl: string; id?: number };
+  /** Thumbs up and comments; set on the feed (online, with an account). */
+  social?: Social;
   /** A row for a team training that has notes or photos of the archer but no session of theirs: the training, and what is in it. */
   event?: { name: string; kind: string; notes: number; media: number };
 };
@@ -40,18 +55,23 @@ export function sessionRows(
   return [
     ...local.map((s) => {
       const { arrows, score } = sessionTotals(s);
-      return { id: s.id, to: `/training/${s.id}`, started_at: s.started_at, type: s.type, location: s.location, finished: !!s.ended_at, ends: s.ends.length, arrows, points: score, ...own(s.visibility ?? fallback) };
+      return {
+        id: s.id, to: `/training/${s.id}`, started_at: s.started_at, type: s.type, location: s.location, finished: !!s.ended_at, ends: s.ends.length, arrows, points: score,
+        title: s.details?.title ?? '', description: s.details?.description ?? '', fallback: fallbackTitle(s), maxPoints: maxScore(s.ends), face: cardFace(s),
+        ...own(s.visibility ?? fallback),
+      };
     }),
     ...remote
       .filter((s) => !local.some((l) => l.id === s.id) && !gone.has(s.id))
       .map((s) => ({
         id: s.id, to: `/sessions/${s.id}`, started_at: s.started_at, type: s.type ?? '', location: s.location ?? '',
-        finished: !!s.ended_at, ends: s.ends, arrows: s.scored_arrows + s.volume_arrows, points: s.score_total,
+        finished: isFinished(s), ends: s.ends, arrows: s.scored_arrows + s.volume_arrows, points: s.score_total,
+        title: s.title ?? '', description: s.description ?? '', fallback: fallbackTitle({ type: s.type ?? '', event: s.event_info ?? null }),
         ...(fallback ? own(s.visibility) : {}),
       })),
     ...events.map((e) => ({
       id: `event:${e.event.id}`, to: `/events/${e.event.id}${archer === undefined ? '' : `?archer=${archer}`}`, started_at: e.event.start, type: '', location: e.event.location ?? '',
-      finished: true, ends: 0, arrows: 0, points: 0, event: { name: e.event.name ?? '', kind: e.event.kind, notes: e.notes, media: e.media },
+      finished: true, ends: 0, arrows: 0, points: 0, title: '', description: '', fallback: fallbackTitle({ type: '', event: { name: e.event.name ?? '', kind: e.event.kind } }), event: { name: e.event.name ?? '', kind: e.event.kind, notes: e.notes, media: e.media },
     })),
   ].sort((a, b) => b.started_at.localeCompare(a.started_at));
 }

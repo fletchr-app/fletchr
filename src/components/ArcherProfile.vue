@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/vue'
+import { alertController, IonButton, IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/vue'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -11,17 +13,79 @@ import ArcherStatsSummary from '@/components/ArcherStatsSummary.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import LatestGoals from '@/components/LatestGoals.vue'
 import SectionLink from '@/components/SectionLink.vue'
-import SessionListItem from '@/components/SessionListItem.vue'
+import SessionCard from '@/components/SessionCard.vue'
 import VersionBanner from '@/components/VersionBanner.vue'
+import { reachable } from '@/composables/reachability'
 import { useAuth } from '@/composables/useAuth'
 import type { ProfileData } from '@/composables/useProfile'
+import { useSessionSocial } from '@/composables/useSessionSocial'
+import { errorMessage } from '@/lib/errors'
 import { sectionLinks } from '@/lib/profile'
 
-// The profile of an archer: picture and name, the equipment, the latest training, evaluations, statistics, the latest photos and
-// the latest coach note, each with a plus for a new one and an arrow to the rest. It is the start page for yourself (data from the
-// device first) and the archer page for a coach (data from the server); the screens put the menu in the app bar.
+// The profile of a person, the same page for everyone (specs/design/one-profile.md): picture and name, where you stand, the
+// equipment, the newest session as a card, evaluations, statistics, the latest photos and the latest coach note, each with a plus
+// for a new one and an arrow to the rest. A section the viewer has no right to is left out: the data source only loads what the
+// server allows. Yourself: data from the device first; anyone else: from the server. The screens put the menu in the app bar.
 const props = defineProps<{ data: ProfileData; /** Where a coach's new training goes. */ newTraining?: string; archerMenuError?: string | null }>()
-const { isLocal } = useAuth()
+const { isLocal, api } = useAuth()
+const coach = computed(() => props.data.coach)
+const social = useSessionSocial()
+const latest = computed(() => (props.data.latest ? social.apply([props.data.latest])[0]! : null))
+
+// Friend requests from the profile, as on the Friends screen; the page loads the answer again afterwards.
+const friendError = ref('')
+async function friendAction(run: () => Promise<{ error?: unknown; response: Response }>): Promise<boolean> {
+  friendError.value = ''
+  let ok = false
+  try {
+    const { error, response } = await run()
+    ok = response.ok
+    if (!ok) friendError.value = errorMessage(error)
+  } catch {
+    friendError.value = errorMessage(undefined)
+  }
+  props.data.reloadArcher()
+  return ok
+}
+const ask = () => props.data.id !== null && friendAction(() => api.POST('/api/friends/requests/', { body: { user: props.data.id! } }))
+function answer(accept: boolean) {
+  const request = props.data.friend?.request
+  if (request == null) return
+  const p = { params: { path: { request_id: request } } }
+  void friendAction(() => (accept ? api.POST('/api/friends/requests/{request_id}/accept/', p) : api.DELETE('/api/friends/requests/{request_id}/', p)))
+}
+
+// Ending a friendship and blocking (specs/design/blocking.md), each after a question. A block outside a shared team hides the
+// person, so the page goes back; inside a team it stays and offers to lift the block.
+const { t } = useI18n()
+const router = useRouter()
+async function confirm(header: string, message: string, button: string, then: () => void) {
+  const alert = await alertController.create({
+    header,
+    message,
+    buttons: [
+      { text: t('common.cancel'), role: 'cancel' },
+      { text: button, role: 'destructive', handler: then },
+    ],
+  })
+  await alert.present()
+}
+const unfriend = () =>
+  confirm(t('block.removeHeader'), t('block.removeMessage', { name: props.data.name }), t('block.remove'), () => answer(false))
+const inTeam = () => props.data.relation === 'team' || props.data.relation === 'coaches'
+function block() {
+  const id = props.data.id
+  if (id === null) return
+  confirm(t('block.blockHeader'), t('block.blockMessage', { name: props.data.name }), t('block.block'), async () => {
+    const path = { params: { path: { user_id: id } } }
+    const stays = inTeam()
+    if ((await friendAction(() => api.PUT('/api/people/{user_id}/block/', path))) && !stays) router.back()
+  })
+}
+function unblock() {
+  const id = props.data.id
+  if (id !== null) void friendAction(() => api.DELETE('/api/people/{user_id}/block/', { params: { path: { user_id: id } } }))
+}
 
 const own = computed(() => props.data.own)
 const id = computed(() => props.data.id)
@@ -75,7 +139,7 @@ watch(
   () => (coverBroken.value = false),
 )
 const noCover = computed(() => !props.data.avatarUrl || coverBroken.value)
-const showNotes = computed(() => !own.value || id.value !== null)
+const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
 </script>
 
 <template>
@@ -87,11 +151,29 @@ const showNotes = computed(() => !own.value || id.value !== null)
       <AppAvatar v-if="noCover" :name="data.name" :size="72" />
       <div v-if="data.profileLine" class="muted min-w-0">{{ data.profileLine }}</div>
     </div>
+    <template v-if="!own && data.friend">
+      <div v-if="data.relation" class="muted">{{ $t(`person.relation.${data.relation}`) }}</div>
+      <div class="d-flex flex-wrap gap-2 friend-buttons">
+        <IonButton v-if="data.friend.state === 'none' && data.friend.canAsk" size="small" @click="ask">{{ $t('friends.ask') }}</IonButton>
+        <template v-else-if="data.friend.state === 'received'">
+          <IonButton size="small" @click="answer(true)">{{ $t('friends.accept') }}</IonButton>
+          <IonButton size="small" fill="outline" @click="answer(false)">{{ $t('friends.decline') }}</IonButton>
+        </template>
+        <IonButton v-else-if="data.friend.state === 'sent'" size="small" fill="outline" @click="answer(false)">{{ $t('friends.takeBack') }}</IonButton>
+        <IonButton v-else-if="data.friend.state === 'friend'" size="small" fill="outline" @click="unfriend">{{ $t('block.remove') }}</IonButton>
+        <IonButton v-if="data.friend.blocked" size="small" fill="outline" @click="unblock">{{ $t('block.lift') }}</IonButton>
+        <IonButton v-else-if="data.friend.canBlock" size="small" fill="clear" color="danger" @click="block">{{ $t('block.block') }}</IonButton>
+      </div>
+      <div v-if="data.friend.blocked" class="muted">{{ $t('block.blockedInTeam') }}</div>
+      <ErrorText :message="friendError" />
+    </template>
+    <div v-if="data.missing" class="muted">{{ $t('person.notFound') }}</div>
     <div v-if="data.managed" class="muted">{{ $t('archer.hasNoAccount', { name: data.name }) }}</div>
     <div v-if="data.consent" class="muted">{{ data.consent }}</div>
     <ErrorText :message="archerMenuError ?? null" />
 
     <ArcherEquipmentSummary
+      v-if="own || data.equipmentShown"
       :bow="data.bow"
       :arrows="data.arrows"
       :loaded="data.gearLoaded"
@@ -104,23 +186,24 @@ const showNotes = computed(() => !own.value || id.value !== null)
       <div class="d-flex align-items-center justify-content-between">
         <h2 class="h5 m-0">{{ $t('archer.latestTraining') }}</h2>
         <SectionLink
-          :add="own ? '/training/new' : newTraining"
+          :add="own ? '/training/new' : coach ? newTraining : undefined"
           :add-label="own ? $t('training.start') : data.managed ? $t('archer.startFor', { name: data.name }) : $t('archer.openSession')"
-          :to="links.trainingArrow ? where.sessions : undefined"
+          :to="data.sessionsTo"
         />
       </div>
       <ErrorText :message="data.sessionsError" />
       <div v-if="data.sessionsLoading">{{ $t('common.loading') }}</div>
-      <div v-else-if="data.sessions.length === 0" class="d-flex flex-column gap-2">
-        <div>{{ own ? $t('home.noSessions') : $t('archer.noSessions') }}</div>
+      <div v-else-if="!latest" class="d-flex flex-column gap-2">
+        <div>{{ own ? $t('home.noSessions') : coach ? $t('archer.noSessions') : $t('person.noSessions') }}</div>
         <AppButton v-if="own" router-link="/training/new">{{ $t('training.start') }}</AppButton>
       </div>
-      <IonList v-else inset class="m-0">
-        <SessionListItem :row="data.sessions[0]!" :lines="own ? 'none' : undefined" />
-      </IonList>
+      <template v-else>
+        <div v-if="data.readOnly" class="muted">{{ $t('person.readOnly') }}</div>
+        <SessionCard :row="latest" :name="data.name" :avatar-url="data.avatarUrl" :offline="!reachable" :read-only="data.readOnly" @thumb="social.thumb" />
+      </template>
     </div>
 
-    <template v-if="!own || id !== null">
+    <template v-if="own ? id !== null : coach">
       <ArcherEvaluations
         :evaluations="data.evaluations"
         :error="data.evaluationsError"
@@ -132,8 +215,8 @@ const showNotes = computed(() => !own.value || id.value !== null)
       <LatestGoals v-if="own && id !== null" :user-id="id" :evaluations="data.evaluations" />
     </template>
 
-    <ArcherStatsSummary :volume="data.volume" :error="data.statsError" :to="links.statsArrow ? where.stats : undefined" />
-    <ArcherPhotos :tiles="data.tiles" :loaded="data.tilesLoaded" :error="data.tilesError" :to="links.photosArrow ? where.photos : undefined" :add="where.photosAdd" />
+    <ArcherStatsSummary v-if="coach" :volume="data.volume" :error="data.statsError" :to="links.statsArrow ? where.stats : undefined" />
+    <ArcherPhotos v-if="coach || data.tiles.length" :tiles="data.tiles" :loaded="data.tilesLoaded" :error="data.tilesError" :to="coach && links.photosArrow ? where.photos : undefined" :add="coach ? where.photosAdd : undefined" />
 
     <div v-if="showNotes" class="d-flex flex-column gap-2">
       <div class="d-flex align-items-center justify-content-between">
@@ -171,6 +254,9 @@ const showNotes = computed(() => !own.value || id.value !== null)
 }
 .min-w-0 {
   min-width: 0;
+}
+.friend-buttons > ion-button {
+  flex: none; /* main.css stretches buttons in a row */
 }
 .clamp {
   display: -webkit-box;

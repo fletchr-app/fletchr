@@ -9,7 +9,7 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthentic
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.access import archers_visible_to
+from core.access import equipment_owners_for
 
 from .models import ArrowSet, ArrowSetRevision, Bow, BowRevision, Setup
 from .revisions import record_revision
@@ -25,7 +25,7 @@ from .serializers import (
 
 
 class IsOwnerOrReadOnly(BasePermission):
-    """Coaches can see an archer's equipment (the queryset decides that) but only the owner can change it."""
+    """Coaches and whoever the owner's equipment level reaches see it (the queryset decides that); only the owner changes it."""
 
     def has_object_permission(self, request, view, obj):
         return request.method in SAFE_METHODS or obj.owner_id == request.user.id
@@ -42,8 +42,9 @@ class EquipmentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return self.model.objects.none()
+        # Reading follows the owner's equipment level; changing stays the owner's (IsOwnerOrReadOnly).
         return (
-            self.model.objects.filter(owner__in=archers_visible_to(self.request.user))
+            self.model.objects.filter(owner__in=equipment_owners_for(self.request.user))
             .select_related("current_revision")
             .order_by("name", "id")
         )
@@ -162,7 +163,7 @@ class SetupListCreateView(generics.ListCreateAPIView):
         if getattr(self, "swagger_fake_view", False):
             return Setup.objects.none()
         return (
-            Setup.objects.filter(owner__in=archers_visible_to(self.request.user))
+            Setup.objects.filter(owner__in=equipment_owners_for(self.request.user))
             .select_related("bow_revision", "arrow_set_revision")
             .order_by("-created_at")
         )
@@ -185,6 +186,6 @@ class SetupDetailView(generics.RetrieveAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Setup.objects.none()
-        return Setup.objects.filter(owner__in=archers_visible_to(self.request.user)).select_related(
+        return Setup.objects.filter(owner__in=equipment_owners_for(self.request.user)).select_related(
             "bow_revision", "arrow_set_revision"
         )

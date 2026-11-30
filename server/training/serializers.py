@@ -11,7 +11,8 @@ from equipment.models import ArrowSetRevision, BowRevision, Setup
 from targets.catalogue import get_face
 from targets.scoring import score
 
-from core.access import can_tag, check_visibility, starting_visibility, teams_of
+from core.access import can_see_avatar, can_tag, check_visibility, starting_visibility, teams_of
+from core.serializers import avatar_url
 
 from .merge import has_results, resolve_session_id
 from .models import End, SessionTombstone, Shot, TrainingEvent, TrainingSession, TrainingSlot, VolumeEntry
@@ -201,11 +202,11 @@ class SessionWriteSerializer(EventLinkSerializer, serializers.ModelSerializer):
     class Meta:
         model = TrainingSession
         fields = [
-            "started_at", "ended_at", "type", "environment", "location", "weather",
+            "started_at", "ended_at", "type", "environment", "location", "title", "description", "weather",
             "bow_revision", "arrow_set_revision", "bow_revision_uid", "arrow_set_revision_uid",
             "physical_rating", "mental_rating", "goals", "notes", "event", "event_slot", "event_date", "visibility",
         ]
-        extra_kwargs = {"visibility": {"help_text": "Who sees the session: `me` or `coaches`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses."}}
+        extra_kwargs = {"visibility": {"help_text": "Who sees the session: `me`, `coaches` or `team`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses."}}
 
     def validate_visibility(self, value):
         owner = self.instance.owner if self.instance else self.context["owner"]
@@ -301,7 +302,7 @@ class SessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = TrainingSession
         fields = [
-            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "weather",
+            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "title", "description", "weather",
             "visibility", "setup", "setup_info", "physical_rating", "mental_rating", "goals", "notes", "event", "event_info", "created_at", "updated_at",
             "ends", "volume_entries",
         ]
@@ -326,6 +327,89 @@ class SessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
         }
 
 
+class SharedSessionSerializer(SessionSerializer):
+    """A session shared with the viewer as teammate, friend or stranger (`TrainingSession.objects.readable_by`), for its
+    page: the results, title, description and training, not what the archer wrote for themselves and their coaches.
+    The equipment only by the owner's equipment level (specs/design/one-profile.md). Same shape as
+    `SessionSerializer`, with those fields empty, so the app reads both the same way."""
+
+    PRIVATE_EMPTY = {"weather": "", "physical_rating": None, "mental_rating": None, "goals": "", "notes": ""}
+    EQUIPMENT_EMPTY = {"setup": None, "setup_info": None}
+
+    def to_representation(self, session):
+        """The equipment stays when the owner's equipment level reaches the viewer (`context["equipment"]`)."""
+        hidden = {} if self.context.get("equipment") else self.EQUIPMENT_EMPTY
+        return {**super().to_representation(session), **self.PRIVATE_EMPTY, **hidden}
+
+
+class LatestCommentSerializer(serializers.Serializer):
+    author_name = serializers.CharField()
+    text = serializers.CharField(help_text="The beginning of the comment; the card cuts it to one line")
+
+
+class SocialSerializer(serializers.Serializer):
+    """Thumbs up and comments of a session, as a card shows them."""
+
+    thumbs = serializers.IntegerField()
+    mine = serializers.BooleanField(help_text="Whether the viewer gave a thumbs up")
+    comments = serializers.IntegerField()
+    latest = LatestCommentSerializer(allow_null=True, help_text="The newest comment, or null")
+
+
+class OwnSocialSerializer(SocialSerializer):
+    session = serializers.UUIDField()
+
+
+class ThumbStateSerializer(serializers.Serializer):
+    thumbs = serializers.IntegerField()
+    mine = serializers.BooleanField()
+
+
+class ThumbListSerializer(ThumbStateSerializer):
+    names = serializers.ListField(child=serializers.CharField(), help_text="Oldest first, as the roster shows them; \"Team member\" for someone who hides their name")
+    can_react = serializers.BooleanField(help_text="You may give a thumbs up and comment; false for a stranger reading a session shared with everyone")
+
+
+class CommentSerializer(serializers.Serializer):
+    id = serializers.UUIDField(read_only=True)
+    author_id = serializers.IntegerField(read_only=True, allow_null=True, help_text="For a link to the profile; null when the name is not shown")
+    author_name = serializers.CharField(read_only=True)
+    author_avatar_url = serializers.CharField(read_only=True, help_text="Empty without a picture the viewer may see; opens for an hour")
+    mine = serializers.BooleanField(read_only=True, help_text="Written by the viewer")
+    can_delete = serializers.BooleanField(read_only=True, help_text="The author, the session's owner and the owner's coaches may delete")
+    text = serializers.CharField(max_length=1000, trim_whitespace=True, help_text="Plain text, at most 1000 characters")
+    created_at = serializers.DateTimeField(read_only=True)
+
+
+class FeedSessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
+    """A teammate's session in the feed: what its card shows. The ends go with it, so the app picks the face and the
+    best possible score with the same code as for the archer's own sessions."""
+
+    owner_name = serializers.SerializerMethodField()
+    owner_avatar_url = serializers.SerializerMethodField(help_text="Empty without a picture the viewer may see; opens for an hour")
+    ends = EndSerializer(many=True, read_only=True)
+    volume_arrows = serializers.IntegerField(read_only=True)
+    social = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TrainingSession
+        fields = [
+            "id", "owner", "owner_name", "owner_avatar_url", "started_at", "ended_at", "type", "location", "title", "description",
+            "visibility", "event", "event_info", "ends", "volume_arrows", "social",
+        ]
+
+    @extend_schema_field(SocialSerializer)
+    def get_social(self, session):
+        return self.context["social"][session.pk]
+
+    def get_owner_name(self, session) -> str:
+        return owner_name(session)
+
+    def get_owner_avatar_url(self, session) -> str:
+        request = self.context["request"]
+        return avatar_url(request, session.owner_id) if can_see_avatar(request.user, session.owner) else ""
+
+
 class SessionSummarySerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
     owner_name = serializers.SerializerMethodField()
     opened_by_name = serializers.SerializerMethodField()
@@ -337,7 +421,7 @@ class SessionSummarySerializer(EventInfoSerializerMixin, serializers.ModelSerial
     class Meta:
         model = TrainingSession
         fields = [
-            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "visibility", "setup",
+            "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "title", "description", "visibility", "setup",
             "event", "event_info", "updated_at", "ends", "scored_arrows", "score_total", "volume_arrows",
         ]
 
@@ -493,3 +577,4 @@ class ArrowStatsGroupSerializer(serializers.Serializer):
     distance_m = serializers.CharField()
     radius_cm = serializers.FloatField(help_text="The spot radius: positions of 1 are this far from the middle")
     sets = ArrowSetStatsSerializer(many=True)
+

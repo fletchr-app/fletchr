@@ -46,6 +46,14 @@ HANDLERS: dict[str, object] = {
     "evaluations.Evaluation.author": MOVE,
     "media.Media.owner": MOVE,
     "media.Media.uploaded_by": MOVE,
+    "training.Comment.author": MOVE,
+    "training.Thumb.user": SPECIAL,  # one per person and session: see _thumbs
+    "core.Friendship.from_user": SPECIAL,  # one per pair: see _friendships
+    "core.Friendship.to_user": SPECIAL,
+    "core.Block.blocker": SPECIAL,  # one per direction: see _blocks
+    "core.Block.blocked": SPECIAL,
+    "push.RequestNotice.asker": (IGNORE, "only stops a second push within a day; the source is deactivated"),
+    "push.RequestNotice.asked": (IGNORE, "only stops a second push within a day; the source is deactivated"),
     "push.Device.user": (IGNORE, "the source is deactivated and sends skip inactive users; the target registers its own phones"),
     "core.SocialIdentity.user": (IGNORE, "stays with the old account: its Google ID then points at a deactivated user and cannot sign in"),
     "core.PasswordReset.user": (IGNORE, "dead after the move"),
@@ -58,7 +66,7 @@ HANDLERS: dict[str, object] = {
 }
 
 # Profile fields: copied from the source (the source wins), or left alone. A field in neither list fails the guard test.
-COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "push_notes", "push_evaluations", "push_team", "video_consent_at", "video_consent_by"]
+COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "video_consent_at", "video_consent_by"]
 SKIP_FIELDS = ["id", "user", "avatar", "avatar_updated_at", "media_quota_mb"]  # an admin sets the quota of the account, it does not move with the data; the avatar is a file: see FILE_FIELDS
 
 # Every FileField of the project and what happens to its file.
@@ -188,6 +196,58 @@ def _profile(source, target, report, dry_run):
     src.save()
 
 
+def _thumbs(source, target, report):
+    """A thumbs up the target already gave the same session is kept once; the others move."""
+    from training.models import Thumb
+
+    Thumb.objects.filter(user=source, session__in=Thumb.objects.filter(user=target).values("session")).delete()
+    count = Thumb.objects.filter(user=source).update(user=target)
+    if count:
+        report.moved["training.Thumb.user"] = count
+
+
+def _friendships(source, target, report):
+    """A friendship between the two accounts goes; one with a person the target has a friendship or request with
+    already is kept once (the target's, accepted if either was); the others move."""
+    from django.db.models import Q
+
+    from .models import Friendship
+
+    Friendship.objects.filter(Q(from_user=source, to_user=target) | Q(from_user=target, to_user=source)).delete()
+    count = 0
+    for f in Friendship.objects.filter(Q(from_user=source) | Q(to_user=source)):
+        other = f.to_user_id if f.from_user_id == source.pk else f.from_user_id
+        mine = Friendship.objects.filter(Q(from_user=target, to_user_id=other) | Q(from_user_id=other, to_user=target)).first()
+        if mine:
+            if f.accepted_at and not mine.accepted_at:
+                mine.accepted_at = f.accepted_at
+                mine.save(update_fields=["accepted_at"])
+            f.delete()
+            continue
+        if f.from_user_id == source.pk:
+            f.from_user = target
+        else:
+            f.to_user = target
+        f.save(update_fields=["from_user", "to_user"])
+        count += 1
+    if count:
+        report.moved["core.Friendship"] = count
+
+
+def _blocks(source, target, report):
+    """Blocks made by or against the source move to the target, once; a block between the two accounts goes."""
+    from django.db.models import Q
+
+    from .models import Block
+
+    Block.objects.filter(Q(blocker=source, blocked=target) | Q(blocker=target, blocked=source)).delete()
+    Block.objects.filter(blocker=source, blocked__in=Block.objects.filter(blocker=target).values("blocked")).delete()
+    Block.objects.filter(blocked=source, blocker__in=Block.objects.filter(blocked=target).values("blocker")).delete()
+    count = Block.objects.filter(blocker=source).update(blocker=target) + Block.objects.filter(blocked=source).update(blocked=target)
+    if count:
+        report.moved["core.Block"] = count
+
+
 def transfer_account(source, target, *, dry_run=False) -> Report:
     """Move the data of `source` to `target`, deactivate `source`. All or nothing; `dry_run` does everything and rolls back, so the counts are real."""
     report = Report(dry_run=dry_run)
@@ -197,6 +257,9 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         check(source, target)
         _memberships(source, target, report)
         _profile(source, target, report, dry_run)
+        _thumbs(source, target, report)
+        _friendships(source, target, report)
+        _blocks(source, target, report)
         for key, relation in relations():
             handler, _ = _handler(key)
             if handler != MOVE:

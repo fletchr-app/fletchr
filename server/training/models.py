@@ -1,3 +1,5 @@
+import uuid
+from datetime import timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
@@ -7,7 +9,8 @@ from django.db import models
 from django.utils import timezone
 
 from core import audience
-from core.access import archers_visible_to
+from core.access import archers_visible_to, shut_out, teammates_of
+from core.friends import adult_born_before, friends_of
 from core.audience import at_least
 
 
@@ -82,12 +85,51 @@ class TrainingEvent(models.Model):
         return f"{self.team} {self.name or self.kind} {self.start:%Y-%m-%d}"
 
 
+# A session without `ended_at` counts as ending this long after it started: a coach's session that is never ended
+# would overlap every later session (merge.py), and a forgotten one would never reach the feed (`finished`).
+OPEN_SESSION_CAP = timedelta(hours=4)
+
+
 class TrainingSessionQuerySet(models.QuerySet):
     def visible_to(self, viewer):
         """The sessions `viewer` may see: their own, and those of the archers they coach that are shared with coaches.
         Every route that shows someone else's training goes through this (or `Media.objects.visible_to`)."""
         shared = models.Q(owner__in=archers_visible_to(viewer), visibility__in=at_least("coaches"))
         return self.filter(models.Q(owner=viewer) | shared)
+
+    def finished(self):
+        """Sessions that are ended, or started more than `OPEN_SESSION_CAP` ago (a forgotten one counts as ended then).
+        Teammates, friends and strangers see only these; coaches follow a session live (specs/design/friends.md)."""
+        return self.filter(models.Q(ended_at__isnull=False) | models.Q(started_at__lt=timezone.now() - OPEN_SESSION_CAP))
+
+    def shared_with(self, viewer):
+        """Sessions teammates shared with the team and friends shared with friends, for the feed and its pages only (not
+        statistics, notes or the other coach reads, which stay on `visible_to`). A teammate must show their name to the
+        team: a card without a name says little. A friend always shows it (specs/design/friends.md). Profiles without an
+        account never share. Only finished sessions (`finished`). The viewer's own sessions are not included."""
+        team = models.Q(owner__in=teammates_of(viewer), owner__profile__visibility__in=at_least("team"), visibility__in=at_least("team"))
+        friends = models.Q(owner__in=friends_of(viewer), visibility__in=at_least("friends"))
+        return self.finished().filter(team | friends, owner__is_managed=False)
+
+    def public(self):
+        """Sessions shared with everyone that anyone signed in may read on the owner's profile page, never in the feed of
+        strangers (specs/design/person-profile.md): the owner shows their name to everyone (otherwise a stranger cannot
+        open the profile) and is not under 18 (the level is refused for minors, but a birth date can be corrected). Only
+        finished sessions (`finished`)."""
+        return self.finished().filter(
+            visibility="everyone",
+            owner__is_managed=False,
+            owner__is_active=True,
+            owner__profile__visibility="everyone",
+        ).exclude(owner__profile__date_of_birth__gt=adult_born_before())
+
+    def public_for(self, viewer):
+        """`public` without the sessions of people behind a block (`shut_out`, specs/design/blocking.md)."""
+        return self.public().exclude(owner__in=shut_out(viewer))
+
+    def readable_by(self, viewer):
+        """Everything `viewer` may read of other people's sessions as a teammate, friend or stranger (no coach read)."""
+        return self.filter(models.Q(pk__in=self.shared_with(viewer).values("pk")) | models.Q(pk__in=self.public_for(viewer).values("pk")))
 
 
 class TrainingSession(models.Model):
@@ -113,6 +155,8 @@ class TrainingSession(models.Model):
     opened_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     environment = models.CharField(max_length=7, choices=Environment.choices, blank=True)
     location = models.CharField(max_length=150, blank=True)
+    title = models.CharField(max_length=120, blank=True)
+    description = models.TextField(blank=True)
     weather = models.CharField(max_length=150, blank=True)
     setup = models.ForeignKey("equipment.Setup", null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
     physical_rating = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
@@ -194,3 +238,33 @@ class VolumeEntry(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class Thumb(models.Model):
+    """A thumbs up for a session: one per person and session. Whoever can see the session may give one (see
+    `social.py`); it goes with the session and with the person's account."""
+
+    session = models.ForeignKey(TrainingSession, on_delete=models.CASCADE, related_name="thumbs")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="thumbs")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [models.UniqueConstraint(fields=["session", "user"], name="one_thumb_per_person")]
+
+
+class Comment(models.Model):
+    """A comment under a session. No editing. Deleted with the session and with the author's account (unlike coach
+    notes, which stay as written by a former coach): comments are chatter, not records."""
+
+    MAX_LENGTH = 1000
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    session = models.ForeignKey(TrainingSession, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="session_comments")
+    text = models.TextField(max_length=MAX_LENGTH)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["session", "-created_at"])]

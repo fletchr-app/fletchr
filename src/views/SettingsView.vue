@@ -26,8 +26,11 @@ import { useUnits } from '@/composables/useUnits'
 import { useUploadSettings } from '@/composables/useUploadSettings'
 import { t } from '@/i18n'
 import { CAP_CHOICES_MB } from '@/lib/media-keep'
-import type { Visibility } from '@/lib/log-model'
+import { VISIBILITIES } from '@/lib/log-model'
 import type { Units } from '@/lib/units'
+
+// Coaches always see the equipment, so `me` would do what `coaches` does: it is not offered.
+const EQUIPMENT_VISIBILITIES = VISIBILITIES.filter((v) => v !== 'me')
 
 // The tab for everything that is not training: equipment, teams, account and data, and how the app looks and
 // where it connects. Theme and language are picked in a sheet; the server address has its own page.
@@ -66,10 +69,9 @@ const health = useServerHealth()
 const { units, saveUnits } = useUnits()
 const UNITS: Units[] = ['metric', 'imperial']
 const { visibility: trainingVisibility, error: visibilityError, save: saveVisibility } = useTrainingVisibility()
-const VISIBILITIES: Visibility[] = ['coaches', 'me']
-const { storage, visibility: profileVisibility, error: profileVisibilityError, save: saveProfileVisibility } = useProfileVisibility()
+const { storage, visibility: profileVisibility, error: profileVisibilityError, save: saveProfileVisibility, equipment: equipmentVisibility, equipmentError, saveEquipment } = useProfileVisibility()
 const push = usePush()
-const PUSH_TYPES = ['notes', 'evaluations', 'team'] as const
+const PUSH_TYPES = ['notes', 'evaluations', 'thumbs', 'comments', 'friends', 'team'] as const
 // Android asks when the switch is turned on. After two refusals it shows no dialog, and only the system settings help.
 const deniedHint = ref(false)
 async function toggleNotifications(event: CustomEvent<{ checked: boolean }>) {
@@ -117,7 +119,7 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
           <IonSelect
             :value="trainingVisibility"
             :label="$t('settings.trainingVisibility')"
-            interface="action-sheet"
+            interface="action-sheet" :cancel-text="$t('common.cancel')"
             @ion-change="$event.detail.value !== trainingVisibility && saveVisibility($event.detail.value)"
           >
             <IonSelectOption v-for="v in VISIBILITIES" :key="v" :value="v">{{ $t(`visibility.${v}`) }}</IonSelectOption>
@@ -131,7 +133,7 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
           <IonSelect
             :value="profileVisibility"
             :label="$t('settings.profileVisibility')"
-            interface="action-sheet"
+            interface="action-sheet" :cancel-text="$t('common.cancel')"
             @ion-change="$event.detail.value !== profileVisibility && saveProfileVisibility($event.detail.value)"
           >
             <IonSelectOption v-for="v in PROFILE_VISIBILITIES" :key="v" :value="v">{{ $t(`settings.profileVisibilityOptions.${v}`) }}</IonSelectOption>
@@ -140,6 +142,20 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
       </IonList>
       <div v-if="!isLocal && profileVisibility" class="muted px-3">{{ $t('settings.profileVisibilityHint') }}</div>
       <ErrorText :message="profileVisibilityError" />
+      <IonList v-if="!isLocal && equipmentVisibility" inset>
+        <IonItem lines="none">
+          <IonSelect
+            :value="equipmentVisibility"
+            :label="$t('settings.equipmentVisibility')"
+            interface="action-sheet" :cancel-text="$t('common.cancel')"
+            @ion-change="$event.detail.value !== equipmentVisibility && saveEquipment($event.detail.value)"
+          >
+            <IonSelectOption v-for="v in EQUIPMENT_VISIBILITIES" :key="v" :value="v">{{ $t(`visibility.${v}`) }}</IonSelectOption>
+          </IonSelect>
+        </IonItem>
+      </IonList>
+      <div v-if="!isLocal && equipmentVisibility" class="muted px-3">{{ $t('settings.equipmentVisibilityHint') }}</div>
+      <ErrorText :message="equipmentError" />
       <IonList v-if="!isLocal && storage" inset>
         <IonItem lines="none" class="ion-text-wrap">
           <IonLabel>
@@ -211,7 +227,7 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
             </IonToggle>
           </IonItem>
           <IonItem v-if="calendar.enabled.value" lines="none">
-            <IonSelect :value="String(calendar.reminder.value)" :label="$t('deviceCalendar.reminder')" interface="action-sheet" @ion-change="calendar.setReminder(Number($event.detail.value))">
+            <IonSelect :value="String(calendar.reminder.value)" :label="$t('deviceCalendar.reminder')" interface="action-sheet" :cancel-text="$t('common.cancel')" @ion-change="calendar.setReminder(Number($event.detail.value))">
               <IonSelectOption v-for="m in REMINDER_CHOICES" :key="m" :value="String(m)">{{ $t(`deviceCalendar.reminder${m || 'None'}`) }}</IonSelectOption>
             </IonSelect>
           </IonItem>
@@ -222,35 +238,36 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
         <IonListHeader>{{ $t('settings.account') }}</IonListHeader>
         <IonItem router-link="/profile" detail lines="full"><IonLabel>{{ $t('settings.profileRow') }}</IonLabel></IonItem>
         <IonItem router-link="/account" detail lines="full"><IonLabel>{{ $t('settings.signInRow') }}</IonLabel></IonItem>
-        <IonItem router-link="/privacy" detail lines="none"><IonLabel>{{ $t('settings.yourData') }}</IonLabel></IonItem>
+        <IonItem router-link="/privacy" detail lines="full"><IonLabel>{{ $t('settings.yourData') }}</IonLabel></IonItem>
+        <IonItem router-link="/settings/blocked" detail lines="none"><IonLabel>{{ $t('block.listRow') }}</IonLabel></IonItem>
       </IonList>
       </template>
 
       <IonList inset>
         <IonListHeader>{{ $t('settings.app') }}</IonListHeader>
         <IonItem lines="full">
-          <IonSelect :value="theme" :label="$t('settings.theme')" interface="action-sheet" @ion-change="setTheme($event.detail.value)">
+          <IonSelect :value="theme" :label="$t('settings.theme')" interface="action-sheet" :cancel-text="$t('common.cancel')" @ion-change="setTheme($event.detail.value)">
             <IonSelectOption v-for="m in THEMES" :key="m" :value="m">{{ $t(`settings.theme${m[0]!.toUpperCase()}${m.slice(1)}`) }}</IonSelectOption>
           </IonSelect>
         </IonItem>
         <IonItem lines="full">
-          <IonSelect :value="language" :label="$t('settings.language')" interface="action-sheet" @ion-change="setLanguage($event.detail.value)">
+          <IonSelect :value="language" :label="$t('settings.language')" interface="action-sheet" :cancel-text="$t('common.cancel')" @ion-change="setLanguage($event.detail.value)">
             <IonSelectOption v-for="l in LANGUAGES" :key="l.value" :value="l.value">{{ $t(`settings.${l.key}`) }}</IonSelectOption>
           </IonSelect>
         </IonItem>
         <IonItem lines="full">
-          <IonSelect :value="units" :label="$t('settings.units')" interface="action-sheet" @ion-change="saveUnits($event.detail.value)">
+          <IonSelect :value="units" :label="$t('settings.units')" interface="action-sheet" :cancel-text="$t('common.cancel')" @ion-change="saveUnits($event.detail.value)">
             <IonSelectOption v-for="u in UNITS" :key="u" :value="u">{{ $t(`settings.units${u === 'metric' ? 'Metric' : 'Imperial'}`) }}</IonSelectOption>
           </IonSelect>
         </IonItem>
         <IonItem v-if="!isLocal" lines="full">
-          <IonSelect :value="videosWifiOnly ? 'wifi' : 'any'" :label="$t('settings.videoUpload')" interface="action-sheet" @ion-change="setVideosWifiOnly($event.detail.value === 'wifi')">
+          <IonSelect :value="videosWifiOnly ? 'wifi' : 'any'" :label="$t('settings.videoUpload')" interface="action-sheet" :cancel-text="$t('common.cancel')" @ion-change="setVideosWifiOnly($event.detail.value === 'wifi')">
             <IonSelectOption value="wifi">{{ $t('settings.videoWifi') }}</IonSelectOption>
             <IonSelectOption value="any">{{ $t('settings.videoAny') }}</IonSelectOption>
           </IonSelect>
         </IonItem>
         <IonItem v-if="!isLocal" lines="full">
-          <IonSelect :value="String(kept.capMb.value)" :label="$t('settings.keepMedia')" interface="action-sheet" @ion-change="kept.setCap($event.detail.value === 'null' ? null : Number($event.detail.value))">
+          <IonSelect :value="String(kept.capMb.value)" :label="$t('settings.keepMedia')" interface="action-sheet" :cancel-text="$t('common.cancel')" @ion-change="kept.setCap($event.detail.value === 'null' ? null : Number($event.detail.value))">
             <IonSelectOption v-for="mb in CAP_CHOICES_MB" :key="String(mb)" :value="String(mb)">{{ capLabel(mb) }}</IonSelectOption>
           </IonSelect>
         </IonItem>

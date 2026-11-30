@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Fletchr API
-  version: 0.31.0
+  version: 0.32.0
 paths:
   /api/archers/{user_id}/:
     get:
@@ -323,6 +323,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/RegisterResponse'
           description: ''
+  /api/blocks/:
+    get:
+      operationId: blocks_list
+      description: The people you blocked, newest first, to lift a block in Settings.
+      tags:
+      - blocks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Blocked'
+          description: ''
   /api/bows/:
     get:
       operationId: bows_list
@@ -604,6 +621,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/CodePreview'
           description: ''
+  /api/comments/{comment_id}/:
+    delete:
+      operationId: comments_destroy
+      description: 'Delete a comment: its author, the session''s owner, or a coach
+        or admin of a team the owner is in.'
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - comments
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/devices/:
     put:
       operationId: devices_update
@@ -1143,6 +1179,126 @@ paths:
                 items:
                   $ref: '#/components/schemas/Face'
           description: ''
+  /api/feed/:
+    get:
+      operationId: feed_list
+      description: |-
+        Sessions your teammates shared with the team, newest first: the cards of the feed. Your own sessions are not
+        in it (the app has them). Weather, ratings, goals, notes and equipment are not part of it.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - feed
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedSessionList'
+          description: ''
+  /api/friends/:
+    get:
+      operationId: friends_retrieve
+      description: Your friends, the requests you received and the ones you sent,
+        newest first.
+      tags:
+      - friends
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friends'
+          description: ''
+  /api/friends/requests/:
+    post:
+      operationId: friends_requests_create
+      description: |-
+        Ask someone to be your friend. When they asked you already, this accepts their request (200). Someone you may
+        not ask gives the same 404 as an id that does not exist.
+      tags:
+      - friends
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+          description: ''
+  /api/friends/requests/{request_id}/:
+    delete:
+      operationId: friends_requests_destroy
+      description: Decline a request you received, take back one you sent, or end
+        a friendship (either side). Nobody is told.
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - friends
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/friends/requests/{request_id}/accept/:
+    post:
+      operationId: friends_requests_accept_create
+      description: Accept a request you received.
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - friends
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Person'
+          description: ''
   /api/gone/:
     get:
       operationId: gone_list
@@ -1488,11 +1644,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
           description: ''
+  /api/me/social/:
+    get:
+      operationId: me_social_list
+      description: |-
+        Your sessions that have at least one thumbs up or comment, for the cards of your own sessions (the phone knows
+        the sessions, not what others did with them).
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnSocial'
+          description: ''
   /api/media/:
     get:
       operationId: media_list
-      description: 'Photos and videos you may see: your own and those of the archers
-        you coach, newest first.'
+      description: |-
+        Photos and videos you may see: your own, those of the archers you coach, those in sessions teammates and friends
+        shared, and with `session` those of a session shared with everyone; newest first.
       parameters:
       - in: query
         name: event
@@ -2006,6 +2182,125 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/people/:
+    get:
+      operationId: people_list
+      description: |-
+        People whose name contains `q` and whom you may ask: who shows their name to everyone (adults only), and
+        teammates and friends whose name you see. At most 20, by name.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: At least 2 characters of the name
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Person'
+          description: ''
+  /api/people/{user_id}/:
+    get:
+      operationId: people_retrieve
+      description: |-
+        Who this is, for their profile page: someone whose name you see (a teammate as their profile allows, a friend,
+        anyone who shows their name to everyone). Otherwise 404. Their sessions: `/api/people/<id>/sessions/`.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonProfile'
+          description: ''
+  /api/people/{user_id}/block/:
+    put:
+      operationId: people_block_update
+      description: |-
+        Block someone whose profile you may open (specs/design/blocking.md). Ends a friendship or open request between
+        you. Outside a shared team you then see nothing of each other. Nobody is told. Repeatable.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: people_block_destroy
+      description: Lift your block. A block the other person made stays. Repeatable.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/people/{user_id}/sessions/:
+    get:
+      operationId: people_sessions_list
+      description: |-
+        A person's sessions on their profile page, newest first, as feed cards: for their coach (and for yourself) all
+        from `coaches` up, for everyone else those shared with them as teammate or friend and those shared with everyone.
+        404 for someone whose profile you may not open (`/api/people/<id>/`).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedSessionList'
+          description: ''
   /api/register/:
     post:
       operationId: register_create
@@ -2152,6 +2447,10 @@ paths:
   /api/sessions/{session_id}/:
     get:
       operationId: sessions_retrieve
+      description: |-
+        The owner and their coaches get everything; a teammate, a friend or (for a session shared with everyone) anyone
+        else gets it without what the archer wrote for themselves and their coaches (weather, ratings, goals, notes,
+        equipment come back empty).
       parameters:
       - in: path
         name: session_id
@@ -2239,6 +2538,64 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/sessions/{session_id}/comments/:
+    get:
+      operationId: sessions_comments_list
+      description: The comments under a session, oldest first.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+          description: ''
+    post:
+      operationId: sessions_comments_create
+      description: Write a comment. The session's owner is told, unless they wrote
+        it.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
   /api/sessions/{session_id}/ends/{end_id}/:
     put:
       operationId: sessions_ends_update
@@ -2308,6 +2665,69 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/sessions/{session_id}/thumb/:
+    put:
+      operationId: sessions_thumb_update
+      description: 'Your thumbs up for a session: PUT gives it, DELETE takes it back.
+        Both may be repeated.'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThumbState'
+          description: ''
+    delete:
+      operationId: sessions_thumb_destroy
+      description: 'Your thumbs up for a session: PUT gives it, DELETE takes it back.
+        Both may be repeated.'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/sessions/{session_id}/thumbs/:
+    get:
+      operationId: sessions_thumbs_retrieve
+      description: How many, whether you gave one, and who, oldest first.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThumbList'
+          description: ''
   /api/sessions/{session_id}/volume/{entry_id}/:
     put:
       operationId: sessions_volume_update
@@ -3947,6 +4367,13 @@ components:
       - face_name
       - radius_cm
       - sets
+    AskRequest:
+      type: object
+      properties:
+        user:
+          type: integer
+      required:
+      - user
     AttachRequest:
       type: object
       properties:
@@ -3991,6 +4418,16 @@ components:
     BlankEnum:
       enum:
       - ''
+    Blocked:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
     BlockingTeam:
       type: object
       properties:
@@ -4407,6 +4844,61 @@ components:
       description: |-
         * `invite` - invite
         * `claim` - claim
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: For a link to the profile; null when the name is not shown
+        author_name:
+          type: string
+          readOnly: true
+        author_avatar_url:
+          type: string
+          readOnly: true
+          description: Empty without a picture the viewer may see; opens for an hour
+        mine:
+          type: boolean
+          readOnly: true
+          description: Written by the viewer
+        can_delete:
+          type: boolean
+          readOnly: true
+          description: The author, the session's owner and the owner's coaches may
+            delete
+        text:
+          type: string
+          description: Plain text, at most 1000 characters
+          maxLength: 1000
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_avatar_url
+      - author_id
+      - author_name
+      - can_delete
+      - created_at
+      - id
+      - mine
+      - text
+    CommentRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          description: Plain text, at most 1000 characters
+          maxLength: 1000
+      required:
+      - text
     CriterionRequest:
       type: object
       properties:
@@ -4681,6 +5173,20 @@ components:
       description: |-
         * `indoor` - Indoor
         * `outdoor` - Outdoor
+    EquipmentVisibilityEnum:
+      enum:
+      - me
+      - coaches
+      - team
+      - friends
+      - everyone
+      type: string
+      description: |-
+        * `me` - me
+        * `coaches` - coaches
+        * `team` - team
+        * `friends` - friends
+        * `everyone` - everyone
     Evaluation:
       type: object
       properties:
@@ -5044,6 +5550,97 @@ components:
         * `wa` - wa
         * `field` - field
         * `blank` - blank
+    FeedSession:
+      type: object
+      description: |-
+        A teammate's session in the feed: what its card shows. The ends go with it, so the app picks the face and the
+        best possible score with the same code as for the archer's own sessions.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        owner:
+          type: integer
+        owner_name:
+          type: string
+          readOnly: true
+        owner_avatar_url:
+          type: string
+          readOnly: true
+          description: Empty without a picture the viewer may see; opens for an hour
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        type:
+          oneOf:
+          - $ref: '#/components/schemas/SessionTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        location:
+          type: string
+          maxLength: 150
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/EquipmentVisibilityEnum'
+        event:
+          type: string
+          format: uuid
+          readOnly: true
+        event_info:
+          allOf:
+          - $ref: '#/components/schemas/EventInfo'
+          nullable: true
+          readOnly: true
+        ends:
+          type: array
+          items:
+            $ref: '#/components/schemas/End'
+          readOnly: true
+        volume_arrows:
+          type: integer
+          readOnly: true
+        social:
+          allOf:
+          - $ref: '#/components/schemas/Social'
+          readOnly: true
+      required:
+      - ends
+      - event
+      - event_info
+      - id
+      - owner
+      - owner_avatar_url
+      - owner_name
+      - social
+      - started_at
+      - volume_arrows
+    Friends:
+      type: object
+      properties:
+        friends:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+        received:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+        sent:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+      required:
+      - friends
+      - received
+      - sent
     GoogleSignInRequest:
       type: object
       properties:
@@ -5159,6 +5756,17 @@ components:
       - started_at
       - type
       - updated_at
+    LatestComment:
+      type: object
+      properties:
+        author_name:
+          type: string
+        text:
+          type: string
+          description: The beginning of the comment; the card cuts it to one line
+      required:
+      - author_name
+      - text
     Me:
       type: object
       properties:
@@ -5270,7 +5878,7 @@ components:
         visibility:
           nullable: true
           oneOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           - $ref: '#/components/schemas/BlankEnum'
           - $ref: '#/components/schemas/NullEnum'
         created_at:
@@ -5398,14 +6006,15 @@ components:
         visibility:
           nullable: true
           description: |-
-            Only for a clip in no session: `me` or `coaches`; null follows the archer's default. A clip in a session follows the session. Only the archer chooses.
+            Only for a clip in no session: `me` or `coaches` (`team` reaches the coaches only: clips without a session are not shared with the team); null follows the archer's default. A clip in a session follows the session. Only the archer chooses.
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
           oneOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           - $ref: '#/components/schemas/NullEnum'
     Member:
       type: object
@@ -5689,6 +6298,50 @@ components:
     NullEnum:
       enum:
       - null
+    OwnSocial:
+      type: object
+      description: Thumbs up and comments of a session, as a card shows them.
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+          description: Whether the viewer gave a thumbs up
+        comments:
+          type: integer
+        latest:
+          allOf:
+          - $ref: '#/components/schemas/LatestComment'
+          nullable: true
+          description: The newest comment, or null
+        session:
+          type: string
+          format: uuid
+      required:
+      - comments
+      - latest
+      - mine
+      - session
+      - thumbs
+    PaginatedFeedSessionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedSession'
     PasswordChangeRequest:
       type: object
       description: 'Changing the login needs the current password, even when signed
@@ -5976,6 +6629,102 @@ components:
         show_ranking:
           type: boolean
           description: Whether coaches see the table that compares the archers
+    Person:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        avatar_url:
+          type: string
+          description: Empty without a picture or when it is not shown to you
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          description: |-
+            Where you stand: none, friend, sent (you asked), received (they asked)
+
+            * `none` - none
+            * `friend` - friend
+            * `sent` - sent
+            * `received` - received
+        request:
+          type: integer
+          nullable: true
+          description: The id of the friendship or request, null for none
+      required:
+      - avatar_url
+      - id
+      - name
+      - request
+      - state
+    PersonProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        avatar_url:
+          type: string
+          description: Empty without a picture or when it is not shown to you
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          description: |-
+            Where you stand: none, friend, sent (you asked), received (they asked)
+
+            * `none` - none
+            * `friend` - friend
+            * `sent` - sent
+            * `received` - received
+        request:
+          type: integer
+          nullable: true
+          description: The id of the friendship or request, null for none
+        relation:
+          nullable: true
+          description: |-
+            How you stand to them; null for nobody
+
+            * `me` - me
+            * `coaches` - coaches
+            * `team` - team
+            * `friends` - friends
+          oneOf:
+          - $ref: '#/components/schemas/RelationEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        can_ask:
+          type: boolean
+          description: You may send them a friend request (when `state` is none)
+        coach_view:
+          type: boolean
+          description: 'You coach them: the page adds statistics, evaluations, coach
+            notes, details and the archer menu'
+        equipment:
+          type: boolean
+          description: 'Their equipment level reaches you (or you coach them, or it
+            is you): the page shows bows and arrows'
+        blocked:
+          type: boolean
+          description: 'You blocked them. Seen only inside a shared team: outside,
+            a block hides the page'
+        can_block:
+          type: boolean
+          description: 'You may block them: an account other than yours'
+      required:
+      - avatar_url
+      - blocked
+      - can_ask
+      - can_block
+      - coach_view
+      - equipment
+      - id
+      - name
+      - relation
+      - request
+      - state
     Positions:
       type: object
       properties:
@@ -6037,23 +6786,36 @@ components:
           $ref: '#/components/schemas/UnitsEnum'
         training_visibility:
           allOf:
-          - $ref: '#/components/schemas/TrainingVisibilityEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
-            Who sees a new session unless the session says otherwise: `me` or `coaches`. `team` and `everyone` are refused for now
+            Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
             Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
+            * `everyone` - everyone
+        equipment_visibility:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
+          description: |-
+            Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
+
+            * `me` - me
+            * `coaches` - coaches
+            * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         push_notes:
           type: boolean
@@ -6064,6 +6826,16 @@ components:
         push_team:
           type: boolean
           description: Notify me when somebody uses an invite or claim code I made
+        push_thumbs:
+          type: boolean
+          description: Notify me when somebody gives one of my sessions a thumbs up
+        push_comments:
+          type: boolean
+          description: Notify me when somebody comments on one of my sessions
+        push_friends:
+          type: boolean
+          description: Notify me when somebody sends me a friend request or accepts
+            mine
         video_allowed:
           type: boolean
           readOnly: true
@@ -6115,23 +6887,36 @@ components:
           $ref: '#/components/schemas/UnitsEnum'
         training_visibility:
           allOf:
-          - $ref: '#/components/schemas/TrainingVisibilityEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
-            Who sees a new session unless the session says otherwise: `me` or `coaches`. `team` and `everyone` are refused for now
+            Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
             Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
+            * `everyone` - everyone
+        equipment_visibility:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
+          description: |-
+            Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always
+
+            * `me` - me
+            * `coaches` - coaches
+            * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
         push_notes:
           type: boolean
@@ -6142,6 +6927,16 @@ components:
         push_team:
           type: boolean
           description: Notify me when somebody uses an invite or claim code I made
+        push_thumbs:
+          type: boolean
+          description: Notify me when somebody gives one of my sessions a thumbs up
+        push_comments:
+          type: boolean
+          description: Notify me when somebody comments on one of my sessions
+        push_friends:
+          type: boolean
+          description: Notify me when somebody sends me a friend request or accepts
+            mine
     Ranking:
       type: object
       properties:
@@ -6264,6 +7059,18 @@ components:
       - access
       - refresh
       - user
+    RelationEnum:
+      enum:
+      - me
+      - coaches
+      - team
+      - friends
+      type: string
+      description: |-
+        * `me` - me
+        * `coaches` - coaches
+        * `team` - team
+        * `friends` - friends
     Ring:
       type: object
       properties:
@@ -6470,11 +7277,16 @@ components:
         location:
           type: string
           maxLength: 150
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
         weather:
           type: string
           maxLength: 150
         visibility:
-          $ref: '#/components/schemas/VisibilityA4eEnum'
+          $ref: '#/components/schemas/EquipmentVisibilityEnum'
         setup:
           type: integer
           nullable: true
@@ -6655,8 +7467,13 @@ components:
         location:
           type: string
           maxLength: 150
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
         visibility:
-          $ref: '#/components/schemas/VisibilityA4eEnum'
+          $ref: '#/components/schemas/EquipmentVisibilityEnum'
         setup:
           type: integer
           nullable: true
@@ -6754,6 +7571,11 @@ components:
         location:
           type: string
           maxLength: 150
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
         weather:
           type: string
           maxLength: 150
@@ -6806,13 +7628,14 @@ components:
             zone of the slot'
         visibility:
           allOf:
-          - $ref: '#/components/schemas/VisibilityA4eEnum'
+          - $ref: '#/components/schemas/EquipmentVisibilityEnum'
           description: |-
-            Who sees the session: `me` or `coaches`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
+            Who sees the session: `me`, `coaches` or `team`. Left out: your default for new sessions (`coaches` for a session a coach opens). Only the archer chooses.
 
             * `me` - me
             * `coaches` - coaches
             * `team` - team
+            * `friends` - friends
             * `everyone` - everyone
       required:
       - started_at
@@ -7098,6 +7921,27 @@ components:
       - time_zone
       - valid_from
       - weekday
+    Social:
+      type: object
+      description: Thumbs up and comments of a session, as a card shows them.
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+          description: Whether the viewer gave a thumbs up
+        comments:
+          type: integer
+        latest:
+          allOf:
+          - $ref: '#/components/schemas/LatestComment'
+          nullable: true
+          description: The newest comment, or null
+      required:
+      - comments
+      - latest
+      - mine
+      - thumbs
     Spot:
       type: object
       properties:
@@ -7112,6 +7956,18 @@ components:
       required:
       - x
       - y
+    StateEnum:
+      enum:
+      - none
+      - friend
+      - sent
+      - received
+      type: string
+      description: |-
+        * `none` - none
+        * `friend` - friend
+        * `sent` - sent
+        * `received` - received
     Stats:
       type: object
       properties:
@@ -7223,6 +8079,38 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CriterionRequest'
+    ThumbList:
+      type: object
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+        names:
+          type: array
+          items:
+            type: string
+          description: Oldest first, as the roster shows them; "Team member" for someone
+            who hides their name
+        can_react:
+          type: boolean
+          description: You may give a thumbs up and comment; false for a stranger
+            reading a session shared with everyone
+      required:
+      - can_react
+      - mine
+      - names
+      - thumbs
+    ThumbState:
+      type: object
+      properties:
+        thumbs:
+          type: integer
+        mine:
+          type: boolean
+      required:
+      - mine
+      - thumbs
     TokenBlacklistRequest:
       type: object
       properties:
@@ -7312,18 +8200,6 @@ components:
         * `media` - Media
         * `note` - Note
         * `evaluation` - Evaluation
-    TrainingVisibilityEnum:
-      enum:
-      - me
-      - coaches
-      - team
-      - everyone
-      type: string
-      description: |-
-        * `me` - me
-        * `coaches` - coaches
-        * `team` - team
-        * `everyone` - everyone
     UnitsEnum:
       enum:
       - metric
@@ -7359,18 +8235,6 @@ components:
       - video_allowed
       - video_consent_at
       - video_consent_by
-    VisibilityA4eEnum:
-      enum:
-      - me
-      - coaches
-      - team
-      - everyone
-      type: string
-      description: |-
-        * `me` - me
-        * `coaches` - coaches
-        * `team` - team
-        * `everyone` - everyone
     VolumeEntry:
       type: object
       properties:
