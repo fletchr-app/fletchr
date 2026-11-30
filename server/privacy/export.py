@@ -3,6 +3,7 @@
 from django.db.models import Q
 from django.utils import timezone
 
+from checklists.models import Checklist
 from core.models import Block, Friendship, TeamMember, display_name
 from evaluations.defaults import localize
 from evaluations.models import Evaluation
@@ -106,6 +107,36 @@ def _evaluations(**filters):
     return Evaluation.objects.filter(**filters).select_related("team", "author__profile", "archer__profile", "template_version").prefetch_related("scores").order_by("date", "id")
 
 
+def _checklist(c):
+    entries = {e.item: e for e in c.entries.all()}
+    notes = {n.section: n for n in c.notes.all()}
+    return {
+        "name": c.name,
+        "team": c.team.name,
+        "assigned_by": display_name(c.assigned_by) if c.assigned_by else "Former coach",
+        "assigned_at": c.created_at,
+        "finished_at": c.finished_at,
+        "sections": [
+            {
+                "title": s["title"],
+                "remarks": notes[s["key"]].remarks if s["key"] in notes else "",
+                "work_on": notes[s["key"]].work_on if s["key"] in notes else "",
+                "items": [
+                    {
+                        "title": i["title"],
+                        "done": entries[i["key"]].done if i["key"] in entries else False,
+                        "value": entries[i["key"]].value if i["key"] in entries else "",
+                        "ticked_by": display_name(entries[i["key"]].ticked_by) if i["key"] in entries and entries[i["key"]].ticked_by else None,
+                        "ticked_at": entries[i["key"]].ticked_at if i["key"] in entries else None,
+                    }
+                    for i in s["items"]
+                ],
+            }
+            for s in c.sections
+        ],
+    }
+
+
 def export_user_data(user) -> dict:
     sessions = (
         TrainingSession.objects.filter(owner=user)
@@ -172,6 +203,11 @@ def export_user_data(user) -> dict:
         # Evaluations about the user, the coach-only ones included (data about this person), and those the user wrote about others.
         "evaluations_about_me": [_evaluation(e) for e in _evaluations(archer=user)],
         "evaluations_i_wrote": [_evaluation(e) for e in _evaluations(author=user).exclude(archer=user)],
+        # Checklists the coaches keep about the user, with every answer (#178).
+        "checklists": [
+            _checklist(c)
+            for c in Checklist.objects.filter(archer=user).select_related("team", "assigned_by__profile").prefetch_related("entries__ticked_by__profile", "notes").order_by("created_at")
+        ],
         "notes_about_me": [
             _note(n, author=display_name(n.author) if n.author else "Former coach") for n in about
         ],

@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppButton from '@/components/AppButton.vue'
+import ArcherChecklists from '@/components/ArcherChecklists.vue'
 import ArcherEquipmentSummary from '@/components/ArcherEquipmentSummary.vue'
 import ArcherEvaluations from '@/components/ArcherEvaluations.vue'
 import ArcherPhotos from '@/components/ArcherPhotos.vue'
@@ -214,6 +215,8 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
       />
       <LatestGoals v-if="own && id !== null" :user-id="id" :evaluations="data.evaluations" />
     </template>
+
+    <ArcherChecklists v-if="id !== null && (own || coach)" :archer="id" :can-assign="!own && data.canNote" />
 
     <ArcherStatsSummary v-if="coach" :volume="data.volume" :error="data.statsError" :to="links.statsArrow ? where.stats : undefined" />
     <ArcherPhotos v-if="coach || data.tiles.length" :tiles="data.tiles" :loaded="data.tilesLoaded" :error="data.tilesError" :to="coach && links.photosArrow ? where.photos : undefined" :add="coach ? where.photosAdd : undefined" />

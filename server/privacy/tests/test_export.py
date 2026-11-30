@@ -112,7 +112,7 @@ def test_a_new_account_has_an_empty_but_complete_export(client_for, club):
     assert d["sessions"] == [] and d["equipment"] == {"bows": [], "arrow_sets": [], "setups": []}
     assert d["notes_about_me"] == [] and d["notes_i_wrote"] == [] and d["media"] == []
     assert set(d) == {"format_version", "exported_at", "account", "profile", "devices", "sign_in", "teams", "equipment", "sessions", "media", "evaluations_about_me", "evaluations_i_wrote", "notes_about_me", "notes_i_wrote",
-        "comments_on_my_sessions", "thumbs_on_my_sessions", "comments_i_wrote", "thumbs_i_gave", "friends", "blocked"}
+        "comments_on_my_sessions", "thumbs_on_my_sessions", "comments_i_wrote", "thumbs_i_gave", "friends", "blocked", "checklists"}
 
 
 def test_exporting_changes_nothing(client_for, club):

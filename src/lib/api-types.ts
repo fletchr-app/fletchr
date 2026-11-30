@@ -213,6 +213,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checklist-templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checklist_templates_retrieve"];
+        /** @description Change the template. Lists assigned before keep the sections they were assigned with. */
+        put: operations["checklist_templates_update"];
+        post?: never;
+        /** @description Lists assigned from it stay, with their answers. */
+        delete: operations["checklist_templates_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklists/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The lists the user may read, newest first: their own, and those of the archers they coach. */
+        get: operations["checklists_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklists/{uid}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checklists_retrieve"];
+        /** @description Assign a template to an archer, under the uid the app made. Safe to repeat: a list that exists is answered as it is. */
+        put: operations["checklists_update"];
+        post?: never;
+        delete: operations["checklists_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Mark the list finished, or open again. */
+        patch: operations["checklists_partial_update"];
+        trace?: never;
+    };
+    "/api/checklists/{uid}/entries/{item}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Tick an item or give its answer; not done and no value takes the answer back. An item that is a field of the
+         *     profile writes the profile. Safe to repeat.
+         */
+        put: operations["checklists_entries_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklists/{uid}/notes/{section}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The remarks and what to work on of a section. Empty texts remove them. */
+        put: operations["checklists_notes_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/claims/redeem/": {
         parameters: {
             query?: never;
@@ -1480,6 +1570,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/checklist-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The checklists of a team that coaches assign. Coaches only: archers read the lists assigned to them. */
+        get: operations["teams_checklist_templates_list"];
+        put?: never;
+        post: operations["teams_checklist_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/evaluation-templates/": {
         parameters: {
             query?: never;
@@ -2196,6 +2303,134 @@ export interface components {
          * @enum {string}
          */
         BowTypeEnum: "recurve" | "compound" | "barebow" | "longbow" | "traditional";
+        /** @description A list with its answers. An item that is a profile field shows the profile's value, also when it was set elsewhere. */
+        Checklist: {
+            /** Format: uuid */
+            readonly uid: string;
+            team: number;
+            archer: number;
+            readonly archer_name: string;
+            template?: number | null;
+            name: string;
+            description?: string;
+            readonly sections: components["schemas"]["ChecklistSectionView"][];
+            readonly entries: components["schemas"]["ChecklistEntry"][];
+            readonly notes: components["schemas"]["ChecklistNote"][];
+            assigned_by?: number | null;
+            readonly assigned_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /**
+             * Format: date-time
+             * @description Set by a coach, also before every item is ticked
+             */
+            finished_at?: string | null;
+            /** @description Items answered */
+            readonly done: number;
+            /** @description Items in the list */
+            readonly total: number;
+        };
+        ChecklistAssignRequest: {
+            template: number;
+            archer: number;
+        };
+        ChecklistEntry: {
+            item: string;
+            done?: boolean;
+            value?: string;
+            ticked_by?: number | null;
+            readonly ticked_by_name: string;
+            /** Format: date-time */
+            ticked_at: string;
+        };
+        ChecklistEntryWriteRequest: {
+            /** @default false */
+            done: boolean;
+            /** @default  */
+            value: string;
+            /**
+             * Format: date-time
+             * @description When the coach ticked it on the phone; now when left out
+             */
+            ticked_at?: string;
+        };
+        ChecklistItemRequest: {
+            /** @description Made by the server for a new item; stays the same afterwards */
+            key?: string;
+            title: string;
+            /** @default  */
+            description: string;
+            /** @default tick */
+            kind: components["schemas"]["Kind569Enum"];
+            /** @description The choices of a `choice` item */
+            options?: string[];
+            /**
+             * @description A `choice` item that is this field of the archer's profile
+             *
+             *     * `dominant_eye` - dominant_eye
+             *     * `dominant_hand` - dominant_hand
+             */
+            field?: components["schemas"]["FieldEnum"];
+        };
+        /** @description An item as the server sends it: always with its key. */
+        ChecklistItemView: {
+            key: string;
+            title: string;
+            description: string;
+            kind: components["schemas"]["Kind569Enum"];
+            options?: string[];
+            field?: components["schemas"]["FieldEnum"];
+        };
+        ChecklistNote: {
+            section: string;
+            remarks?: string;
+            work_on?: string;
+            updated_by?: number | null;
+            readonly updated_by_name: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ChecklistNoteWriteRequest: {
+            /** @default  */
+            remarks: string;
+            /** @default  */
+            work_on: string;
+        };
+        ChecklistSectionRequest: {
+            key?: string;
+            title: string;
+            /**
+             * @description Shown above the items, e.g. reference values
+             * @default
+             */
+            text: string;
+            items?: components["schemas"]["ChecklistItemRequest"][];
+        };
+        ChecklistSectionView: {
+            key: string;
+            title: string;
+            text: string;
+            items: components["schemas"]["ChecklistItemView"][];
+        };
+        ChecklistTemplate: {
+            readonly id: number;
+            team: number;
+            name: string;
+            description?: string;
+            readonly sections: components["schemas"]["ChecklistSectionView"][];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ChecklistTemplateWriteRequest: {
+            name: string;
+            /** @default  */
+            description: string;
+            sections: components["schemas"]["ChecklistSectionRequest"][];
+        };
         ClaimCode: {
             readonly code: string;
             /** Format: date-time */
@@ -2560,6 +2795,12 @@ export interface components {
             readonly volume_arrows: number;
             readonly social: components["schemas"]["Social"];
         };
+        /**
+         * @description * `dominant_eye` - dominant_eye
+         *     * `dominant_hand` - dominant_hand
+         * @enum {string}
+         */
+        FieldEnum: "dominant_eye" | "dominant_hand";
         Friends: {
             friends: components["schemas"]["Person"][];
             received: components["schemas"]["Person"][];
@@ -2600,6 +2841,13 @@ export interface components {
             /** @default archer */
             role: components["schemas"]["RoleEnum"];
         };
+        /**
+         * @description * `tick` - tick
+         *     * `choice` - choice
+         *     * `value` - value
+         * @enum {string}
+         */
+        Kind569Enum: "tick" | "choice" | "value";
         /**
          * @description * `training` - Training
          *     * `competition` - Competition
@@ -2974,6 +3222,9 @@ export interface components {
             stabilisers?: string;
             release_tab?: string;
             notes?: string;
+        };
+        PatchedChecklistFinishRequest: {
+            finished?: boolean;
         };
         PatchedEvaluationRequest: {
             /** @description Only needed in several teams */
@@ -4397,6 +4648,257 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Bow"];
+                };
+            };
+        };
+    };
+    checklist_templates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    checklist_templates_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistTemplateWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    checklist_templates_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checklists_list: {
+        parameters: {
+            query?: {
+                /** @description Lists of this archer */
+                archer?: number;
+                /** @description Lists assigned from this template (the team grid) */
+                template?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"][];
+                };
+            };
+        };
+    };
+    checklists_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistAssignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistAssignRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistAssignRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checklists_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChecklistFinishRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChecklistFinishRequest"];
+                "multipart/form-data": components["schemas"]["PatchedChecklistFinishRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_entries_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChecklistEntryWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistEntryWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistEntryWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_notes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChecklistNoteWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistNoteWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistNoteWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
                 };
             };
         };
@@ -6860,6 +7362,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaimCode"];
+                };
+            };
+        };
+    };
+    teams_checklist_templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"][];
+                };
+            };
+        };
+    };
+    teams_checklist_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistTemplateWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
                 };
             };
         };

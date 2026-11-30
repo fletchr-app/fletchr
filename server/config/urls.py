@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/", include("training.urls")),
     path("api/", include("notes.urls")),
     path("api/", include("evaluations.urls")),
+    path("api/", include("checklists.urls")),
     path("api/", include("privacy.urls")),
     path("api/", include("media.urls")),
     path("api/", include("push.urls")),

@@ -4,6 +4,10 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+- **Team page for coaches**: the Team tab shows one team at a time (chips at the top pick another, the choice is kept on the phone) as one page with sections, like a profile: the archers, the next trainings, the checklists, the evaluation forms with Evaluations in the team, and the coaches, each with a plus or an arrow. The menu with three dots is gone. The weekly trainings moved from the members page to the schedule; the members page keeps members, invites, the name and leaving.
+
+- **Checklists** (#178, first stage): coaches build checklists for their team under Team, Checklists (sections, items to tick off, a choice or a value to fill in, items that are the dominant eye or bow hand of the profile) and assign them on an archer's page; an archer can have several. On the list, coaches tick items (each shows who and when), pick or type answers, and write per section "Remarks" and "Work on"; the archer reads their lists under You. An overview per checklist shows archers × items for a course group. A list keeps the version it was assigned with. Online only for now; ticking without a connection, a PDF on the checklist and badges come next. Data export has your checklists; privacy policy updated. Server: new app `checklists`, `GET`/`POST /api/teams/<id>/checklist-templates/`, `GET`/`PUT`/`DELETE /api/checklist-templates/<id>/`, `GET /api/checklists/?archer=&template=`, `GET`/`PUT`/`PATCH`/`DELETE /api/checklists/<uid>/`, `PUT /api/checklists/<uid>/entries/<item>/`, `PUT /api/checklists/<uid>/notes/<section>/`. Migration in `checklists`.
+
 ## 0.33.0 (2026-11-30)
 
 - **Read scores aloud** (#179): new switch in Settings, Training (off by default, on this phone only). While you enter an end, the phone says each arrow once it is set ("9", "X", "miss") and, on confirm, the end and the session total. Uses the phone's text-to-speech (works offline with an installed voice) on the media volume. New Capacitor plugin `@capacitor-community/text-to-speech`: needs `npx cap sync android` and a new APK.

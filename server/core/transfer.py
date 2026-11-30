@@ -44,6 +44,11 @@ HANDLERS: dict[str, object] = {
     "evaluations.TemplateVersion.created_by": MOVE,
     "evaluations.Evaluation.archer": MOVE,
     "evaluations.Evaluation.author": MOVE,
+    "checklists.ChecklistTemplate.created_by": MOVE,
+    "checklists.Checklist.archer": MOVE,
+    "checklists.Checklist.assigned_by": MOVE,
+    "checklists.ChecklistEntry.ticked_by": MOVE,
+    "checklists.ChecklistNote.updated_by": MOVE,
     "media.Media.owner": MOVE,
     "media.Media.uploaded_by": MOVE,
     "training.Comment.author": MOVE,
@@ -115,6 +120,7 @@ class Report:
 
 def _data_of(user):
     """Rows of the user's own recordings; a fresh account made through an invite has none."""
+    from checklists.models import Checklist
     from equipment.models import ArrowSet, Bow, Setup
     from evaluations.models import Evaluation
     from media.models import Media
@@ -129,6 +135,7 @@ def _data_of(user):
         "photos and videos": Media.objects.filter(owner=user).count(),
         "notes about them": Note.objects.filter(archer=user).count(),
         "evaluations about them": Evaluation.objects.filter(archer=user).count(),
+        "checklists": Checklist.objects.filter(archer=user).count(),
     }
 
 

@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: proposed
+Status: stage 1 implemented (templates and lists, online); offline ticking, PDF and badges planned
 Issues: #178 (checklists), #194 (badges); homework (#177) stays a separate feature
 Date: 2026-11-30
 

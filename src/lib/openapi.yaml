@@ -565,6 +565,292 @@ paths:
               schema:
                 $ref: '#/components/schemas/Bow'
           description: ''
+  /api/checklist-templates/{id}/:
+    get:
+      operationId: checklist_templates_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - checklist-templates
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
+    put:
+      operationId: checklist_templates_update
+      description: Change the template. Lists assigned before keep the sections they
+        were assigned with.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - checklist-templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
+    delete:
+      operationId: checklist_templates_destroy
+      description: Lists assigned from it stay, with their answers.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - checklist-templates
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/checklists/:
+    get:
+      operationId: checklists_list
+      description: 'The lists the user may read, newest first: their own, and those
+        of the archers they coach.'
+      parameters:
+      - in: query
+        name: archer
+        schema:
+          type: integer
+        description: Lists of this archer
+      - in: query
+        name: template
+        schema:
+          type: integer
+        description: Lists assigned from this template (the team grid)
+      tags:
+      - checklists
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Checklist'
+          description: ''
+  /api/checklists/{uid}/:
+    get:
+      operationId: checklists_retrieve
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - checklists
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checklist'
+          description: ''
+    put:
+      operationId: checklists_update
+      description: 'Assign a template to an archer, under the uid the app made. Safe
+        to repeat: a list that exists is answered as it is.'
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - checklists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistAssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChecklistAssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChecklistAssignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checklist'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checklist'
+          description: ''
+    patch:
+      operationId: checklists_partial_update
+      description: Mark the list finished, or open again.
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - checklists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChecklistFinishRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedChecklistFinishRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedChecklistFinishRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checklist'
+          description: ''
+    delete:
+      operationId: checklists_destroy
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - checklists
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/checklists/{uid}/entries/{item}/:
+    put:
+      operationId: checklists_entries_update
+      description: |-
+        Tick an item or give its answer; not done and no value takes the answer back. An item that is a field of the
+        profile writes the profile. Safe to repeat.
+      parameters:
+      - in: path
+        name: item
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - checklists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistEntryWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChecklistEntryWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChecklistEntryWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checklist'
+          description: ''
+  /api/checklists/{uid}/notes/{section}/:
+    put:
+      operationId: checklists_notes_update
+      description: The remarks and what to work on of a section. Empty texts remove
+        them.
+      parameters:
+      - in: path
+        name: section
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - checklists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistNoteWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChecklistNoteWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChecklistNoteWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checklist'
+          description: ''
   /api/claims/redeem/:
     post:
       operationId: claims_redeem_create
@@ -3382,6 +3668,61 @@ paths:
               schema:
                 $ref: '#/components/schemas/ClaimCode'
           description: ''
+  /api/teams/{team_id}/checklist-templates/:
+    get:
+      operationId: teams_checklist_templates_list
+      description: 'The checklists of a team that coaches assign. Coaches only: archers
+        read the lists assigned to them.'
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - teams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
+    post:
+      operationId: teams_checklist_templates_create
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - teams
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
   /api/teams/{team_id}/evaluation-templates/:
     get:
       operationId: teams_evaluation_templates_list
@@ -4808,6 +5149,320 @@ components:
         * `barebow` - Barebow
         * `longbow` - Longbow
         * `traditional` - Traditional
+    Checklist:
+      type: object
+      description: A list with its answers. An item that is a profile field shows
+        the profile's value, also when it was set elsewhere.
+      properties:
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        team:
+          type: integer
+        archer:
+          type: integer
+        archer_name:
+          type: string
+          readOnly: true
+        template:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistSectionView'
+          readOnly: true
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistEntry'
+          readOnly: true
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistNote'
+          readOnly: true
+        assigned_by:
+          type: integer
+          nullable: true
+        assigned_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set by a coach, also before every item is ticked
+        done:
+          type: integer
+          readOnly: true
+          description: Items answered
+        total:
+          type: integer
+          readOnly: true
+          description: Items in the list
+      required:
+      - archer
+      - archer_name
+      - assigned_by_name
+      - created_at
+      - done
+      - entries
+      - name
+      - notes
+      - sections
+      - team
+      - total
+      - uid
+      - updated_at
+    ChecklistAssignRequest:
+      type: object
+      properties:
+        template:
+          type: integer
+        archer:
+          type: integer
+      required:
+      - archer
+      - template
+    ChecklistEntry:
+      type: object
+      properties:
+        item:
+          type: string
+          maxLength: 40
+        done:
+          type: boolean
+        value:
+          type: string
+          maxLength: 100
+        ticked_by:
+          type: integer
+          nullable: true
+        ticked_by_name:
+          type: string
+          readOnly: true
+        ticked_at:
+          type: string
+          format: date-time
+      required:
+      - item
+      - ticked_at
+      - ticked_by_name
+    ChecklistEntryWriteRequest:
+      type: object
+      properties:
+        done:
+          type: boolean
+          default: false
+        value:
+          type: string
+          default: ''
+          maxLength: 100
+        ticked_at:
+          type: string
+          format: date-time
+          description: When the coach ticked it on the phone; now when left out
+    ChecklistItemRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          description: Made by the server for a new item; stays the same afterwards
+          maxLength: 40
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 1000
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/Kind569Enum'
+          default: tick
+        options:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          description: The choices of a `choice` item
+        field:
+          allOf:
+          - $ref: '#/components/schemas/FieldEnum'
+          description: |-
+            A `choice` item that is this field of the archer's profile
+
+            * `dominant_eye` - dominant_eye
+            * `dominant_hand` - dominant_hand
+      required:
+      - title
+    ChecklistItemView:
+      type: object
+      description: 'An item as the server sends it: always with its key.'
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        kind:
+          $ref: '#/components/schemas/Kind569Enum'
+        options:
+          type: array
+          items:
+            type: string
+        field:
+          $ref: '#/components/schemas/FieldEnum'
+      required:
+      - description
+      - key
+      - kind
+      - title
+    ChecklistNote:
+      type: object
+      properties:
+        section:
+          type: string
+          maxLength: 40
+        remarks:
+          type: string
+        work_on:
+          type: string
+        updated_by:
+          type: integer
+          nullable: true
+        updated_by_name:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - section
+      - updated_at
+      - updated_by_name
+    ChecklistNoteWriteRequest:
+      type: object
+      properties:
+        remarks:
+          type: string
+          default: ''
+          maxLength: 4000
+        work_on:
+          type: string
+          default: ''
+          maxLength: 4000
+    ChecklistSectionRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 40
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        text:
+          type: string
+          default: ''
+          description: Shown above the items, e.g. reference values
+          maxLength: 4000
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItemRequest'
+      required:
+      - title
+    ChecklistSectionView:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        text:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItemView'
+      required:
+      - items
+      - key
+      - text
+      - title
+    ChecklistTemplate:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        team:
+          type: integer
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistSectionView'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - sections
+      - team
+      - updated_at
+    ChecklistTemplateWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 4000
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistSectionRequest'
+      required:
+      - name
+      - sections
     ClaimCode:
       type: object
       properties:
@@ -5622,6 +6277,14 @@ components:
       - social
       - started_at
       - volume_arrows
+    FieldEnum:
+      enum:
+      - dominant_eye
+      - dominant_hand
+      type: string
+      description: |-
+        * `dominant_eye` - dominant_eye
+        * `dominant_hand` - dominant_hand
     Friends:
       type: object
       properties:
@@ -5718,6 +6381,16 @@ components:
           allOf:
           - $ref: '#/components/schemas/RoleEnum'
           default: archer
+    Kind569Enum:
+      enum:
+      - tick
+      - choice
+      - value
+      type: string
+      description: |-
+        * `tick` - tick
+        * `choice` - choice
+        * `value` - value
     KindF7eEnum:
       enum:
       - training
@@ -6483,6 +7156,11 @@ components:
           maxLength: 150
         notes:
           type: string
+    PatchedChecklistFinishRequest:
+      type: object
+      properties:
+        finished:
+          type: boolean
     PatchedEvaluationRequest:
       type: object
       properties:

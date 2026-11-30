@@ -16,6 +16,8 @@ type Slot = components['schemas']['Slot']
 // The weekly trainings of a team (coaches). Their occurrences are in the agenda. The times of a slot whose later trainings are
 // in use cannot change in place: "change from" ends the slot and starts a new one on the chosen day.
 const props = defineProps<{ teamId: number }>()
+// The agenda next to it shows the trainings these slots make, so it loads again after a change.
+const emit = defineEmits<{ changed: [] }>()
 const { t, locale } = useI18n()
 const { api } = useAuth()
 const { putSlot, deleteSlot } = useSchedule()
@@ -70,6 +72,7 @@ const values = () => ({
 const done = () => {
   open.value = false
   slots.reload()
+  emit('changed')
 }
 
 async function save() {
