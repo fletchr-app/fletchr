@@ -10,6 +10,7 @@ import ErrorText from '@/components/ErrorText.vue'
 import { sessionTypeKey } from '@/lib/log-model'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
+import { useScheduleCache } from '@/composables/useScheduleCache'
 import type { components } from '@/lib/api-types'
 
 const REFRESH_MS = 10000
@@ -27,6 +28,10 @@ const { data, error, reload } = useRemote(
 const onlyIdle = ref(false)
 const idle = computed(() => (data.value ?? []).filter((a) => a.arrows_7d === 0).length)
 const shown = computed(() => (onlyIdle.value ? (data.value ?? []).filter((a) => a.arrows_7d === 0) : (data.value ?? [])))
+// Without a connection the archers from the copy of the roster (names only), so a coach at the range still reaches their
+// profiles and checklists.
+const cache = useScheduleCache()
+const saved = computed(() => (data.value ? [] : (cache.state.value.rosters[String(props.team.id)] ?? []).filter((m) => m.role === 'archer')))
 </script>
 
 <template>
@@ -36,7 +41,13 @@ const shown = computed(() => (onlyIdle.value ? (data.value ?? []).filter((a) => 
       <button type="button" class="section-icon" :aria-label="$t('teams.addArcher')" @click="addArcher?.ask()"><IonIcon :icon="add" /></button>
     </div>
     <AddArcher ref="addArcher" :team-id="team.id" @added="reload" />
-    <ErrorText :message="error" />
+    <ErrorText v-if="!saved.length" :message="error" />
+    <IonList v-if="saved.length" inset>
+      <IonItem v-for="m in saved" :key="m.user_id" :router-link="`/archers/${m.user_id}?name=${encodeURIComponent(m.name)}`" detail lines="full">
+        <AppAvatar slot="start" :name="m.name" />
+        <IonLabel class="ion-text-wrap">{{ m.name }}</IonLabel>
+      </IonItem>
+    </IonList>
     <div v-if="data?.length === 0">{{ $t('teams.noArchers') }}</div>
     <div v-if="idle > 0 || onlyIdle" class="d-flex">
       <IonChip class="m-0 chip" :outline="!onlyIdle" :class="{ selected: onlyIdle }" @click="onlyIdle = !onlyIdle">{{ $t('teams.notTrained', { n: idle }) }}</IonChip>

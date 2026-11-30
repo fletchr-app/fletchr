@@ -173,6 +173,58 @@ def test_finish_and_open_again(club, client_for, booklet):
     assert booklet["coach"].patch(url, {"finished": False}, format="json").data["finished_at"] is None
 
 
+# --- the copy on the phone (offline ticking) ------------------------------------------------------------------------------
+
+
+def test_a_repeated_tick_changes_nothing(club, client_for, booklet):
+    at = "2026-11-30T10:00:00Z"
+    first = entry(booklet["coach"], booklet["list"], "shooting_line", done=True, ticked_at=at).data
+    again = entry(booklet["coach"], booklet["list"], "shooting_line", done=True, ticked_at=at).data
+    assert first["entries"] == again["entries"] and ChecklistEntry.objects.count() == 1
+
+
+def test_two_coaches_tick_different_items(club, client_for, booklet):
+    entry(booklet["coach"], booklet["list"], "shooting_line", done=True)
+    res = entry(client_for(club["admin"]), booklet["list"], "bow", value="RH")
+    assert {e["item"]: e["ticked_by_name"] for e in res.data["entries"]} == {"shooting_line": "coach", "bow": "admin"}
+
+
+def test_lists_changed_after(club, client_for, booklet):
+    url = "/api/checklists/?updated_after="
+    stamp = booklet["list"]["updated_at"]
+    assert booklet["coach"].get(url + stamp.replace("+00:00", "Z")).data == []
+    entry(booklet["coach"], booklet["list"], "shooting_line", done=True)
+    assert [c["uid"] for c in booklet["coach"].get(url + stamp.replace("+00:00", "Z")).data] == [booklet["list"]["uid"]]
+    assert booklet["coach"].get(url + "yesterday").status_code == 400
+
+
+def test_the_templates_of_all_coached_teams(club, client_for, booklet):
+    assert [t["id"] for t in booklet["coach"].get("/api/checklist-templates/").data] == [booklet["template"]["id"]]
+    assert client_for(club["archer1"]).get("/api/checklist-templates/").data == []
+    assert client_for(club["b_admin"]).get("/api/checklist-templates/").data == []
+
+
+def test_a_deleted_list_is_gone_for_everyone_with_a_copy(club, client_for, booklet):
+    uid = booklet["list"]["uid"]
+    assert booklet["coach"].delete(f"/api/checklists/{uid}/").status_code == 204
+    for who in ("coach", "admin", "archer1"):
+        assert [g["uid"] for g in client_for(club[who]).get("/api/gone/?kind=checklist").data] == [uid]
+    assert client_for(club["archer2"]).get("/api/gone/?kind=checklist").data == []
+
+
+def test_writes_waiting_for_a_deleted_list_are_410(club, client_for, booklet):
+    uid = booklet["list"]["uid"]
+    booklet["coach"].delete(f"/api/checklists/{uid}/")
+    admin = client_for(club["admin"])
+    assert entry(admin, booklet["list"], "shooting_line", done=True).status_code == 410
+    assert admin.put(f"/api/checklists/{uid}/notes/lesson_1/", {"remarks": "x"}, format="json").status_code == 410
+    assert admin.patch(f"/api/checklists/{uid}/", {"finished": True}, format="json").status_code == 410
+    # Assigning again under the same uid does not bring it back.
+    assert assign(booklet["coach"], booklet["template"], club["archer1"], uid).status_code == 410
+    # Somebody who never could read it is not told it existed.
+    assert entry(client_for(club["b_admin"]), booklet["list"], "shooting_line", done=True).status_code == 404
+
+
 # --- who reads and writes ------------------------------------------------------------------------------------------------
 
 

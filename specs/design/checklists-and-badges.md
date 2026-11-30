@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: stage 1 implemented (templates and lists, online); offline ticking, PDF and badges planned
+Status: stages 1 and 2 implemented (templates and lists, ticking offline); PDF and badges planned
 Issues: #178 (checklists), #194 (badges); homework (#177) stays a separate feature
 Date: 2026-11-30
 
@@ -48,7 +48,7 @@ Lists follow the coach read (`visible_to` in the sense of ADR 0009) but are not 
 
 Following the pattern of evaluations (offline-sync.md):
 
-- The coach's phone keeps a copy of the open lists of the archers they coach (`checklist-library`, pulled with `updated_after` and a tombstone list), and the templates of their teams to assign a list offline.
+- The phone keeps a copy of the lists you may read (yours, and those of the archers you coach; finished ones too), pulled with `updated_after` and a tombstone list, and the templates of the teams you coach to assign a list offline. Details: offline-sync.md, "Checklists on the phone".
 - A tick, a value or a section text goes up as its own write, safe to repeat: `PUT /api/checklists/<uid>/entries/<item key>/` and `PUT /api/checklists/<uid>/notes/<section key>/`. A new list is `PUT /api/checklists/<uid>/` with the template's copy. Per entry the last upload wins (two coaches ticking different items do not clash).
 - `ticked_at` is the time on the phone when the coach ticked, sent with the write. It is only shown, never used for ordering (the order comes from uploads, as everywhere).
 - A list deleted on the server while ticks wait: the writes answer 410, they show as failed in the banner (as evaluations).

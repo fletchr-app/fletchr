@@ -565,6 +565,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Bow'
           description: ''
+  /api/checklist-templates/:
+    get:
+      operationId: checklist_templates_list
+      description: The checklists of all teams the user coaches, for the copy on the
+        phone (assigning without a connection).
+      tags:
+      - checklist-templates
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
   /api/checklist-templates/{id}/:
     get:
       operationId: checklist_templates_retrieve
@@ -650,6 +668,12 @@ paths:
         schema:
           type: integer
         description: Lists assigned from this template (the team grid)
+      - in: query
+        name: updated_after
+        schema:
+          type: string
+          format: date-time
+        description: Lists changed after this time (the copy on the phone)
       tags:
       - checklists
       security:
@@ -758,6 +782,8 @@ paths:
           description: ''
     delete:
       operationId: checklists_destroy
+      description: Everyone who may have a copy on the phone (the archer and the team's
+        coaches) is told it is gone.
       parameters:
       - in: path
         name: uid
@@ -1588,14 +1614,16 @@ paths:
   /api/gone/:
     get:
       operationId: gone_list
-      description: 'Photos, videos, notes and evaluations you may have a copy of that
-        were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`.'
+      description: 'Photos, videos, notes, evaluations and checklists you may have
+        a copy of that were deleted (or taken back from you), oldest first. Sessions:
+        `/api/sessions/gone/`.'
       parameters:
       - in: query
         name: kind
         schema:
           type: string
           enum:
+          - checklist
           - evaluation
           - media
           - note
@@ -1603,6 +1631,7 @@ paths:
           * `media` - Media
           * `note` - Note
           * `evaluation` - Evaluation
+          * `checklist` - Checklist
       - in: query
         name: updated_after
         schema:
@@ -8861,7 +8890,8 @@ components:
         uid:
           type: string
           format: uuid
-          description: The id of a photo or video, the uid of a note or an evaluation
+          description: The id of a photo or video, the uid of a note, an evaluation
+            or a checklist
         at:
           type: string
           format: date-time
@@ -8873,11 +8903,13 @@ components:
       - media
       - note
       - evaluation
+      - checklist
       type: string
       description: |-
         * `media` - Media
         * `note` - Note
         * `evaluation` - Evaluation
+        * `checklist` - Checklist
     UnitsEnum:
       enum:
       - metric

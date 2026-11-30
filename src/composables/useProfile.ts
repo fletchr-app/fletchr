@@ -7,6 +7,7 @@ import { useEvaluationLibrary } from '@/composables/useEvaluationLibrary'
 import { useLog } from '@/composables/useLog'
 import { useMedia } from '@/composables/useMedia'
 import { useMediaLibrary } from '@/composables/useMediaLibrary'
+import { useScheduleCache } from '@/composables/useScheduleCache'
 import { useNoteLibrary } from '@/composables/useNoteLibrary'
 import { useRemote } from '@/composables/useRemote'
 import { useTeams } from '@/composables/useTeams'
@@ -142,7 +143,8 @@ export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
   const evaluations = when(isCoach, async () => (await api.GET('/api/evaluations/', { params: { query: { archer: id } } })).data ?? null)
   const stats = when(isCoach, async () => (await api.GET('/api/stats/', { params: { query: { owner: id, tz: timeZone(), weeks: 1 } } })).data ?? null)
   const media = useRemote(async () => (person.data.value ? ((await api.GET('/api/media/', { params: { query: { owner: id } } })).data ?? null) : null), { watch: [person.data] })
-  const writable = when(isCoach, async () => (await api.GET('/api/notes/teams/', { params: { query: { archer: id } } })).data ?? null)
+  // The teams in which you coach this archer; without a connection from the copy of the rosters.
+  const writable = when(isCoach, () => useScheduleCache().writableTeams(id))
   const noteLibrary = useNoteLibrary()
   const notes = when(isCoach, async () => noteLibrary.list({ archer: id }), true)
 

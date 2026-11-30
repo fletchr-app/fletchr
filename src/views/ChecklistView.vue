@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { actionSheetController, alertController, IonButton, IonIcon } from '@ionic/vue'
+import { actionSheetController, alertController, IonButton, IonIcon, onIonViewWillEnter } from '@ionic/vue'
 import { checkmarkCircle, ellipseOutline } from 'ionicons/icons'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,54 +10,48 @@ import AppPage from '@/components/AppPage.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
-import { useRemote } from '@/composables/useRemote'
-import { type Checklist, type ChecklistItem, entriesByItem, isAnswered, progressOf } from '@/lib/checklist'
-import { errorMessage } from '@/lib/errors'
+import { useChecklists } from '@/composables/useChecklists'
+import { type ChecklistItem, isAnswered, progressOf } from '@/lib/checklist'
+import type { ShownEntry } from '@/lib/checklist-store'
 
 // One list of an archer. Their coaches tick items, pick or type answers and write per section what they noticed and what to
-// work on; the archer reads it. Every answer shows who gave it and when. Online for now (offline ticking: stage 2 of the plan).
+// work on; the archer reads it. Every answer shows who gave it and when. It works without a connection: the list is the copy
+// on the phone and every change goes up from a queue (useChecklists); only removing the list needs the server.
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { api, userId } = useAuth()
+const checklists = useChecklists()
 const uid = route.params.uid as string
 
-const list = useRemote(async () => (await api.GET('/api/checklists/{uid}/', { params: { path: { uid } } })).data ?? null)
-const error = ref<string | null>(null)
-const busy = ref(false)
-// Whoever reads somebody else's list is one of their coaches (the server shows lists to nobody else).
-const canWrite = computed(() => !!list.data.value && String(list.data.value.archer) !== userId.value)
-const answers = computed(() => (list.data.value ? entriesByItem(list.data.value) : new Map()))
-const notes = computed(() => new Map((list.data.value?.notes ?? []).map((n) => [n.section, n])))
-const progress = computed(() => (list.data.value ? progressOf(list.data.value) : null))
-
-async function send(run: () => Promise<{ data?: Checklist; error?: unknown }>) {
-  error.value = null
-  busy.value = true
-  try {
-    const result = await run()
-    if (result.data) list.data.value = result.data
-    else error.value = errorMessage(result.error)
-  } catch {
-    error.value = t('common.serverNotReachable')
-  }
-  busy.value = false
+const list = checklists.list(uid)
+const checked = ref(false)
+async function refresh() {
+  await checklists.refreshList(uid)
+  checked.value = true
 }
-const put = (item: string, body: { done: boolean; value: string }) =>
-  send(() => api.PUT('/api/checklists/{uid}/entries/{item}/', { params: { path: { uid, item } }, body: { ticked_at: new Date().toISOString(), ...body } }))
+onIonViewWillEnter(() => void refresh())
+const error = ref<string | null>(null)
+// Whoever reads somebody else's list is one of their coaches (the server shows lists to nobody else).
+const canWrite = computed(() => !!list.value && String(list.value.archer) !== userId.value)
+const answers = computed(() => new Map<string, ShownEntry>((list.value?.entries ?? []).map((e) => [e.item, e])))
+const notes = computed(() => new Map((list.value?.notes ?? []).map((n) => [n.section, n])))
+const progress = computed(() => (list.value ? progressOf(list.value) : null))
+
+const put = (item: string, body: { done: boolean; value: string }) => checklists.tick(uid, item, body.done, body.value)
 
 const optionLabel = (item: ChecklistItem, option: string) => (item.field ? t(`checklist.hand.${option}`) : option)
 
 async function answer(item: ChecklistItem) {
-  if (!canWrite.value || busy.value) return
+  if (!canWrite.value) return
   const current = answers.value.get(item.key)
   if (item.kind === 'tick') return put(item.key, { done: !current?.done, value: '' })
   if (item.kind === 'choice') {
     const sheet = await actionSheetController.create({
       header: item.title,
       buttons: [
-        ...(item.options ?? []).map((o) => ({ text: optionLabel(item, o), handler: () => void put(item.key, { done: true, value: o }) })),
-        ...(current ? [{ text: t('checklist.clear'), role: 'destructive', handler: () => void put(item.key, { done: false, value: '' }) }] : []),
+        ...(item.options ?? []).map((o) => ({ text: optionLabel(item, o), handler: () => put(item.key, { done: true, value: o }) })),
+        ...(current ? [{ text: t('checklist.clear'), role: 'destructive', handler: () => put(item.key, { done: false, value: '' }) }] : []),
         { text: t('common.cancel'), role: 'cancel' },
       ],
     })
@@ -68,7 +62,7 @@ async function answer(item: ChecklistItem) {
     inputs: [{ name: 'value', value: current?.value ?? '', attributes: { maxlength: 100 } }],
     buttons: [
       { text: t('common.cancel'), role: 'cancel' },
-      { text: t('common.save'), handler: (data: { value: string }) => void put(item.key, { done: false, value: data.value.trim() }) },
+      { text: t('common.save'), handler: (data: { value: string }) => put(item.key, { done: false, value: data.value.trim() }) },
     ],
   })
   await alert.present()
@@ -83,7 +77,7 @@ const changed = (section: string) => {
   return !!d && (d.remarks !== (n?.remarks ?? '') || d.work_on !== (n?.work_on ?? ''))
 }
 watch(
-  () => list.data.value,
+  list,
   (l) => {
     for (const s of l?.sections ?? []) {
       if (changed(s.key)) continue
@@ -93,9 +87,14 @@ watch(
   },
   { immediate: true },
 )
-const saveNote = (section: string) => send(() => api.PUT('/api/checklists/{uid}/notes/{section}/', { params: { path: { uid, section } }, body: drafts[section]! }))
+function saveNote(section: string) {
+  const d = drafts[section]!
+  d.remarks = d.remarks.trim()
+  d.work_on = d.work_on.trim()
+  checklists.note(uid, section, d.remarks, d.work_on)
+}
 
-const finish = (finished: boolean) => send(() => api.PATCH('/api/checklists/{uid}/', { params: { path: { uid } }, body: { finished } }))
+const finish = (finished: boolean) => checklists.finish(uid, finished)
 
 async function remove() {
   const alert = await alertController.create({
@@ -108,8 +107,10 @@ async function remove() {
         role: 'destructive',
         handler: async () => {
           const { response } = await api.DELETE('/api/checklists/{uid}/', { params: { path: { uid } } }).catch(() => ({ response: null }))
-          if (response?.ok) router.back()
-          else error.value = t('common.nothingDeleted')
+          if (response?.ok) {
+            checklists.forget(uid)
+            router.back()
+          } else error.value = response ? t('common.nothingDeleted') : t('checklist.removeOnline')
         },
       },
     ],
@@ -118,6 +119,10 @@ async function remove() {
 }
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+function who(a: ShownEntry) {
+  if (a.waiting) return `${t('checklist.you')} · ${shortDate(a.ticked_at)} · ${t('checklist.notSent')}`
+  return `${a.ticked_by_name || t('checklist.formerCoach')} · ${shortDate(a.ticked_at)}`
+}
 function shown(item: ChecklistItem) {
   const a = answers.value.get(item.key)
   return a?.value ? optionLabel(item, a.value) : ''
@@ -125,19 +130,20 @@ function shown(item: ChecklistItem) {
 </script>
 
 <template>
-  <AppPage :title="list.data.value?.name ?? $t('checklist.title')">
+  <AppPage :title="list?.name ?? $t('checklist.title')">
     <div class="screen">
-      <ErrorText :message="list.error.value" />
-      <div v-if="list.loading.value && !list.data.value">{{ $t('common.loading') }}</div>
-      <template v-if="list.data.value">
+      <div v-if="checklists.offline.value && list" class="muted">{{ $t('checklist.fromPhone') }}</div>
+      <div v-if="!list && !checked">{{ $t('common.loading') }}</div>
+      <div v-else-if="!list" class="muted">{{ checklists.offline.value ? $t('common.serverNotReachable') : $t('checklist.notFound') }}</div>
+      <template v-if="list">
         <div class="muted">
-          {{ list.data.value.archer_name }} · {{ $t('checklist.progress', { done: progress!.done, total: progress!.total }) }}
-          <template v-if="list.data.value.finished_at"> · {{ $t('checklist.finishedOn', { date: shortDate(list.data.value.finished_at) }) }}</template>
+          {{ list.archer_name }} · {{ $t('checklist.progress', { done: progress!.done, total: progress!.total }) }}
+          <template v-if="list.finished_at"> · {{ $t('checklist.finishedOn', { date: shortDate(list.finished_at) }) }}</template>
         </div>
-        <div v-if="list.data.value.description" class="text-pre">{{ list.data.value.description }}</div>
+        <div v-if="list.description" class="text-pre">{{ list.description }}</div>
         <ErrorText :message="error" />
 
-        <div v-for="s in list.data.value.sections" :key="s.key" class="d-flex flex-column gap-2">
+        <div v-for="s in list.sections" :key="s.key" class="d-flex flex-column gap-2">
           <h2 class="h5 m-0 mt-2">{{ s.title }}</h2>
           <div v-if="s.text" class="muted text-pre">{{ s.text }}</div>
           <button v-for="item in s.items" :key="item.key" type="button" class="item" :disabled="!canWrite" @click="answer(item)">
@@ -145,15 +151,13 @@ function shown(item: ChecklistItem) {
             <span class="flex-grow-1 text-start">
               <span class="d-block">{{ item.title }}<template v-if="shown(item)">: <strong>{{ shown(item) }}</strong></template></span>
               <span v-if="item.description" class="d-block faint text-pre">{{ item.description }}</span>
-              <span v-if="answers.get(item.key)" class="d-block faint">
-                {{ answers.get(item.key)!.ticked_by_name || $t('checklist.formerCoach') }} · {{ shortDate(answers.get(item.key)!.ticked_at) }}
-              </span>
+              <span v-if="answers.get(item.key)" class="d-block faint">{{ who(answers.get(item.key)!) }}</span>
             </span>
           </button>
           <template v-if="canWrite && drafts[s.key]">
             <FormField v-model="drafts[s.key]!.remarks" :label="$t('checklist.remarks')" capitalize="sentences" multiline />
             <FormField v-model="drafts[s.key]!.work_on" :label="$t('checklist.workOn')" capitalize="sentences" multiline />
-            <IonButton v-if="changed(s.key)" size="small" :disabled="busy" @click="saveNote(s.key)">{{ $t('common.save') }}</IonButton>
+            <IonButton v-if="changed(s.key)" size="small" @click="saveNote(s.key)">{{ $t('common.save') }}</IonButton>
           </template>
           <template v-else-if="notes.get(s.key)">
             <div v-if="notes.get(s.key)!.remarks"><span class="fw-semibold">{{ $t('checklist.remarks') }}:</span> <span class="text-pre">{{ notes.get(s.key)!.remarks }}</span></div>
@@ -162,8 +166,8 @@ function shown(item: ChecklistItem) {
         </div>
 
         <template v-if="canWrite">
-          <AppButton v-if="!list.data.value.finished_at" :busy="busy" @click="finish(true)">{{ $t('checklist.finish') }}</AppButton>
-          <AppButton v-else secondary :busy="busy" @click="finish(false)">{{ $t('checklist.reopen') }}</AppButton>
+          <AppButton v-if="!list.finished_at" @click="finish(true)">{{ $t('checklist.finish') }}</AppButton>
+          <AppButton v-else secondary @click="finish(false)">{{ $t('checklist.reopen') }}</AppButton>
           <AppButton secondary @click="remove">{{ $t('checklist.removeList') }}</AppButton>
         </template>
       </template>

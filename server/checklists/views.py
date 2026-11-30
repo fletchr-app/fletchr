@@ -2,16 +2,18 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers, status
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.access import is_coach_in, note_teams, teams_of
-from core.models import COACH_ROLES, Profile, TeamMember, User
+from core.models import COACH_ROLES, Profile, TeamMember, Tombstone, User
+from core.tombstones import forget
 
 from .models import Checklist, ChecklistEntry, ChecklistNote, ChecklistTemplate
 from .serializers import (
@@ -52,9 +54,21 @@ def with_answers(queryset):
     return queryset.select_related("archer__profile", "assigned_by__profile").prefetch_related("entries__ticked_by__profile", "notes__updated_by__profile")
 
 
+class Gone(APIException):
+    status_code = status.HTTP_410_GONE
+    default_detail = "gone"
+
+
+def raise_if_deleted(user, uid):
+    """A write that waited on the phone for a list deleted meanwhile is told so (410), so the phone shows it as failed."""
+    if Tombstone.objects.filter(kind=Tombstone.Kind.CHECKLIST, uid=uid, owner=user).exists():
+        raise Gone(gettext("This checklist was deleted"))
+
+
 def writable_list(request, uid):
     checklist = with_answers(readable(request.user)).filter(uid=uid).first()
     if checklist is None:
+        raise_if_deleted(request.user, uid)
         raise NotFound
     if not may_write(request.user, checklist):
         raise PermissionDenied(gettext("Only the archer's coaches can change this checklist"))
@@ -85,6 +99,14 @@ class TemplateListView(APIView):
             team=team, name=data.validated_data["name"], description=data.validated_data["description"].strip(), sections=sections, used_keys=used, created_by=request.user
         )
         return Response(ChecklistTemplateSerializer(template).data, status=status.HTTP_201_CREATED)
+
+
+class CoachedTemplatesView(APIView):
+    @extend_schema(responses=ChecklistTemplateSerializer(many=True))
+    def get(self, request):
+        """The checklists of all teams the user coaches, for the copy on the phone (assigning without a connection)."""
+        coached = TeamMember.objects.filter(user=request.user, role__in=COACH_ROLES).values("team")
+        return Response(ChecklistTemplateSerializer(ChecklistTemplate.objects.filter(team__in=coached), many=True).data)
 
 
 class TemplateDetailView(APIView):
@@ -122,6 +144,7 @@ class ChecklistListView(APIView):
         parameters=[
             OpenApiParameter("archer", OpenApiTypes.INT, description="Lists of this archer"),
             OpenApiParameter("template", OpenApiTypes.INT, description="Lists assigned from this template (the team grid)"),
+            OpenApiParameter("updated_after", OpenApiTypes.DATETIME, description="Lists changed after this time (the copy on the phone)"),
         ],
         responses=ChecklistSerializer(many=True),
     )
@@ -134,6 +157,12 @@ class ChecklistListView(APIView):
                 if not value.isdigit():
                     raise serializers.ValidationError({name: gettext("Give a number")})
                 lists = lists.filter(**{f"{name}_id": int(value)})
+        after = request.query_params.get("updated_after")
+        if after is not None:
+            at = parse_datetime(after)
+            if at is None:
+                raise serializers.ValidationError({"updated_after": gettext("Give a date and time")})
+            lists = lists.filter(updated_at__gt=at)
         return Response(ChecklistSerializer(with_answers(lists), many=True).data)
 
 
@@ -153,6 +182,7 @@ class ChecklistDetailView(APIView):
             return answer(existing)
         if Checklist.objects.filter(uid=uid).exists():
             raise NotFound
+        raise_if_deleted(request.user, uid)
         data = ChecklistAssignSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         template = data.validated_data["template"]
@@ -179,7 +209,12 @@ class ChecklistDetailView(APIView):
 
     @extend_schema(responses={204: None})
     def delete(self, request, uid):
-        writable_list(request, uid).delete()
+        """Everyone who may have a copy on the phone (the archer and the team's coaches) is told it is gone."""
+        checklist = writable_list(request, uid)
+        coaches = TeamMember.objects.filter(team_id=checklist.team_id, role__in=COACH_ROLES).values_list("user_id", flat=True)
+        with transaction.atomic():
+            checklist.delete()
+            forget(Tombstone.Kind.CHECKLIST, checklist.uid, [checklist.archer_id, request.user.id, *coaches])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

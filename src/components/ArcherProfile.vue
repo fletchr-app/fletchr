@@ -216,7 +216,7 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
       <LatestGoals v-if="own && id !== null" :user-id="id" :evaluations="data.evaluations" />
     </template>
 
-    <ArcherChecklists v-if="id !== null && (own || coach)" :archer="id" :can-assign="!own && data.canNote" />
+    <ArcherChecklists v-if="id !== null && (own || coach)" :archer="id" :archer-name="data.name" :can-assign="!own && data.canNote" />
 
     <ArcherStatsSummary v-if="coach" :volume="data.volume" :error="data.statsError" :to="links.statsArrow ? where.stats : undefined" />
     <ArcherPhotos v-if="coach || data.tiles.length" :tiles="data.tiles" :loaded="data.tilesLoaded" :error="data.tilesError" :to="coach && links.photosArrow ? where.photos : undefined" :add="coach ? where.photosAdd : undefined" />
