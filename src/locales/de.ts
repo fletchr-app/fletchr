@@ -982,8 +982,11 @@ export default {
       hint: 'Die Auswahl je Art wird auf dem Server gespeichert und gilt für alle deine Handys. Zum Ändern ist eine Verbindung nötig.',
     },
   },
+  speech: { value: '{n}', x: 'X', miss: 'Fehler', end: 'Passe {n}: {total}, gesamt {sum}' },
   settings: {
     title: 'Einstellungen',
+    readScores: 'Ringe ansagen',
+    readScoresHint: 'Beim Eintragen sagt das Handy jeden Pfeil an und beim Bestätigen die Passe und die Gesamtsumme. Nutzt die Stimme des Handys und die Medienlautstärke. Nur auf diesem Handy.',
     training: 'Training',
     equipment: 'Meine Ausrüstung',
     trainingVisibility: 'Neue Trainings sehen',

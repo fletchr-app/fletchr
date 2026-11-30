@@ -22,6 +22,7 @@ import { useServer, useServerHealth } from '@/composables/useServer'
 import { type ThemeMode, useTheme } from '@/composables/useTheme'
 import { PROFILE_VISIBILITIES, useProfileVisibility } from '@/composables/useProfileVisibility'
 import { useTrainingVisibility } from '@/composables/useTrainingVisibility'
+import { useSpeech } from '@/composables/useSpeech'
 import { useUnits } from '@/composables/useUnits'
 import { useUploadSettings } from '@/composables/useUploadSettings'
 import { t } from '@/i18n'
@@ -67,6 +68,7 @@ const { mode: language, setMode: setLanguage } = useLocale()
 const { url } = useServer()
 const health = useServerHealth()
 const { units, saveUnits } = useUnits()
+const { reading, setReading } = useSpeech()
 const UNITS: Units[] = ['metric', 'imperial']
 const { visibility: trainingVisibility, error: visibilityError, save: saveVisibility } = useTrainingVisibility()
 const { storage, visibility: profileVisibility, error: profileVisibilityError, save: saveProfileVisibility, equipment: equipmentVisibility, equipmentError, saveEquipment } = useProfileVisibility()
@@ -114,7 +116,15 @@ const serverName = computed(() => url.value.replace(/^https?:\/\//, ''))
     <div class="screen">
       <IonList inset>
         <IonListHeader>{{ $t('settings.training') }}</IonListHeader>
-        <IonItem router-link="/equipment" detail :lines="isLocal ? 'none' : 'full'"><IonLabel>{{ $t('settings.equipment') }}</IonLabel></IonItem>
+        <IonItem router-link="/equipment" detail><IonLabel>{{ $t('settings.equipment') }}</IonLabel></IonItem>
+        <IonItem :lines="isLocal ? 'none' : 'full'" class="ion-text-wrap">
+          <IonToggle :checked="reading" label-placement="start" justify="space-between" @ion-change="setReading($event.detail.checked)">
+            <IonLabel class="ion-text-wrap">
+              {{ $t('settings.readScores') }}
+              <p class="muted">{{ $t('settings.readScoresHint') }}</p>
+            </IonLabel>
+          </IonToggle>
+        </IonItem>
         <IonItem v-if="!isLocal" lines="none">
           <IonSelect
             :value="trainingVisibility"

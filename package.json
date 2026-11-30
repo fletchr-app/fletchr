@@ -1,6 +1,6 @@
 {
   "name": "fletchr",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "^8.5.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
