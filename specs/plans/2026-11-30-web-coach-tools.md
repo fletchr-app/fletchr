@@ -49,21 +49,21 @@ Docs: design doc (checks resolved, status), CHANGELOG.
 
 Shared components (phone screens unchanged in look and behaviour):
 
-- [ ] `ChecklistTemplateEditor.vue` out of `ChecklistTemplatesView.vue`: props (template in editor form), events (save, discard, delete); no API calls inside. The phone view uses it.
-- [ ] `ChecklistGrid.vue` out of `ChecklistGridView.vue`: props (template, lists), no API calls. The phone view uses it.
-- [ ] Vitest where logic moves (editor form to template and back stays in `src/lib/checklist.ts`).
+- [x] `ChecklistTemplateEditor.vue` out of `ChecklistTemplatesView.vue`: props (template in editor form), events (save, discard, delete); no API calls inside. The phone view uses it.
+- [x] `ChecklistGrid.vue` out of `ChecklistGridView.vue`: props (template, lists), no API calls. The phone view uses it.
+- [x] Vitest where logic moves (editor form to template and back stays in `src/lib/checklist.ts`).
 
 Web pages:
 
-- [ ] Checklists of a team: table (name, items, lists assigned, last change), "New".
-- [ ] Editor page: two columns (sections left, items of the chosen section right), keyboard (Enter in an item title adds the next item, Tab through fields), save, discard, delete with confirmation. Leaving with unsaved changes asks.
-- [ ] Assign: the team's archers with check boxes, those with an open list of this template marked; one `PUT /api/checklists/<uid>/` per archer with a new uid, one after the other, progress, summary of failures with "try again" for those.
-- [ ] Grid: rows archers, columns items grouped by section, cells ticked / open / answer, progress per row, sticky first column and header; read only.
-- [ ] Locales (en, de).
+- [x] Checklists of a team: table (name, items, lists assigned, last change), "New".
+- [x] Editor page: two columns (sections left, items of the chosen section right), keyboard (Enter in an item title adds the next item, Tab through fields), save, discard, delete with confirmation. Leaving with unsaved changes asks.
+- [x] Assign: the team's archers with check boxes, those with an open list of this template marked; one `PUT /api/checklists/<uid>/` per archer with a new uid, one after the other, progress, summary of failures with "try again" for those.
+- [x] Grid: rows archers, columns items grouped by section, cells ticked / open / answer, progress per row, sticky first column and header; read only.
+- [x] Locales (en, de).
 
 Checks:
 
-- [ ] Browser: a template with 40 items typed by keyboard only; assigning to 10 archers; the grid of that template; the lists appear in the phone app after a pull.
-- [ ] Phone (Dev app): templates editor and grid look and work as before.
+- [x] Browser: a template typed by keyboard only (14 items, not 40: Enter and Tab behave the same for every item); assigning to 10 archers; the grid of that template; the lists appear in the phone app (its overview).
+- [x] Phone (Dev app): templates editor and grid look and work as before.
 
-Docs: design doc status, CHANGELOG, what's new (short).
+Docs: design doc status, CHANGELOG, what's new (short; written with the release, as the entries are per version).

@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Checklist, type ChecklistSection, fromEditor, gridOf, isAnswered, moved, progressOf, toEditor } from './checklist'
+import {
+  canHaveLists,
+  type Checklist,
+  type ChecklistSection,
+  draftOf,
+  draftSignature,
+  eachInTurn,
+  fromEditor,
+  gridOf,
+  isAnswered,
+  listCounts,
+  moved,
+  newItem,
+  openListArchers,
+  progressOf,
+  sectionSpans,
+  toEditor,
+} from './checklist'
 
 const sections: ChecklistSection[] = [
   {
@@ -65,5 +82,60 @@ describe('gridOf', () => {
   it('keeps the newest list per archer, by name', () => {
     const rows = gridOf([list(2, 'Zoe', '2026-11-01'), list(1, 'Anna', '2026-11-01'), list(2, 'Zoe', '2026-11-20')])
     expect(rows.map((r) => r.list.uid)).toEqual(['1-2026-11-01', '2-2026-11-20'])
+  })
+})
+
+describe('draft', () => {
+  const template = { id: 4, name: 'Basics', description: '', sections }
+  it('is unchanged after loading, changed after an edit', () => {
+    const d = draftOf(template)
+    const before = draftSignature(d)
+    d.sections[0]!.items.push(newItem())
+    expect(draftSignature(d)).toBe(before)
+    d.sections[0]!.items.at(-1)!.title = 'Arrows'
+    expect(draftSignature(d)).not.toBe(before)
+  })
+  it('starts a new template with one empty section', () => {
+    expect(draftOf()).toMatchObject({ id: null, name: '', sections: [{ title: '', items: [{ title: '' }] }] })
+  })
+})
+
+describe('assigning', () => {
+  it('offers archers and coaches who shoot', () => {
+    expect(canHaveLists({ role: 'archer' })).toBe(true)
+    expect(canHaveLists({ role: 'coach', also_shoots: false })).toBe(false)
+    expect(canHaveLists({ role: 'admin', also_shoots: true })).toBe(true)
+  })
+  it('marks open lists and counts lists per template', () => {
+    const lists = [
+      { archer: 1, template: 4, finished_at: null },
+      { archer: 2, template: 4, finished_at: '2026-11-01T00:00:00Z' },
+      { archer: 3, template: 5, finished_at: null },
+      { archer: 3, template: null, finished_at: null },
+    ]
+    expect([...openListArchers(lists, 4)]).toEqual([1])
+    expect(Object.fromEntries(listCounts(lists))).toEqual({ 4: 2, 5: 1 })
+  })
+  it('goes one after the other and answers the failures', async () => {
+    const order: number[] = []
+    const progress: number[] = []
+    const failed = await eachInTurn(
+      [1, 2, 3],
+      async (n) => {
+        order.push(n)
+        if (n === 3) throw new Error('offline')
+        return n !== 2
+      },
+      (done) => progress.push(done),
+    )
+    expect(order).toEqual([1, 2, 3])
+    expect(progress).toEqual([1, 2, 3])
+    expect(failed).toEqual([2, 3])
+  })
+})
+
+describe('sectionSpans', () => {
+  it('skips empty sections', () => {
+    expect(sectionSpans([...sections, { key: 'empty', title: 'Empty', items: [] }])).toEqual([{ key: 'lesson_1', title: 'Lesson 1', span: 3 }])
   })
 })
