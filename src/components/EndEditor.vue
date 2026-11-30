@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { alertController, IonIcon, IonSegment, IonSegmentButton } from '@ionic/vue'
 import { arrowUndoOutline, backspaceOutline, checkmarkOutline, chevronBackOutline, chevronForwardOutline, trashOutline } from 'ionicons/icons'
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppButton from '@/components/AppButton.vue'
@@ -9,10 +9,12 @@ import ErrorText from '@/components/ErrorText.vue'
 import TargetPlot from '@/components/TargetPlot.vue'
 import { useLog } from '@/composables/useLog'
 import { useNumberArrows } from '@/composables/useNumberArrows'
+import { useSpeech } from '@/composables/useSpeech'
 import { useUnits } from '@/composables/useUnits'
 import { lastNumberBefore, nextNumber, setSize } from '@/lib/arrow-numbers'
 import { FACES, getFace } from '@/lib/faces'
 import { endTotal, keypadFor, type LogEnd, type LogSession, type LogShot, nextEndDefaults, shotLabel } from '@/lib/log-model'
+import { arrowCall, changedShot, endCall } from '@/lib/speech'
 import { newId } from '@/lib/uuid'
 
 // One end: place the arrows on the face (or type the scores) and confirm. Distance, face and arrow
@@ -74,6 +76,18 @@ function typed(key: { value: number | null; is_x: boolean; is_miss: boolean }) {
 const keypad = computed(() => keypadFor(face.value))
 const total = computed(() => endTotal({ ...start, distance_m: props.distance, face: face.value.slug, arrows_per_end: props.arrows, shots: shots.value }))
 
+// "Read scores aloud": the arrow that was set or moved into another ring, once the finger rests, so dragging does not chatter.
+const { speak } = useSpeech()
+const SETTLE_MS = 400
+let pending: ReturnType<typeof setTimeout> | undefined
+watch(shots, (after, before) => {
+  const shot = changedShot(before, after)
+  if (!shot) return
+  clearTimeout(pending)
+  pending = setTimeout(() => speak(arrowCall(shot)), SETTLE_MS)
+})
+onUnmounted(() => clearTimeout(pending))
+
 function save() {
   if (shots.value.length === 0) return (error.value = t('end.enterOne'))
   saveEnd(props.session.id, {
@@ -84,6 +98,9 @@ function save() {
     arrows_per_end: props.arrows,
     shots: shots.value,
   })
+  clearTimeout(pending)
+  const others = props.session.ends.filter((e) => e.id !== start.id).reduce((sum, e) => sum + endTotal(e), 0)
+  speak(endCall(start.index + 1, total.value, others + total.value))
   // A saved existing end stays on the screen, so Back and Next can go on from it. A confirmed new end is followed by the next new end.
   if (props.editing) saved.value = JSON.stringify(shots.value)
   else emit('next')
