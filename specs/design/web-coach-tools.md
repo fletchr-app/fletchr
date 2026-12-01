@@ -100,6 +100,7 @@ Badges themselves: [checklists-and-badges.md](checklists-and-badges.md).
 ## Not now
 
 - Ticking in the grid, rating in the browser, other areas (members and roles, schedule, statistics), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
+- Achievements (#213, decided 2026-12-01): no browser view. They motivate archers, nobody awards or takes one back, and a coach already sees them in the app on the profile and on the sessions.
 
 ## Open
 
