@@ -4341,6 +4341,51 @@ paths:
                 items:
                   $ref: '#/components/schemas/RosterMember'
           description: ''
+  /api/teams/{team_id}/stats/:
+    get:
+      operationId: teams_stats_retrieve
+      description: |-
+        For coaches (the browser's coach tools): the arrows of each archer week by week and their latest session; with the
+        team's ranking switch also the average per arrow on one face and distance week by week.
+      parameters:
+      - in: query
+        name: distance_m
+        schema:
+          type: number
+          format: double
+        description: Distance for the averages; needed with face
+      - in: query
+        name: face
+        schema:
+          type: string
+        description: 'Slug of the face for the averages; default: the one shot most'
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: tz
+        schema:
+          type: string
+        description: IANA time zone that decides which day a session falls on; default
+          UTC
+      - in: query
+        name: weeks
+        schema:
+          type: integer
+        description: How many weeks up to the current one, 1 to 52; default 12
+      tags:
+      - teams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamStats'
+          description: ''
   /api/token/:
     post:
       operationId: token_create
@@ -9318,6 +9363,117 @@ components:
           maxLength: 150
       required:
       - name
+    TeamStats:
+      type: object
+      properties:
+        weeks:
+          type: array
+          items:
+            type: string
+            format: date
+          description: The Mondays of the period, oldest first
+        tz:
+          type: string
+        ranking:
+          type: boolean
+          description: 'The team''s ranking switch: without it there are no averages'
+        face:
+          type: string
+          nullable: true
+        distance_m:
+          type: string
+          nullable: true
+        max_value:
+          type: integer
+          nullable: true
+          description: Points of the best ring of the chosen face
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/RankingChoice'
+          description: Faces and distances to pick from, most arrows first; empty
+            when the ranking is off
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamStatsRow'
+          description: By name
+      required:
+      - choices
+      - distance_m
+      - face
+      - max_value
+      - ranking
+      - rows
+      - tz
+      - weeks
+    TeamStatsRow:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        name:
+          type: string
+        managed:
+          type: boolean
+        last_session:
+          allOf:
+          - $ref: '#/components/schemas/TeamStatsSession'
+          nullable: true
+          description: Their latest session the viewer may see, any time
+        arrows:
+          type: integer
+          description: All arrows in the period, scored or not
+        weeks:
+          type: array
+          items:
+            type: integer
+          description: Arrows per week, in the order of `weeks`
+        scored_arrows:
+          type: integer
+          nullable: true
+          description: Scored arrows on the chosen face and distance; null when the
+            ranking is off
+        average:
+          type: number
+          format: double
+          nullable: true
+          description: Average points per arrow in the period on the chosen face and
+            distance; null without scored arrows or when the ranking is off
+        averages:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+          nullable: true
+          description: The average per week (null in a week without scored arrows);
+            null when the ranking is off
+      required:
+      - arrows
+      - average
+      - averages
+      - last_session
+      - managed
+      - name
+      - scored_arrows
+      - user_id
+      - weeks
+    TeamStatsSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        started_at:
+          type: string
+          format: date-time
+        type:
+          type: string
+      required:
+      - id
+      - started_at
+      - type
     Template:
       type: object
       description: The form with its newest version.

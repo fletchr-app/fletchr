@@ -16,6 +16,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useLog } from '@/composables/useLog'
 import { useOnReconnect } from '@/composables/useOnReconnect'
 import { useRemote } from '@/composables/useRemote'
+import { useUnits } from '@/composables/useUnits'
 import { computeArrowStats, computeStats, fromLog } from '@/lib/stats'
 
 const WEEKS = 12
@@ -41,6 +42,7 @@ const heatmapTo = (face: string, distance: string) =>
   `${owner ? `/archers/${owner}` : ''}/stats/heatmap?${new URLSearchParams({ face, distance, ...(name ? { name } : {}) })}`
 
 const { api, isLocal } = useAuth()
+const { units } = useUnits()
 // Without an account the numbers are computed from the sessions on the device (src/lib/stats.ts, tied to the server by shared/stats-vectors.json).
 const { sessions: onDevice } = useLog()
 const device = computed(() => fromLog(onDevice.value))
@@ -129,8 +131,8 @@ onIonViewWillEnter(() => {
         <h2 class="h5 mt-2 mb-0">{{ $t('stats.averageScore') }}</h2>
         <div v-if="data.scores.length === 0">{{ $t('stats.noScored') }}</div>
         <template v-for="group in data.scores" :key="`${group.face}-${group.distance_m}`">
-          <ScoreChart :group="group" :heatmap-to="heatmapTo(group.face, group.distance_m)" />
-          <GroupTrend :group="group" />
+          <ScoreChart :group="group" :units="units" :heatmap-to="heatmapTo(group.face, group.distance_m)" />
+          <GroupTrend :group="group" :units="units" />
           <RatingBars :group="group" />
           <SetupCompare :group="group" :labels="setupLabels" />
         </template>

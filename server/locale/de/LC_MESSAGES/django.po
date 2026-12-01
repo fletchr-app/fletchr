@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 18:07+0100\n"
+"POT-Creation-Date: 2026-12-01 19:47+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -386,7 +386,7 @@ msgstr "Ungültiger oder abgelaufener Einladungscode"
 msgid "You are already a member of this team"
 msgstr "Du bist schon Mitglied dieses Teams"
 
-#: core/access.py:242 training/views.py:235
+#: core/access.py:242 training/views.py:241
 msgid "Only the archer can choose who sees this"
 msgstr "Nur der Schütze legt fest, wer das sieht"
 
@@ -424,11 +424,11 @@ msgstr ""
 "Du bist in diesem Team Trainer. Das Profil eines Schützen kann nur von einem Schützen übernommen "
 "werden."
 
-#: core/friend_views.py:170
+#: core/friend_views.py:173
 msgid "You are friends already"
 msgstr "Ihr seid schon befreundet"
 
-#: core/friend_views.py:172 core/friend_views.py:182
+#: core/friend_views.py:175 core/friend_views.py:185
 msgid "You asked already"
 msgstr "Du hast schon gefragt"
 
@@ -555,26 +555,26 @@ msgstr ""
 "Diese E-Mail-Adresse hat schon ein Konto. Bitte einen Admin, es mit deiner Google-Anmeldung zu "
 "verbinden."
 
-#: core/transfer.py:149
+#: core/transfer.py:150
 msgid "Source and target are the same account"
 msgstr "Quelle und Ziel sind dasselbe Konto"
 
-#: core/transfer.py:152
+#: core/transfer.py:153
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr "%(email)s ist ein Profil ohne Konto oder ein Admin der Seite"
 
-#: core/transfer.py:154
+#: core/transfer.py:155
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr "%(email)s ist deaktiviert"
 
-#: core/transfer.py:158
+#: core/transfer.py:159
 #, python-format
 msgid "%(email)s already has data (%(what)s). Only an account without data can receive one."
 msgstr "%(email)s hat schon Daten (%(what)s). Nur ein Konto ohne Daten kann eines übernehmen."
 
-#: core/transfer.py:177
+#: core/transfer.py:178
 #, python-format
 msgid "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one of them first."
 msgstr "Beide sind in %(team)s, mit verschiedenen Rollen (%(a)s und %(b)s). Ändere zuerst eine davon."
@@ -636,11 +636,11 @@ msgstr "Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin oder lö
 msgid "This account no longer exists"
 msgstr "Dieses Konto gibt es nicht mehr"
 
-#: equipment/serializers.py:62 training/serializers.py:217
+#: equipment/serializers.py:62 training/serializers.py:219
 msgid "Not your bow"
 msgstr "Das ist nicht dein Bogen"
 
-#: equipment/serializers.py:67 training/serializers.py:222
+#: equipment/serializers.py:67 training/serializers.py:224
 msgid "Not your arrow set"
 msgstr "Das ist nicht dein Pfeilsatz"
 
@@ -894,7 +894,7 @@ msgstr "Für deine Fotos und Videos ist kein Platz mehr"
 msgid "Only the archer or whoever added it can change a photo or video"
 msgstr "Nur der Schütze oder wer es hinzugefügt hat, kann ein Foto oder Video ändern"
 
-#: media/views.py:102 notes/views.py:146 training/schedule_views.py:268 training/views.py:229
+#: media/views.py:102 notes/views.py:146 training/schedule_views.py:268 training/views.py:235
 msgid "Give the id of the archer"
 msgstr "Gib die ID des Schützen an"
 
@@ -1148,59 +1148,59 @@ msgstr "Nur Trainer können sehen, wer teilgenommen hat"
 msgid "Only the archer or a coach of the team can do this"
 msgstr "Das kann nur der Schütze oder ein Trainer des Teams"
 
-#: training/serializers.py:41
+#: training/serializers.py:43
 msgid "Give both x and y, or neither"
 msgstr "Gib x und y an, oder keines von beiden"
 
-#: training/serializers.py:43
+#: training/serializers.py:45
 msgid "Position is out of range"
 msgstr "Die Position liegt außerhalb des Bereichs"
 
-#: training/serializers.py:57 training/views.py:497 training/views.py:558
+#: training/serializers.py:59 training/views.py:508 training/views.py:569 training/views.py:623
 msgid "Unknown target face"
 msgstr "Unbekannte Scheibe"
 
-#: training/serializers.py:64
+#: training/serializers.py:66
 msgid "More shots than arrows per end"
 msgstr "Mehr Schüsse als Pfeile pro Passe"
 
-#: training/serializers.py:67
+#: training/serializers.py:69
 msgid "Duplicate shot id"
 msgstr "Doppelte Schuss-ID"
 
-#: training/serializers.py:76
+#: training/serializers.py:78
 #, python-format
 msgid "Shot %(n)s: this face has no spot %(spot)s"
 msgstr "Schuss %(n)s: Diese Scheibe hat keinen Spot %(spot)s"
 
-#: training/serializers.py:92
+#: training/serializers.py:94
 #, python-format
 msgid "Shot %(n)s: this face has no scores, place the arrow on it"
 msgstr "Schuss %(n)s: Diese Scheibe hat keine Werte, setze den Pfeil auf die Scheibe"
 
-#: training/serializers.py:97
+#: training/serializers.py:99
 #, python-format
 msgid "Shot %(n)s: %(value)s is not a score on this face"
 msgstr "Schuss %(n)s: %(value)s ist kein Wert auf dieser Scheibe"
 
-#: training/serializers.py:99
+#: training/serializers.py:101
 #, python-format
 msgid "Shot %(n)s: this face has no X ring"
 msgstr "Schuss %(n)s: Diese Scheibe hat keinen X-Ring"
 
-#: training/serializers.py:232
+#: training/serializers.py:234
 msgid "Send the revision either by id or by uid, not both"
 msgstr "Sende die Version entweder mit der ID oder mit der UID, nicht mit beidem"
 
-#: training/serializers.py:238
+#: training/serializers.py:240
 msgid "The type can't change once there are results"
 msgstr "Die Art des Trainings kann nach den ersten Ergebnissen nicht mehr geändert werden"
 
-#: training/serializers.py:243
+#: training/serializers.py:245
 msgid "Arrows go with a bow: choose the bow too"
 msgstr "Pfeile gehören zu einem Bogen: Wähle auch den Bogen"
 
-#: training/serializers.py:248
+#: training/serializers.py:250
 msgid "The end can't be before the start"
 msgstr "Das Ende darf nicht vor dem Beginn liegen"
 
@@ -1220,75 +1220,79 @@ msgstr "Schreib zuerst etwas"
 msgid "Only the author, the archer and their coaches can delete a comment"
 msgstr "Nur der Autor, der Schütze und seine Coaches können einen Kommentar löschen"
 
-#: training/views.py:80 training/views.py:223
+#: training/views.py:85 training/views.py:229
 msgid "Only the archer can change a session"
 msgstr "Nur der Schütze kann ein Training ändern"
 
-#: training/views.py:86
+#: training/views.py:91
 msgid "Choose the type of session first"
 msgstr "Wähle zuerst die Art des Trainings"
 
-#: training/views.py:210
+#: training/views.py:216
 msgid "This session was deleted"
 msgstr "Dieses Training wurde gelöscht"
 
-#: training/views.py:296
+#: training/views.py:303
 msgid "This end id belongs to another session"
 msgstr "Diese Passen-ID gehört zu einem anderen Training"
 
-#: training/views.py:302
+#: training/views.py:309
 msgid "Another end of this session has this index"
 msgstr "Eine andere Passe dieses Trainings hat diesen Index"
 
-#: training/views.py:304
+#: training/views.py:311
 msgid "A shot id is already used in another end"
 msgstr "Eine Schuss-ID wird schon in einer anderen Passe verwendet"
 
-#: training/views.py:333
+#: training/views.py:341
 msgid "This entry id belongs to another session"
 msgstr "Diese Eintrags-ID gehört zu einem anderen Training"
 
-#: training/views.py:364 training/views.py:543
+#: training/views.py:373 training/views.py:554 training/views.py:606
 msgid "Only coaches can see the team overview"
 msgstr "Nur Trainer können die Teamübersicht sehen"
 
-#: training/views.py:445
+#: training/views.py:456
 msgid "owner and weeks must be numbers"
 msgstr "owner und weeks müssen Zahlen sein"
 
-#: training/views.py:447
+#: training/views.py:458 training/views.py:614
 msgid "Between 1 and 52"
 msgstr "Zwischen 1 und 52"
 
-#: training/views.py:451 training/views.py:494
+#: training/views.py:462 training/views.py:505 training/views.py:618
 msgid "Unknown time zone"
 msgstr "Unbekannte Zeitzone"
 
-#: training/views.py:490
+#: training/views.py:501
 msgid "owner, distance_m and setup must be numbers"
 msgstr "owner, distance_m und setup müssen Zahlen sein"
 
-#: training/views.py:504
+#: training/views.py:515
 msgid "Use a date like 2026-10-25"
 msgstr "Nutze ein Datum wie 2026-10-25"
 
-#: training/views.py:545
+#: training/views.py:556
 msgid "The ranking is switched off for this team"
 msgstr "Die Rangliste ist für dieses Team ausgeschaltet"
 
-#: training/views.py:551
+#: training/views.py:562
 msgid "days and distance_m must be numbers"
 msgstr "days und distance_m müssen Zahlen sein"
 
-#: training/views.py:553
+#: training/views.py:564
 msgid "Between 1 and 365"
 msgstr "Zwischen 1 und 365"
 
-#: training/views.py:556
+#: training/views.py:567 training/views.py:621
 msgid "Give face and distance_m together"
 msgstr "Gib face und distance_m zusammen an"
 
-#: training/views.py:588
+#: training/views.py:612
+msgid "weeks and distance_m must be numbers"
+msgstr "weeks und distance_m müssen Zahlen sein"
+
+#: training/views.py:659
 msgid "owner must be a number"
 msgstr "owner muss eine Zahl sein"
 
