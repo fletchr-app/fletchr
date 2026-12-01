@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history)
-Issues: #196, #203; builds on #178 (checklists), later #194 (badges)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which)
+Issues: #196, #203, #194 (badges); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -80,6 +80,17 @@ Plan: [2026-12-01-web-evaluations.md](../plans/2026-12-01-web-evaluations.md). E
 - **Data**: `GET /api/evaluations/?team=&template=&kind=coach` (the `template` filter is new; it covers every version of a form). The pages also filter by `template_id` themselves, so an older server that ignores the filter cannot mix forms.
 - Read only; rating stays in the app. Ready-made forms are #202.
 
+## Badges (#194, decided 2026-12-01)
+
+Badges themselves: [checklists-and-badges.md](checklists-and-badges.md).
+
+- **List** per team: mark, name and description, how many have it; "New badge", "Award" per badge, a link to the table.
+- **Editor**: the same fields as the app (`BadgeFields.vue`, shared: preview, name, description, icon, colour); asks before leaving with unsaved changes; delete says how many lose it. There is no route for one badge, the page picks it from the team's list.
+- **Award to many**: the team's archers (and coaches who shoot) with check boxes; who has the badge already has no box but the date and "Take back". One `PUT /api/badges/<id>/awards/<user>/` per archer, one after the other with progress, failures can be tried again (as assigning a checklist). Each new award sends the archer the push, as in the app.
+- **Who has which**: rows the archers, columns the badges, the mark where an archer has it. A click on a mark takes it back after a question; a click on a column head leads to awarding. Former members are not rows (the members answer has only members); taking back from them is refused by the server anyway (`note_teams`).
+- **Checklist editor**: the badge choice also in the two-column layout (it was only in the phone's one column).
+- No server change: the routes of the app are enough (`/api/teams/<id>/badges/`, members with `badges`).
+
 ## Testing
 
 - Server: pytest for the cookie mode of the three token views (sign-in sets the cookie and leaves the token out of the body, refresh rotates from the cookie, no header no cookie, blacklist clears it).
@@ -88,7 +99,7 @@ Plan: [2026-12-01-web-evaluations.md](../plans/2026-12-01-web-evaluations.md). E
 
 ## Not now
 
-- Ticking in the grid, rating in the browser, other areas (badges #194, members and roles, schedule, statistics), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
+- Ticking in the grid, rating in the browser, other areas (members and roles, schedule, statistics), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
 
 ## Open
 

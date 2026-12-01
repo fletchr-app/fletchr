@@ -100,6 +100,18 @@ async function focusItem(i: number) {
     <div class="d-flex flex-column gap-3">
       <FormField v-model="draft.name" :label="$t('checklist.name')" capitalize="sentences" />
       <FormField v-model="draft.description" :label="$t('checklist.description')" capitalize="sentences" multiline />
+      <IonSelect
+        v-if="badges?.length"
+        v-model="draft.badge"
+        :label="$t('checklist.badge')"
+        label-placement="stacked"
+        fill="outline"
+        :interface="selectInterface"
+        :cancel-text="$t('common.cancel')"
+      >
+        <IonSelectOption :value="null">{{ $t('checklist.noBadge') }}</IonSelectOption>
+        <IonSelectOption v-for="b in badges" :key="b.id" :value="b.id">{{ b.name }}</IonSelectOption>
+      </IonSelect>
       <div class="d-flex flex-column gap-1" role="tablist" :aria-label="$t('checklist.sections')">
         <button
           v-for="(s, si) in draft.sections"
