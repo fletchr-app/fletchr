@@ -1098,6 +1098,11 @@ paths:
         schema:
           type: integer
       - in: query
+        name: template
+        schema:
+          type: integer
+        description: Made with this form, in any version
+      - in: query
         name: updated_after
         schema:
           type: string

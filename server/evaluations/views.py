@@ -131,10 +131,11 @@ class EvaluationFilter(django_filters.FilterSet):
     date_from = django_filters.DateFilter(field_name="date", lookup_expr="gte")
     date_to = django_filters.DateFilter(field_name="date", lookup_expr="lte")
     updated_after = django_filters.IsoDateTimeFilter(field_name="updated_at", lookup_expr="gt", help_text="Changed after this time")
+    template = django_filters.NumberFilter(field_name="template_version__template", help_text="Made with this form, in any version")
 
     class Meta:
         model = Evaluation
-        fields = ["archer", "team", "kind", "author", "date_from", "date_to"]
+        fields = ["archer", "team", "kind", "author", "date_from", "date_to", "template"]
 
 
 class EvaluationViewSet(viewsets.ModelViewSet):

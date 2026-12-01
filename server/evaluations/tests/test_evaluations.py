@@ -208,6 +208,17 @@ def test_filtering_by_date_for_trends(api, club):
     assert [str(e["date"]) for e in got] == ["2026-10-01", "2026-09-01"]  # newest first
 
 
+def test_filtering_by_form_takes_every_version_of_it_and_no_other_form(api, club):
+    form = form_of(api, club)
+    first = rate(api, club, form).data["id"]
+    api("coach").put(f"/api/evaluation-templates/{form['id']}/", {"criteria": form["criteria"][:2] + [{"label": "New"}]}, format="json")
+    second = rate(api, club, form_of(api, club)).data["id"]
+    other = api("coach").post(f"/api/teams/{club['a'].pk}/evaluation-templates/", {"name": "Other", "criteria": [{"label": "Stance"}, {"label": "Grip"}]}, format="json").data
+    rate(api, club, other)
+    got = api("coach").get(f"/api/evaluations/?template={form['id']}").data
+    assert {e["id"] for e in got} == {first, second}
+
+
 def test_the_team_can_be_deleted_with_its_forms_and_evaluations(api, club):
     from core import claims
 
