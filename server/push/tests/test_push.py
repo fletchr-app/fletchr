@@ -217,7 +217,7 @@ def test_a_person_who_turned_notes_off_gets_nothing(api, club, firebase, phone):
     assert firebase.sent == []
 
 
-def test_a_person_who_turned_notes_off_still_gets_evaluations(api, club, firebase, phone):
+def test_a_person_who_turned_notes_off_still_gets_evaluations(api, club, firebase, phone, technique_form):
     club["archer1"].profile.push_notes = False
     club["archer1"].profile.save()
     rate(api, club, visibility="shared")
@@ -253,12 +253,12 @@ def rate(api, club, who="coach", **extra):
     return api(who).post("/api/evaluations/", body, format="json")
 
 
-def test_a_shared_evaluation_notifies_the_archer(api, club, firebase, phone):
+def test_a_shared_evaluation_notifies_the_archer(api, club, firebase, phone, technique_form):
     assert rate(api, club, visibility="shared").status_code == 201
     assert types(firebase) == ["evaluation"]
 
 
-def test_a_coach_only_evaluation_notifies_nobody_until_it_is_shared(api, club, firebase, phone):
+def test_a_coach_only_evaluation_notifies_nobody_until_it_is_shared(api, club, firebase, phone, technique_form):
     evaluation_id = rate(api, club).data["id"]
     assert firebase.sent == []
     api("coach").patch(f"/api/evaluations/{evaluation_id}/", {"visibility": "shared"}, format="json")
@@ -267,7 +267,7 @@ def test_a_coach_only_evaluation_notifies_nobody_until_it_is_shared(api, club, f
     assert len(firebase.sent) == 1
 
 
-def test_sending_a_shared_evaluation_twice_notifies_once(api, club, firebase, phone):
+def test_sending_a_shared_evaluation_twice_notifies_once(api, club, firebase, phone, technique_form):
     import uuid
 
     form = api("coach").get(f"/api/teams/{club['a'].pk}/evaluation-templates/").data[0]
@@ -281,7 +281,7 @@ def test_sending_a_shared_evaluation_twice_notifies_once(api, club, firebase, ph
     assert types(firebase) == ["evaluation"]
 
 
-def test_a_self_assessment_does_not_notify_the_archer(api, club, firebase, phone):
+def test_a_self_assessment_does_not_notify_the_archer(api, club, firebase, phone, technique_form):
     res = rate(api, club, who="archer1", kind="self")
     assert res.status_code == 201
     assert firebase.sent == []

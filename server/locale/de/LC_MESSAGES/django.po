@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 18:09+0100\n"
+"POT-Creation-Date: 2026-12-01 09:19+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -49,31 +49,299 @@ msgstr "Die Checkliste wurde inzwischen geändert; öffne sie neu"
 msgid "A checklist needs a name"
 msgstr "Eine Checkliste braucht einen Namen"
 
-#: checklists/views.py:39
+#: checklists/starters.py:33
+msgid "Beginners' course"
+msgstr "Anfängerkurs"
+
+#: checklists/starters.py:34
+msgid "Six lessons from the first arrow until the archer may shoot on their own."
+msgstr "Sechs Stunden vom ersten Pfeil bis zur Platzreife."
+
+#: checklists/starters.py:36
+msgid "Lesson 1: Getting started"
+msgstr "Stunde 1: Der Anfang"
+
+#: checklists/starters.py:37
+msgid "Dominant eye"
+msgstr "Dominantes Auge"
+
+#: checklists/starters.py:38
+msgid "Bow hand"
+msgstr "Bogenhand"
+
+#: checklists/starters.py:39
+msgid "Training arrow length"
+msgstr "Länge der Trainingspfeile"
+
+#: checklists/starters.py:40
+msgid "Finger protection"
+msgstr "Fingerschutz"
+
+#: checklists/starters.py:40
+msgid "Tab"
+msgstr "Tab"
+
+#: checklists/starters.py:40
+msgid "Glove"
+msgstr "Handschuh"
+
+#: checklists/starters.py:41
+msgid "Glove size"
+msgstr "Handschuhgröße"
+
+#: checklists/starters.py:43
+msgid "Lesson 1: Safety rules"
+msgstr "Stunde 1: Sicherheitsregeln"
+
+#: checklists/starters.py:44
+msgid "Touch another archer's equipment only when they allow it"
+msgstr "Fremde Ausrüstung nur mit Erlaubnis anfassen"
+
+#: checklists/starters.py:45
+msgid "Warm up before shooting"
+msgstr "Vor dem Schießen aufwärmen"
+
+#: checklists/starters.py:46
+msgid "Close-fitting clothes, hair tied back, no loose cords or jewellery"
+msgstr "Eng anliegende Kleidung, Haare zusammen, keine losen Schnüre oder Schmuck"
+
+#: checklists/starters.py:47
+msgid "The shooting line"
+msgstr "Die Schießlinie"
+
+#: checklists/starters.py:48
+msgid "The commands to start shooting and to stop and collect arrows"
+msgstr "Die Kommandos zum Schießen und zum Pfeileholen"
+
+#: checklists/starters.py:49
+msgid "Never draw the bow towards people or animals"
+msgstr "Den Bogen nie in Richtung von Menschen oder Tieren ausziehen"
+
+#: checklists/starters.py:50
+msgid "Nock an arrow only at the shooting line"
+msgstr "Den Pfeil erst an der Schießlinie einlegen"
+
+#: checklists/starters.py:51
+msgid "Draw only with the arrow pointing at the target, never above it"
+msgstr "Nur in Richtung Scheibe ausziehen, nie darüber hinaus"
+
+#: checklists/starters.py:52
+msgid "Never release without an arrow (dry shot)"
+msgstr "Nie ohne Pfeil lösen (Leerschuss)"
+
+#: checklists/starters.py:53
+msgid "Walk to the target, never run, and come up to it from the side"
+msgstr "Zur Scheibe gehen, nicht rennen, und von der Seite herantreten"
+
+#: checklists/starters.py:54
+msgid "One hand on the target face while pulling arrows"
+msgstr "Beim Pfeileziehen eine Hand an der Scheibe"
+
+#: checklists/starters.py:55
+msgid "Make sure nobody stands behind you before pulling arrows"
+msgstr "Vor dem Pfeileziehen schauen, dass niemand hinter dir steht"
+
+#: checklists/starters.py:56
+msgid "Collect the arrows that missed first"
+msgstr "Pfeile neben der Scheibe zuerst holen"
+
+#: checklists/starters.py:58
+msgid "Lesson 1: The shot in five steps"
+msgstr "Stunde 1: Der Schuss in fünf Schritten"
+
+#: checklists/starters.py:59
+msgid "Stance"
+msgstr "Stand"
+
+#: checklists/starters.py:60
+msgid "Nocking the arrow and pre-tension"
+msgstr "Pfeil einlegen und Vorspannung"
+
+#: checklists/starters.py:61
+msgid "Raising the bow and pre-aiming"
+msgstr "Anheben und Vorzielen"
+
+#: checklists/starters.py:62
+msgid "Drawing, anchoring, aiming"
+msgstr "Ausziehen, Ankern, Zielen"
+
+#: checklists/starters.py:63 evaluations/defaults.py:29
+msgid "Follow-through"
+msgstr "Nachhalten"
+
+#: checklists/starters.py:65
+msgid "Lesson 2: The shot position by position"
+msgstr "Stunde 2: Der Schuss Position für Position"
+
+#: checklists/starters.py:66
+msgid "Set-up: stance, hook, grip, head"
+msgstr "Grundstellung: Stand, Finger an der Sehne, Griff, Kopf"
+
+#: checklists/starters.py:66
+msgid "The starting position before every shot, and where each shot ends."
+msgstr "Die Ausgangsstellung vor jedem Schuss, und wo jeder Schuss endet."
+
+#: checklists/starters.py:67 evaluations/defaults.py:11
+msgid "Pre-tension"
+msgstr "Vorspannung"
+
+#: checklists/starters.py:68 evaluations/defaults.py:17
+msgid "Raising the bow"
+msgstr "Anheben"
+
+#: checklists/starters.py:69
+msgid "Full draw and anchor"
+msgstr "Vollauszug und Ankern"
+
+#: checklists/starters.py:70
+msgid "Aiming, expanding, release"
+msgstr "Zielen, Weiterziehen, Lösen"
+
+#: checklists/starters.py:71
+msgid "Follow-through and keeping the aim"
+msgstr "Nachhalten und Nachzielen"
+
+#: checklists/starters.py:72
+msgid "Shooting at close range with eyes closed"
+msgstr "Blindschießen auf kurze Distanz"
+
+#: checklists/starters.py:74
+msgid "Lesson 3: The bow"
+msgstr "Stunde 3: Der Bogen"
+
+#: checklists/starters.py:75
+msgid "Assembling the bow"
+msgstr "Bogen aufbauen"
+
+#: checklists/starters.py:76
+msgid "Parts of the bow"
+msgstr "Teile des Bogens"
+
+#: checklists/starters.py:76
+msgid "String, limbs, riser, sight, arrow rest, button"
+msgstr "Sehne, Wurfarme, Mittelteil, Visier, Pfeilauflage, Button"
+
+#: checklists/starters.py:77
+msgid "Finger sling"
+msgstr "Fingerschlinge"
+
+#: checklists/starters.py:78
+msgid "Bow weight and stabilisers"
+msgstr "Bogengewicht und Stabilisatoren"
+
+#: checklists/starters.py:79
+msgid "String alignment"
+msgstr "Sehnenschatten"
+
+#: checklists/starters.py:80
+msgid "Brace height"
+msgstr "Standhöhe"
+
+#: checklists/starters.py:81
+msgid ""
+"Brace height when the maker gives none: 66\" bow about 21 to 22.5 cm, 68\" about 21.5 to 23 cm, "
+"70\" about 22 to 23.5 cm."
+msgstr ""
+"Standhöhe, wenn der Hersteller keine angibt: 66\"-Bogen etwa 21 bis 22,5 cm, 68\" etwa 21,5 bis "
+"23 cm, 70\" etwa 22 bis 23,5 cm."
+
+#: checklists/starters.py:82
+msgid "Lesson 4: Arrows and equipment"
+msgstr "Stunde 4: Pfeile und Ausrüstung"
+
+#: checklists/starters.py:83
+msgid "Shooting without a sight"
+msgstr "Schießen ohne Visier"
+
+#: checklists/starters.py:84
+msgid "Parts of the arrow"
+msgstr "Teile des Pfeils"
+
+#: checklists/starters.py:84
+msgid "Point, shaft, fletching, nock"
+msgstr "Spitze, Schaft, Federn, Nocke"
+
+#: checklists/starters.py:85
+msgid "Personal equipment"
+msgstr "Eigene Ausrüstung"
+
+#: checklists/starters.py:85
+msgid ""
+"Tab or glove, finger or bow sling, arm guard, chest guard, quiver, bow stringer, arrow puller, "
+"exercise band, arrow cleaning"
+msgstr ""
+"Tab oder Handschuh, Finger- oder Handschlinge, Armschutz, Brustschutz, Köcher, Spannschnur, "
+"Pfeilzieher, Theraband, Pfeilputzer"
+
+#: checklists/starters.py:86
+msgid "Loan equipment"
+msgstr "Leihausrüstung"
+
+#: checklists/starters.py:86
+msgid "Quiver with belt, tab or glove, carbon arrows"
+msgstr "Köcher mit Gürtel, Tab oder Handschuh, Carbonpfeile"
+
+#: checklists/starters.py:87
+msgid "Draw length"
+msgstr "Auszugslänge"
+
+#: checklists/starters.py:88
+msgid "Arrow length"
+msgstr "Pfeillänge"
+
+#: checklists/starters.py:90
+msgid "Lesson 5: Tournaments"
+msgstr "Stunde 5: Turniere"
+
+#: checklists/starters.py:91
+msgid "Entering a tournament"
+msgstr "Für ein Turnier anmelden"
+
+#: checklists/starters.py:92
+msgid "Scoring"
+msgstr "Ringe aufschreiben"
+
+#: checklists/starters.py:93
+msgid "Shooting half a tournament round"
+msgstr "Eine halbe Turnierrunde schießen"
+
+#: checklists/starters.py:95
+msgid "Lesson 6: The range"
+msgstr "Stunde 6: Der Platz"
+
+#: checklists/starters.py:96
+msgid "Safety rules of the range"
+msgstr "Sicherheitsregeln auf dem Platz"
+
+#: checklists/starters.py:97
+msgid "Range rules of the club"
+msgstr "Platzordnung des Vereins"
+
+#: checklists/views.py:41
 msgid "Only coaches can change the checklists of a team"
 msgstr "Nur Trainer können die Checklisten eines Teams ändern"
 
-#: checklists/views.py:65
+#: checklists/views.py:67
 msgid "This checklist was deleted"
 msgstr "Diese Checkliste wurde gelöscht"
 
-#: checklists/views.py:74
+#: checklists/views.py:76
 msgid "Only the archer's coaches can change this checklist"
 msgstr "Nur die Trainer des Schützen können diese Checkliste ändern"
 
-#: checklists/views.py:158
+#: checklists/views.py:168
 msgid "Give a number"
 msgstr "Gib eine Zahl an"
 
-#: checklists/views.py:164
+#: checklists/views.py:174
 msgid "Give a date and time"
 msgstr "Gib Datum und Uhrzeit an"
 
-#: checklists/views.py:191
+#: checklists/views.py:201
 msgid "Only the archer's coaches can assign a checklist"
 msgstr "Nur die Trainer des Schützen können eine Checkliste zuweisen"
 
-#: checklists/views.py:237
+#: checklists/views.py:247
 msgid "Choose one of the options"
 msgstr "Wähle eine der Möglichkeiten"
 
@@ -94,15 +362,15 @@ msgstr "Ungültiger oder abgelaufener Einladungscode"
 msgid "You are already a member of this team"
 msgstr "Du bist schon Mitglied dieses Teams"
 
-#: core/access.py:241 training/views.py:235
+#: core/access.py:242 training/views.py:235
 msgid "Only the archer can choose who sees this"
 msgstr "Nur der Schütze legt fest, wer das sieht"
 
-#: core/access.py:243 core/serializers.py:61
+#: core/access.py:244 core/serializers.py:61
 msgid "Not available yet"
 msgstr "Noch nicht verfügbar"
 
-#: core/access.py:245
+#: core/access.py:246
 msgid "Archers under 18 can share with their friends at most"
 msgstr "Unter 18 kannst du höchstens mit deinen Freunden teilen"
 
@@ -360,109 +628,101 @@ msgstr "Das wurde in einem Training benutzt. Deaktiviere es, statt es zu lösche
 msgid "This revision belongs to something else"
 msgstr "Diese Version gehört zu etwas anderem"
 
-#: evaluations/defaults.py:8
-msgid "Pre-tension"
-msgstr "Vorspannung"
-
-#: evaluations/defaults.py:9
+#: evaluations/defaults.py:12
 msgid "Upright back, hips tilted, shoulders low"
 msgstr "Aufrechter Rücken, Becken gekippt, Schultern tief"
 
-#: evaluations/defaults.py:10
+#: evaluations/defaults.py:13
 msgid "Head still and facing the target"
 msgstr "Kopf ruhig und zur Scheibe gerichtet"
 
-#: evaluations/defaults.py:11
+#: evaluations/defaults.py:14
 msgid "Draw fingers sit deep in the hook"
 msgstr "Zugfinger sitzen tief im Haken"
 
-#: evaluations/defaults.py:12
+#: evaluations/defaults.py:15
 msgid "Bow arm turned in, bow hand set at the pressure point"
 msgstr "Bogenarm eingedreht, Bogenhand am Druckpunkt"
 
-#: evaluations/defaults.py:14
-msgid "Raising the bow"
-msgstr "Anheben"
-
-#: evaluations/defaults.py:15
+#: evaluations/defaults.py:18
 msgid "Both arms come up to eye height"
 msgstr "Beide Arme kommen auf Augenhöhe"
 
-#: evaluations/defaults.py:16
+#: evaluations/defaults.py:19
 msgid "Shoulder line points at the target"
 msgstr "Schulterlinie zeigt aufs Ziel"
 
-#: evaluations/defaults.py:17
+#: evaluations/defaults.py:20
 msgid "Draw hand and forearm stay straight in line"
 msgstr "Zughand und Unterarm bleiben gerade in einer Linie"
 
-#: evaluations/defaults.py:18
+#: evaluations/defaults.py:21
 msgid "Bow arm is extended"
 msgstr "Bogenarm ist gestreckt"
 
-#: evaluations/defaults.py:20
+#: evaluations/defaults.py:23
 msgid "Holding"
 msgstr "Halten"
 
-#: evaluations/defaults.py:21
+#: evaluations/defaults.py:24
 msgid "Solid anchor that is the same every shot"
 msgstr "Fester Anker, der bei jedem Schuss gleich ist"
 
-#: evaluations/defaults.py:22
+#: evaluations/defaults.py:25
 msgid "The load is visibly taken over by the back"
 msgstr "Die Last wird sichtbar vom Rücken übernommen"
 
-#: evaluations/defaults.py:23
+#: evaluations/defaults.py:26
 msgid "Small, stable force triangle"
 msgstr "Kleines, stabiles Kraftdreieck"
 
-#: evaluations/defaults.py:24
+#: evaluations/defaults.py:27
 msgid "Push and pull are in balance"
 msgstr "Druck und Zug sind im Gleichgewicht"
 
-#: evaluations/defaults.py:26
-msgid "Follow-through"
-msgstr "Nachhalten"
-
-#: evaluations/defaults.py:27
+#: evaluations/defaults.py:30
 msgid "Visible expansion through the shot"
 msgstr "Sichtbare Expansion durch den Schuss"
 
-#: evaluations/defaults.py:28
+#: evaluations/defaults.py:31
 msgid "Draw hand opens with a quick, relaxed move"
 msgstr "Zughand öffnet sich mit einer schnellen, entspannten Bewegung"
 
-#: evaluations/defaults.py:29
+#: evaluations/defaults.py:32
 msgid "Bow hand stays relaxed"
 msgstr "Bogenhand bleibt entspannt"
 
-#: evaluations/defaults.py:30
+#: evaluations/defaults.py:33
 msgid "The position is held after the release"
 msgstr "Die Position wird nach dem Lösen gehalten"
 
-#: evaluations/defaults.py:32
+#: evaluations/defaults.py:35
 msgid "Whole sequence"
 msgstr "Gesamtablauf"
 
-#: evaluations/defaults.py:33
+#: evaluations/defaults.py:36
 msgid "Arms and shoulders stay in a T"
 msgstr "Arme und Schultern bleiben im T"
 
-#: evaluations/defaults.py:34
+#: evaluations/defaults.py:37
 msgid "Every shot repeats the same elements"
 msgstr "Jeder Schuss wiederholt dieselben Elemente"
 
-#: evaluations/defaults.py:35
+#: evaluations/defaults.py:38
 msgid "The movement is fluid"
 msgstr "Die Bewegung ist flüssig"
 
-#: evaluations/defaults.py:36
+#: evaluations/defaults.py:39
 msgid "The timing is steady from shot to shot"
 msgstr "Das Zeitmuster ist von Schuss zu Schuss stabil"
 
-#: evaluations/defaults.py:42
+#: evaluations/defaults.py:45
 msgid "Shooting technique"
 msgstr "Schießtechnik"
+
+#: evaluations/defaults.py:63
+msgid "The shot in four positions and as a whole, in the structure of the DSB squad technique check."
+msgstr "Der Schuss in vier Positionen und als Ganzes, aufgebaut wie der Technikcheck der DSB-Kader."
 
 #: evaluations/serializers.py:33
 msgid "A criterion needs a name"
@@ -485,73 +745,73 @@ msgstr "Ein Formular kann höchstens %(n)s Kriterien haben"
 msgid "Two criteria have the same key"
 msgstr "Zwei Kriterien haben denselben Schlüssel"
 
-#: evaluations/serializers.py:112
+#: evaluations/serializers.py:122
 msgid "A form needs a name"
 msgstr "Ein Formular braucht einen Namen"
 
-#: evaluations/serializers.py:201
+#: evaluations/serializers.py:211
 msgid "A self-assessment is about yourself"
 msgstr "Eine Selbsteinschätzung betrifft dich selbst"
 
-#: evaluations/serializers.py:205
+#: evaluations/serializers.py:215
 msgid "Only coaches can rate an archer"
 msgstr "Nur Trainer können einen Schützen bewerten"
 
-#: evaluations/serializers.py:209
+#: evaluations/serializers.py:219
 msgid "You cannot do an evaluation of this archer in that team"
 msgstr "Du kannst diesen Schützen in diesem Team nicht bewerten"
 
-#: evaluations/serializers.py:214
+#: evaluations/serializers.py:224
 msgid "You cannot do an evaluation of this person"
 msgstr "Du kannst diese Person nicht bewerten"
 
-#: evaluations/serializers.py:215
+#: evaluations/serializers.py:225
 msgid "This is in several teams: say which one"
 msgstr "Das gilt in mehreren Teams: gib an, in welchem"
 
-#: evaluations/serializers.py:222
+#: evaluations/serializers.py:232
 #, python-format
 msgid "This form has no criterion %(key)s"
 msgstr "Dieses Formular hat kein Kriterium %(key)s"
 
-#: evaluations/serializers.py:224
+#: evaluations/serializers.py:234
 msgid "A criterion is rated twice"
 msgstr "Ein Kriterium ist zweimal bewertet"
 
-#: evaluations/serializers.py:227
+#: evaluations/serializers.py:237
 #, python-format
 msgid "A rating goes from 1 to %(n)s"
 msgstr "Eine Bewertung geht von 1 bis %(n)s"
 
-#: evaluations/serializers.py:231 notes/serializers.py:183
+#: evaluations/serializers.py:241 notes/serializers.py:183
 msgid "Give the clip the frame is in"
 msgstr "Gib das Video an, zu dem das Bild gehört"
 
-#: evaluations/serializers.py:234 notes/serializers.py:170
+#: evaluations/serializers.py:244 notes/serializers.py:170
 msgid "This is not a photo or video of that archer"
 msgstr "Das ist kein Foto oder Video dieses Schützen"
 
-#: evaluations/serializers.py:237
+#: evaluations/serializers.py:247
 msgid "A photo has no frame"
 msgstr "Ein Foto hat kein Bild"
 
-#: evaluations/serializers.py:240
+#: evaluations/serializers.py:250
 msgid "Say which frame the rating is about"
 msgstr "Gib an, zu welchem Bild die Bewertung gehört"
 
-#: evaluations/serializers.py:242 notes/serializers.py:177
+#: evaluations/serializers.py:252 notes/serializers.py:177
 msgid "The clip has no such frame"
 msgstr "Das Video hat dieses Bild nicht"
 
-#: evaluations/serializers.py:248 evaluations/serializers.py:250
+#: evaluations/serializers.py:258 evaluations/serializers.py:260
 msgid "This cannot be changed after the evaluation is written"
 msgstr "Das kann nach dem Speichern der Bewertung nicht mehr geändert werden"
 
-#: evaluations/serializers.py:260
+#: evaluations/serializers.py:270
 msgid "Say which form to use"
 msgstr "Gib an, welches Formular benutzt wird"
 
-#: evaluations/serializers.py:262
+#: evaluations/serializers.py:272
 msgid "This form belongs to another team"
 msgstr "Dieses Formular gehört zu einem anderen Team"
 
@@ -559,15 +819,15 @@ msgstr "Dieses Formular gehört zu einem anderen Team"
 msgid "Only coaches can change the forms of a team"
 msgstr "Nur Trainer können die Formulare eines Teams ändern"
 
-#: evaluations/views.py:58
+#: evaluations/views.py:59
 msgid "A form needs a name and criteria"
 msgstr "Ein Formular braucht einen Namen und Kriterien"
 
-#: evaluations/views.py:99
+#: evaluations/views.py:100
 msgid "Evaluations were made with this form, so it stays"
 msgstr "Mit diesem Formular wurden Bewertungen gemacht, deshalb bleibt es"
 
-#: evaluations/views.py:203
+#: evaluations/views.py:205
 msgid "This evaluation was deleted"
 msgstr "Diese Bewertung wurde gelöscht"
 
@@ -1002,4 +1262,16 @@ msgstr "owner muss eine Zahl sein"
 
 #~ msgid "This field is required."
 #~ msgstr "Dieses Feld ist erforderlich."
+
+#~ msgid "Lesson 6: Range and field course"
+#~ msgstr "Stunde 6: Platz und Parcours"
+
+#~ msgid "Rules of the field course"
+#~ msgstr "Geländeordnung"
+
+#~ msgid "Behaviour on a field course"
+#~ msgstr "Verhalten im Parcours"
+
+#~ msgid "Visiting a field course"
+#~ msgstr "Parcoursbesuch"
 

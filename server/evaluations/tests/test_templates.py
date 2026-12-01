@@ -13,19 +13,44 @@ def url(club, team="a"):
     return f"/api/teams/{club[team].pk}/evaluation-templates/"
 
 
-def test_a_team_starts_with_the_shooting_technique_form(api, club):
-    res = api("coach").get(url(club))
-    assert res.status_code == 200 and len(res.data) == 1
+def test_a_new_team_starts_without_a_form(api, club, make_user, join):
+    from core.models import Role, Team
+
+    team = Team.objects.create(name="New")
+    join(club["coach"], team, Role.COACH)
+    assert api("coach").get(f"/api/teams/{team.pk}/evaluation-templates/").data == []
+
+
+def test_fletchr_offers_the_shooting_technique_form(api, club):
+    res = api("archer1").get("/api/evaluation-starters/")
+    assert res.status_code == 200 and [s["key"] for s in res.data] == ["technique"]
     form = res.data[0]
-    assert form["name"] == "Shooting technique" and form["version"] == 1 and form["scale"] == 5
+    assert form["name"] == "Shooting technique" and form["scale"] == 5 and form["description"]
     assert len(form["criteria"]) == 20 and len({c["key"] for c in form["criteria"]}) == 20
     assert [g for g in dict.fromkeys(c["group"] for c in form["criteria"])] == ["Pre-tension", "Raising the bow", "Holding", "Follow-through", "Whole sequence"]
-    assert api("coach").get(url(club)).data[0]["id"] == form["id"]  # it is made once
 
 
-def test_the_default_is_in_german_for_a_german_request(client_for, club):
-    res = client_for(club["coach"]).get(url(club), HTTP_ACCEPT_LANGUAGE="de")
+def test_the_offered_forms_need_an_account(client_for):
+    assert client_for().get("/api/evaluation-starters/").status_code == 401
+
+
+def test_the_offered_form_is_in_german_for_a_german_request(client_for, club):
+    res = client_for(club["coach"]).get("/api/evaluation-starters/", HTTP_ACCEPT_LANGUAGE="de")
     assert res.data[0]["name"] == "Schießtechnik" and res.data[0]["criteria"][0]["group"] == "Vorspannung"
+
+
+def test_a_form_saved_from_the_offer_in_german_reads_in_english_for_others(client_for, club, make_user, join):
+    from core.models import Role, Team
+
+    team = Team.objects.create(name="New")
+    join(club["coach"], team, Role.COACH)
+    join(club["archer1"], team, Role.ARCHER)
+    offer = client_for(club["coach"]).get("/api/evaluation-starters/", HTTP_ACCEPT_LANGUAGE="de").data[0]
+    body = {"name": offer["name"], "scale": offer["scale"], "criteria": offer["criteria"]}
+    made = client_for(club["coach"]).post(f"/api/teams/{team.pk}/evaluation-templates/", body, format="json", HTTP_ACCEPT_LANGUAGE="de")
+    assert made.status_code == 201 and [c["key"] for c in made.data["criteria"]] == [c["key"] for c in offer["criteria"]]
+    en = client_for(club["archer1"]).get(f"/api/teams/{team.pk}/evaluation-templates/").data[0]
+    assert en["name"] == "Shooting technique" and en["criteria"][0]["label"] == "Upright back, hips tilted, shoulders low"
 
 
 def test_archers_can_read_the_forms_of_their_team_and_nobody_else(api, club):

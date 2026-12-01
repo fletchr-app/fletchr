@@ -183,6 +183,9 @@ export default {
     chartLabel: 'Ratings over time',
   },
   evaluations: {
+    noFormCoach: 'This team has no evaluation form yet. Make one under Team, Evaluation forms: empty or from a ready-made form.',
+    noFormSelf: 'Your coaches have not set up an evaluation form yet.',
+    noForms: 'No forms yet.',
     title: 'Evaluations',
     titleFor: 'Evaluations of {name}',
     new: 'New evaluation',
@@ -1030,6 +1033,13 @@ export default {
     rateInApp: 'Rating an archer is done in the app.',
     notRatedYet: 'Not rated with this form yet',
     tableHint: 'Each archer\'s latest evaluation by a coach with this form; self-assessments are not shown. Click a name for all evaluations over time.',
+  },
+  starters: {
+    hint: 'Start empty or from a ready-made one, then change it as you like. It becomes your team\'s own when you save it.',
+    empty: 'Empty',
+    emptyHint: 'Start from scratch',
+    formSummary: '{n} criteria, rated 1 to {scale}',
+    notLoaded: 'The ready-made ones could not be loaded. You can still start empty.',
   },
   checklist: {
     items: '{n} items',

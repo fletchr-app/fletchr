@@ -251,7 +251,7 @@ NO_TRAINING_DATA = {
     "api/bows/<uuid:uid>/", "api/arrow-sets/<uuid:uid>/", "api/^bows/$", "api/^bows/(?P<pk>[^/.]+)/$", "api/^bows/(?P<pk>[^/.]+)/revisions/$",
     "api/^arrow-sets/$", "api/^arrow-sets/(?P<pk>[^/.]+)/$", "api/^arrow-sets/(?P<pk>[^/.]+)/revisions/$", "api/setups/", "api/setups/<int:pk>/",  # equipment is not part of a session's audience
     "api/slots/", "api/slots/<uuid:slot_id>/", "api/events/agenda/", "api/events/<uuid:event_id>/",  # the schedule of a team
-    "api/notes/teams/", "api/teams/<int:team_id>/evaluation-templates/", "api/evaluation-templates/<int:pk>/",
+    "api/notes/teams/", "api/teams/<int:team_id>/evaluation-templates/", "api/evaluation-templates/<int:pk>/", "api/evaluation-starters/",
     "api/^evaluations/$", "api/^evaluations/(?P<pk>[^/.]+)/$",  # evaluations do not read sessions; their clip links are tested below
     "api/notes/<uuid:uid>/",  # write only, author only: tested below
     "api/evaluations/<uuid:uid>/",  # write only, author only: evaluations/tests/test_evaluation_put.py
@@ -264,7 +264,7 @@ COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test
     "api/people/<int:user_id>/", "api/people/<int:user_id>/sessions/",  # profile page and public read: core/tests/test_person_profile.py
     "api/people/<int:user_id>/block/", "api/blocks/",  # blocks: core/tests/test_blocking.py
     "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/",
-    "api/teams/<int:team_id>/checklist-templates/", "api/checklist-templates/", "api/checklist-templates/<int:pk>/", "api/checklists/", "api/checklists/<uuid:uid>/",
+    "api/teams/<int:team_id>/checklist-templates/", "api/checklist-templates/", "api/checklist-starters/", "api/checklist-templates/<int:pk>/", "api/checklists/", "api/checklists/<uuid:uid>/",
     "api/checklists/<uuid:uid>/entries/<str:item>/", "api/checklists/<uuid:uid>/notes/<str:section>/",  # checklists, no session data: checklists/tests/
     "", "web/", "web/<path:rest>"}  # the page of the coach tools, no data: core/tests/test_web.py
 
@@ -394,7 +394,7 @@ def test_a_coach_cannot_move_a_clip_into_a_private_session(world, club, client_f
     assert client_for(club["coach"]).put(f"/api/media/{clip.pk}/", {"session": str(world["S"].pk)}, format="multipart").status_code == 200
 
 
-def test_an_evaluation_leaves_out_a_clip_the_coach_may_not_see(world, club, client_for):
+def test_an_evaluation_leaves_out_a_clip_the_coach_may_not_see(world, club, client_for, technique_form):
     c = client_for(club["coach"])
     form = c.get(f"/api/teams/{club['a'].pk}/evaluation-templates/").data[0]
     clip = world["clips"]["cS"].pk

@@ -236,3 +236,8 @@
     display: none;
   }
 }
+
+/* "New checklist" and "New form": empty or from one that ships with Fletchr. */
+.web-starters {
+  max-width: 40rem;
+}

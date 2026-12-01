@@ -22,11 +22,13 @@ from .serializers import (
     ChecklistEntryWriteSerializer,
     ChecklistFinishSerializer,
     ChecklistNoteWriteSerializer,
+    ChecklistStarterSerializer,
     ChecklistTemplateSerializer,
     ChecklistTemplateWriteSerializer,
     clean_sections,
     items_of,
 )
+from .starters import starters
 
 
 def team_of(request, team_id):
@@ -99,6 +101,14 @@ class TemplateListView(APIView):
             team=team, name=data.validated_data["name"], description=data.validated_data["description"].strip(), sections=sections, used_keys=used, created_by=request.user
         )
         return Response(ChecklistTemplateSerializer(template).data, status=status.HTTP_201_CREATED)
+
+
+class StarterListView(APIView):
+    @extend_schema(responses=ChecklistStarterSerializer(many=True))
+    def get(self, request):
+        """The checklists that ship with Fletchr, in the language of the request. A coach starts a new checklist from one;
+        nothing is saved until they save it as the team's own."""
+        return Response(starters())
 
 
 class CoachedTemplatesView(APIView):

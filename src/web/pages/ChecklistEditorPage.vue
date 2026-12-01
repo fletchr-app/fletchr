@@ -5,24 +5,41 @@ import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import ChecklistTemplateEditor from '@/components/ChecklistTemplateEditor.vue'
-import { draftBody, draftOf, draftSignature, type TemplateDraft } from '@/lib/checklist'
+import StarterPicker from '@/components/StarterPicker.vue'
+import { type ChecklistStarter, draftBody, draftOf, draftOfStarter, draftSignature, itemCount, type TemplateDraft } from '@/lib/checklist'
 
 import { load } from '../load'
 import { useWebAuth } from '../useWebAuth'
 
-// Create or edit a checklist template, with the shared editor in two columns. Leaving with unsaved changes asks first
-// (in the page and when the tab is closed or reloaded).
+// Create or edit a checklist template, with the shared editor in two columns. A new one starts empty or from a checklist
+// that ships with Fletchr. Leaving with unsaved changes asks first (in the page and when the tab is closed or reloaded).
 const props = defineProps<{ team: number; template?: number }>()
 const { t } = useI18n()
 const router = useRouter()
 const { api } = useWebAuth()
 
-const draft = ref<TemplateDraft | null>(props.template === undefined ? draftOf() : null)
-const saved = ref(draft.value ? draftSignature(draft.value) : '')
+const draft = ref<TemplateDraft | null>(null)
+const saved = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
 const loadError = ref<string | null>(null)
 const dirty = computed(() => draft.value !== null && draftSignature(draft.value) !== saved.value)
+
+// A new checklist: first the choice, then the editor.
+const starters = ref<ChecklistStarter[] | null>(null)
+const startersError = ref<string | null>(null)
+const offers = computed(() => starters.value?.map((s) => ({ ...s, summary: t('checklist.summary', { sections: s.sections.length, items: itemCount(s.sections) }) })) ?? null)
+if (props.template === undefined) {
+  void load(() => api.GET('/api/checklist-starters/')).then((r) => {
+    if ('error' in r) startersError.value = r.error
+    else starters.value = r.data
+  })
+}
+function start(key: string | null) {
+  const starter = starters.value?.find((s) => s.key === key)
+  draft.value = starter ? draftOfStarter(starter) : draftOf()
+  saved.value = draftSignature(draftOf())
+}
 
 if (props.template !== undefined) {
   void load(() => api.GET('/api/checklist-templates/{id}/', { params: { path: { id: props.template! } } })).then((r) => {
@@ -79,6 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
     <h1>{{ template === undefined ? t('checklist.newTemplate') : (draft?.name || t('checklist.title')) }}</h1>
   </header>
   <div v-if="loadError" class="text-danger" role="alert">{{ loadError }}</div>
+  <StarterPicker v-else-if="!draft && template === undefined" class="web-starters" :starters="offers" :loading="!starters && !startersError" :error="startersError" @pick="start" />
   <p v-else-if="!draft" class="web-muted">{{ t('common.loading') }}</p>
   <ChecklistTemplateEditor v-else v-model="draft" columns :busy="busy" @save="save" @discard="back" @delete="remove">
     <div v-if="error" class="text-danger" role="alert">{{ error }}</div>

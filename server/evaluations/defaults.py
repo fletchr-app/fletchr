@@ -1,5 +1,8 @@
-"""The form a team starts with: the shot of a recurve archer in four positions and as a whole, in the structure the
-DSB uses for its squad technique check (Haidn et al., Bundeskader Bogen Recurve 2024, Anlage 3), worded freshly here."""
+"""The forms that ship with Fletchr (#202): a coach starts a new form from one and saves it as the team's own.
+
+The shooting technique form: the shot of a recurve archer in four positions and as a whole, in the structure the DSB
+uses for its squad technique check (Haidn et al., Bundeskader Bogen Recurve 2024, Anlage 3), worded freshly here. Until
+#202 every team got it on its own; teams made since start without a form."""
 
 from django.utils.translation import gettext
 
@@ -47,6 +50,20 @@ def default_criteria() -> list[dict]:
         {"key": key, "label": label(), "group": group(), "description": "", "low": "", "high": ""}
         for _, group, items in GROUPS
         for key, label in items
+    ]
+
+
+def starters() -> list[dict]:
+    """Every form Fletchr offers for a new form, in the language of the request. The criteria keep the keys of the
+    built-in texts, so `localize` shows a team's unchanged copy in each member's language."""
+    return [
+        {
+            "key": "technique",
+            "name": default_name(),
+            "description": gettext("The shot in four positions and as a whole, in the structure of the DSB squad technique check."),
+            "scale": 5,
+            "criteria": default_criteria(),
+        }
     ]
 
 

@@ -16,9 +16,9 @@ from core.tombstones import forget
 
 from push import notify
 
-from .defaults import default_criteria, default_name, localize, localize_name
+from .defaults import localize, localize_name, starters
 from .models import Evaluation, Template, TemplateVersion
-from .serializers import EvaluationSerializer, TemplateSerializer, TemplateWriteSerializer, clean_criteria
+from .serializers import EvaluationSerializer, FormStarterSerializer, TemplateSerializer, TemplateWriteSerializer, clean_criteria
 
 
 def team_of(request, team_id):
@@ -31,20 +31,21 @@ def require_coach(user, team):
         raise PermissionDenied(gettext("Only coaches can change the forms of a team"))
 
 
-def ensure_default(team, user):
-    """A team that has no form yet gets the shooting technique form, in the language of whoever asks first."""
-    if team.evaluation_templates.exists():
-        return
-    template = Template.objects.create(team=team, name=default_name())
-    TemplateVersion.objects.create(template=template, number=1, name=template.name, scale=5, criteria=default_criteria(), created_by=user if user.is_authenticated else None)
+class StarterListView(APIView):
+    @extend_schema(responses=FormStarterSerializer(many=True))
+    def get(self, request):
+        """The forms that ship with Fletchr, in the language of the request. A coach starts a new form from one; nothing is
+        saved until they save it as the team's own. The criteria come with their keys, so the team's copy reads in the
+        language of each member as long as a text is unchanged."""
+        return Response(starters())
 
 
 class TemplateListView(APIView):
     @extend_schema(responses=TemplateSerializer(many=True))
     def get(self, request, team_id):
-        """The forms of a team, newest version of each. Every member can read them (an archer fills in a self-assessment)."""
+        """The forms of a team, newest version of each. Every member can read them (an archer fills in a self-assessment).
+        A new team has none: a coach makes one, empty or from a form that ships with Fletchr."""
         team = team_of(request, team_id)
-        ensure_default(team, request.user)
         return Response(TemplateSerializer(team.evaluation_templates.prefetch_related("versions"), many=True).data)
 
     @extend_schema(request=TemplateWriteSerializer, responses={201: TemplateSerializer})

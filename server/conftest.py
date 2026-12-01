@@ -78,5 +78,21 @@ def club(make_user, join):
 
 
 @pytest.fixture
+def technique_form(club):
+    """Teams A and B with the shooting technique form, made in English from the form that ships with Fletchr, as a coach
+    would by picking it. (Until #202 every team got it on its own.)"""
+    from django.utils import translation
+
+    from evaluations.defaults import starters
+    from evaluations.models import Template, TemplateVersion
+
+    with translation.override("en"):
+        form = starters()[0]
+    for team in (club["a"], club["b"]):
+        template = Template.objects.create(team=team, name=form["name"])
+        TemplateVersion.objects.create(template=template, number=1, name=form["name"], scale=form["scale"], criteria=form["criteria"])
+
+
+@pytest.fixture
 def invite(club):
     return Invite.objects.create(team=club["a"], role=Role.ARCHER, created_by=club["admin"])

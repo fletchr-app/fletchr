@@ -136,6 +136,16 @@ class ChecklistTemplateWriteSerializer(serializers.Serializer):
         return value
 
 
+class ChecklistStarterSerializer(serializers.Serializer):
+    """A checklist that ships with Fletchr, as the editor starts from it: sections and items without keys (the team's copy
+    gets its own)."""
+
+    key = serializers.CharField()
+    name = serializers.CharField()
+    description = serializers.CharField()
+    sections = ChecklistSectionSerializer(many=True)
+
+
 class ChecklistEntrySerializer(serializers.ModelSerializer):
     ticked_by_name = serializers.SerializerMethodField()
 

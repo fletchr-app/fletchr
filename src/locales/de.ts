@@ -187,6 +187,9 @@ export default {
     chartLabel: 'Bewertungen im Zeitverlauf',
   },
   evaluations: {
+    noFormCoach: 'Dieses Team hat noch kein Bewertungsformular. Lege eins unter Team, Bewertungsformulare an: leer oder aus einer Vorlage.',
+    noFormSelf: 'Deine Trainer haben noch kein Bewertungsformular angelegt.',
+    noForms: 'Noch keine Formulare.',
     title: 'Bewertungen',
     titleFor: 'Bewertungen von {name}',
     new: 'Neue Bewertung',
@@ -1034,6 +1037,13 @@ export default {
     rateInApp: 'Bewertet wird in der App.',
     notRatedYet: 'Mit diesem Formular noch nicht bewertet',
     tableHint: 'Die jeweils letzte Bewertung eines Trainers mit diesem Formular; Selbsteinschätzungen sind nicht dabei. Ein Klick auf einen Namen zeigt alle Bewertungen im Verlauf.',
+  },
+  starters: {
+    hint: 'Starte leer oder mit einer Vorlage und ändere sie nach Belieben. Mit dem Speichern gehört sie deinem Team.',
+    empty: 'Leer',
+    emptyHint: 'Von vorn anfangen',
+    formSummary: '{n} Kriterien, bewertet von 1 bis {scale}',
+    notLoaded: 'Die Vorlagen konnten nicht geladen werden. Leer anfangen geht trotzdem.',
   },
   checklist: {
     items: '{n} Punkte',

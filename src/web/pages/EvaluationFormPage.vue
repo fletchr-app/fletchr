@@ -5,25 +5,43 @@ import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import EvaluationFormEditor from '@/components/EvaluationFormEditor.vue'
+import StarterPicker from '@/components/StarterPicker.vue'
 import { errorMessage } from '@/lib/errors'
-import { type Criterion, formBody, type FormDraft, formDraftOf, formSignature } from '@/lib/evaluation'
+import { type Criterion, formBody, type FormDraft, formDraftOf, formDraftOfStarter, formSignature, type FormStarter } from '@/lib/evaluation'
 
 import { load } from '../load'
 import { useWebAuth } from '../useWebAuth'
 
-// Create or edit an evaluation form. Saving a change makes a new version on the server; evaluations made before keep theirs.
+// Create or edit an evaluation form. A new one starts empty or from a form that ships with Fletchr. Saving a change makes a
+// new version on the server; evaluations made before keep theirs.
 // Leaving with unsaved changes asks first (in the page and when the tab is closed or reloaded).
 const props = defineProps<{ team: number; template?: number }>()
 const { t } = useI18n()
 const router = useRouter()
 const { api } = useWebAuth()
 
-const draft = ref<FormDraft | null>(props.template === undefined ? formDraftOf() : null)
-const saved = ref(draft.value ? formSignature(draft.value) : '')
+const draft = ref<FormDraft | null>(null)
+const saved = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
 const loadError = ref<string | null>(null)
 const dirty = computed(() => draft.value !== null && formSignature(draft.value) !== saved.value)
+
+// A new form: first the choice, then the editor.
+const starters = ref<FormStarter[] | null>(null)
+const startersError = ref<string | null>(null)
+const offers = computed(() => starters.value?.map((s) => ({ ...s, summary: t('starters.formSummary', { n: s.criteria.length, scale: s.scale }) })) ?? null)
+if (props.template === undefined) {
+  void load(() => api.GET('/api/evaluation-starters/')).then((r) => {
+    if ('error' in r) startersError.value = r.error
+    else starters.value = r.data.map((s) => ({ ...s, criteria: s.criteria as Criterion[] }))
+  })
+}
+function start(key: string | null) {
+  const starter = starters.value?.find((s) => s.key === key)
+  draft.value = starter ? formDraftOfStarter(starter) : formDraftOf()
+  saved.value = formSignature(formDraftOf())
+}
 
 if (props.template !== undefined) {
   void load(() => api.GET('/api/evaluation-templates/{id}/', { params: { path: { id: props.template! } } })).then((r) => {
@@ -82,6 +100,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
     <h1>{{ template === undefined ? t('evaluations.newForm') : (draft?.name || t('evaluations.form')) }}</h1>
   </header>
   <div v-if="loadError" class="text-danger" role="alert">{{ loadError }}</div>
+  <StarterPicker v-else-if="!draft && template === undefined" class="web-starters" :starters="offers" :loading="!starters && !startersError" :error="startersError" @pick="start" />
   <p v-else-if="!draft" class="web-muted">{{ t('common.loading') }}</p>
   <template v-else>
     <EvaluationFormEditor v-model="draft" :busy="busy" @save="save" @discard="back" @delete="remove">
