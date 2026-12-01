@@ -565,6 +565,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Bow'
           description: ''
+  /api/checklist-starters/:
+    get:
+      operationId: checklist_starters_list
+      description: |-
+        The checklists that ship with Fletchr, in the language of the request. A coach starts a new checklist from one;
+        nothing is saved until they save it as the team's own.
+      tags:
+      - checklist-starters
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChecklistStarter'
+          description: ''
   /api/checklist-templates/:
     get:
       operationId: checklist_templates_list
@@ -990,6 +1009,26 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/evaluation-starters/:
+    get:
+      operationId: evaluation_starters_list
+      description: |-
+        The forms that ship with Fletchr, in the language of the request. A coach starts a new form from one; nothing is
+        saved until they save it as the team's own. The criteria come with their keys, so the team's copy reads in the
+        language of each member as long as a text is unchanged.
+      tags:
+      - evaluation-starters
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FormStarter'
+          description: ''
   /api/evaluation-templates/{id}/:
     get:
       operationId: evaluation_templates_retrieve
@@ -3760,8 +3799,9 @@ paths:
   /api/teams/{team_id}/evaluation-templates/:
     get:
       operationId: teams_evaluation_templates_list
-      description: The forms of a team, newest version of each. Every member can read
-        them (an archer fills in a self-assessment).
+      description: |-
+        The forms of a team, newest version of each. Every member can read them (an archer fills in a self-assessment).
+        A new team has none: a coach makes one, empty or from a form that ships with Fletchr.
       parameters:
       - in: path
         name: team_id
@@ -5312,6 +5352,40 @@ components:
           type: string
           format: date-time
           description: When the coach ticked it on the phone; now when left out
+    ChecklistItem:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Made by the server for a new item; stays the same afterwards
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 1000
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/Kind569Enum'
+          default: tick
+        options:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          description: The choices of a `choice` item
+        field:
+          allOf:
+          - $ref: '#/components/schemas/FieldEnum'
+          description: |-
+            A `choice` item that is this field of the archer's profile
+
+            * `dominant_eye` - dominant_eye
+            * `dominant_hand` - dominant_hand
+      required:
+      - title
     ChecklistItemRequest:
       type: object
       properties:
@@ -5407,6 +5481,26 @@ components:
           type: string
           default: ''
           maxLength: 4000
+    ChecklistSection:
+      type: object
+      properties:
+        key:
+          type: string
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 150
+        text:
+          type: string
+          default: ''
+          description: Shown above the items, e.g. reference values
+          maxLength: 4000
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItem'
+      required:
+      - title
     ChecklistSectionRequest:
       type: object
       properties:
@@ -5447,6 +5541,27 @@ components:
       - key
       - text
       - title
+    ChecklistStarter:
+      type: object
+      description: |-
+        A checklist that ships with Fletchr, as the editor starts from it: sections and items without keys (the team's copy
+        gets its own).
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistSection'
+      required:
+      - description
+      - key
+      - name
+      - sections
     ChecklistTemplate:
       type: object
       properties:
@@ -5589,6 +5704,37 @@ components:
           maxLength: 1000
       required:
       - text
+    Criterion:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Stays the same through the versions; made from the label for
+            a new criterion
+          maxLength: 40
+        label:
+          type: string
+          maxLength: 100
+        group:
+          type: string
+          default: ''
+          maxLength: 60
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        low:
+          type: string
+          default: ''
+          description: What the lowest rating looks like
+          maxLength: 150
+        high:
+          type: string
+          default: ''
+          description: What the highest rating looks like
+          maxLength: 150
+      required:
+      - label
     CriterionRequest:
       type: object
       properties:
@@ -6320,6 +6466,28 @@ components:
       description: |-
         * `dominant_eye` - dominant_eye
         * `dominant_hand` - dominant_hand
+    FormStarter:
+      type: object
+      description: A form that ships with Fletchr, as the editor starts from it.
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        scale:
+          type: integer
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/Criterion'
+      required:
+      - criteria
+      - description
+      - key
+      - name
+      - scale
     Friends:
       type: object
       properties:

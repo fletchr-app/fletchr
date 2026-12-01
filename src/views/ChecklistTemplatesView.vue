@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { alertController, IonButton } from '@ionic/vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
@@ -8,9 +8,10 @@ import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
 import ChecklistTemplateEditor from '@/components/ChecklistTemplateEditor.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import StarterPicker from '@/components/StarterPicker.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
-import { type ChecklistTemplate, draftBody, draftOf, itemCount, type TemplateDraft } from '@/lib/checklist'
+import { type ChecklistStarter, type ChecklistTemplate, draftBody, draftOf, draftOfStarter, itemCount, type TemplateDraft } from '@/lib/checklist'
 import { errorMessage } from '@/lib/errors'
 
 // The checklists of a team: coaches build them (sections with items to tick, choose or fill in) and assign them to archers on
@@ -25,17 +26,36 @@ const templates = useRemote(async () => (await api.GET('/api/teams/{team_id}/che
 const editing = ref<TemplateDraft | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
+// A new checklist starts with the choice: empty or one that ships with Fletchr (#202).
+const picking = ref(false)
+const starters = ref<ChecklistStarter[] | null>(null)
+const startersError = ref<string | null>(null)
+const offers = computed(() => starters.value?.map((s) => ({ ...s, summary: t('checklist.summary', { sections: s.sections.length, items: itemCount(s.sections) }) })) ?? null)
 
 function edit(template: ChecklistTemplate) {
   error.value = null
   editing.value = draftOf(template)
 }
-function create() {
+async function create() {
   error.value = null
-  editing.value = draftOf()
+  picking.value = true
+  if (starters.value) return
+  startersError.value = null
+  try {
+    const r = await api.GET('/api/checklist-starters/')
+    if (r.data) starters.value = r.data
+    else startersError.value = errorMessage(r.error)
+  } catch {
+    startersError.value = t('common.serverNotReachable')
+  }
 }
-// "New checklist" from the team page opens the empty editor straight away.
-if (route.query.new === '1') create()
+function start(key: string | null) {
+  const starter = starters.value?.find((s) => s.key === key)
+  editing.value = starter ? draftOfStarter(starter) : draftOf()
+  picking.value = false
+}
+// "New checklist" from the team page starts with the choice straight away.
+if (route.query.new === '1') void create()
 
 async function save() {
   const e = editing.value!
@@ -86,7 +106,11 @@ async function remove() {
   <AppPage :title="$t('checklist.templatesTitle')">
     <div class="screen">
       <ErrorText :message="templates.error.value" />
-      <template v-if="!editing">
+      <template v-if="picking">
+        <StarterPicker :starters="offers" :loading="!starters && !startersError" :error="startersError" @pick="start" />
+        <AppButton secondary @click="picking = false">{{ $t('common.cancel') }}</AppButton>
+      </template>
+      <template v-else-if="!editing">
         <div v-if="templates.loading.value && !templates.data.value">{{ $t('common.loading') }}</div>
         <div v-for="tpl in templates.data.value" :key="tpl.id" class="d-flex align-items-center justify-content-between gap-2">
           <div>

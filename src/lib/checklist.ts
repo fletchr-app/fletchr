@@ -8,6 +8,8 @@ export type ChecklistItem = components['schemas']['ChecklistItemView'];
 export type ChecklistEntry = components['schemas']['ChecklistEntry'];
 export type ItemKind = ChecklistItem['kind'];
 export type ProfileField = NonNullable<ChecklistItem['field']>;
+/** A checklist that ships with Fletchr (#202): the editor starts from it, its sections and items have no keys yet. */
+export type ChecklistStarter = components['schemas']['ChecklistStarter'];
 
 export const KINDS: ItemKind[] = ['tick', 'choice', 'value'];
 export const PROFILE_FIELDS: ProfileField[] = ['dominant_eye', 'dominant_hand'];
@@ -31,7 +33,7 @@ export type EditorSection = { key?: string; title: string; text: string; items: 
 export const newItem = (): EditorItem => ({ title: '', description: '', kind: 'tick', options: '', field: 'dominant_eye' });
 export const newSection = (): EditorSection => ({ title: '', text: '', items: [newItem()] });
 
-export function toEditor(sections: ChecklistSection[]): EditorSection[] {
+export function toEditor(sections: (ChecklistSection | ChecklistStarter['sections'][number])[]): EditorSection[] {
   return sections.map((s) => ({
     key: s.key,
     title: s.title,
@@ -79,6 +81,9 @@ export const draftOf = (template?: Pick<ChecklistTemplate, 'id' | 'name' | 'desc
     ? { id: template.id, name: template.name, description: template.description ?? '', sections: toEditor(template.sections) }
     : { id: null, name: '', description: '', sections: [newSection()] };
 
+/** A new template that starts from a checklist Fletchr ships: saving makes it the team's own. */
+export const draftOfStarter = (starter: ChecklistStarter): TemplateDraft => ({ id: null, name: starter.name, description: starter.description, sections: toEditor(starter.sections) });
+
 /** What saving would send, as text: equal texts mean nothing to save (an empty row added by mistake is no change). */
 export const draftSignature = (d: TemplateDraft) => JSON.stringify([d.name.trim(), d.description.trim(), fromEditor(d.sections)]);
 
@@ -119,7 +124,7 @@ export async function eachInTurn<T>(targets: T[], one: (target: T) => Promise<bo
 export const sectionSpans = (sections: Pick<ChecklistSection, 'key' | 'title' | 'items'>[]) =>
   sections.filter((s) => (s.items?.length ?? 0) > 0).map((s) => ({ key: s.key, title: s.title, span: s.items!.length }));
 
-export const itemCount =(sections: Pick<ChecklistSection, 'items'>[]) => sections.reduce((n, s) => n + (s.items?.length ?? 0), 0);
+export const itemCount = (sections: { items?: unknown[] }[]) => sections.reduce((n, s) => n + (s.items?.length ?? 0), 0);
 
 /** Moves an element of a list to another place (for the up and down buttons). */
 export function moved<T>(list: T[], from: number, to: number): T[] {

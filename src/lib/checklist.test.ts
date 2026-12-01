@@ -4,7 +4,9 @@ import {
   canHaveLists,
   type Checklist,
   type ChecklistSection,
+  draftBody,
   draftOf,
+  draftOfStarter,
   draftSignature,
   eachInTurn,
   fromEditor,
@@ -97,6 +99,21 @@ describe('draft', () => {
   })
   it('starts a new template with one empty section', () => {
     expect(draftOf()).toMatchObject({ id: null, name: '', sections: [{ title: '', items: [{ title: '' }] }] })
+  })
+  it('starts a new template from a checklist Fletchr ships, without keys', () => {
+    const starter = {
+      key: 'beginners',
+      name: 'Course',
+      description: 'Six lessons',
+      sections: [{ title: 'Lesson 1', text: '', items: [{ title: 'Eye', description: '', kind: 'choice' as const, options: [], field: 'dominant_eye' as const }, { title: 'Stance', description: '', kind: 'tick' as const }] }],
+    }
+    const d = draftOfStarter(starter)
+    expect(d.id).toBeNull()
+    expect(draftBody(d)).toEqual({
+      name: 'Course',
+      description: 'Six lessons',
+      sections: [{ title: 'Lesson 1', text: '', items: [{ title: 'Eye', description: '', kind: 'choice', field: 'dominant_eye' }, { title: 'Stance', description: '', kind: 'tick', options: [] }] }],
+    })
   })
 })
 

@@ -9,7 +9,7 @@ A club keeps a booklet for new archers: per lesson a few things the coach explai
 ## Decisions (2026-11-30)
 
 - **Two features, not one model with homework.** A checklist item is "can do this", ticked by a coach, over weeks without a due date. Homework is "do this by then", ticked by the archer. They may share attachments and templates later; a checklist item may point to homework once #177 exists.
-- **The club builds its templates itself** (coaches of the team), no template shipped with Fletchr.
+- **The club builds its templates itself** (coaches of the team). Since #202 (2026-12-01) "New checklist" can start from a checklist that ships with Fletchr instead of an empty one: a beginners' course in six lessons (lesson 6 only the range's safety rules and range rules; coaches add their own), following the structure of a club's beginners' booklet in our own words (no health data, no privacy page; dominant eye and bow hand are the profile fields). The coach changes it and saves it as the team's own; nothing links back. Kept in the repository (`server/checklists/starters.py`, texts through gettext, so English and German), served by `GET /api/checklist-starters/`, the same list in the app and the browser.
 - **Copy on assignment:** a list takes a copy of the template as it is. Later edits of the template change only lists assigned after them.
 - **Several lists per archer** (a beginners' course now, a licence later), each from its own template.
 - **No date entry.** Each tick stores who ticked and when; the list shows it ("Anna, 12 Nov"). The lessons of the booklet become sections without a date field.

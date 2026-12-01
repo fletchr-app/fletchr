@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { average, byDate, formBody, formDraftOf, formSignature, groupCriteria, historyCriteria, latestByArcher, moved, newCriterionRow, newGroup, ratingOf, ratings, toScores } from './evaluation.ts';
+import { average, byDate, formBody, formDraftOf, formDraftOfStarter, formSignature, groupCriteria, historyCriteria, latestByArcher, moved, newCriterionRow, newGroup, ratingOf, ratings, toScores } from './evaluation.ts';
 
 test('criteria are grouped in the order the groups first appear', () => {
   const g = groupCriteria([{ group: 'A', n: 1 }, { group: 'B', n: 2 }, { group: 'A', n: 3 }]);
@@ -67,6 +67,12 @@ test('a new form starts with one empty group; the signature changes only when th
   assert.equal(formSignature(d), before);
   d.groups[0]!.rows[0]!.label = 'Stance';
   assert.notEqual(formSignature(d), before);
+});
+
+test('a form Fletchr ships becomes a new form that keeps its keys', () => {
+  const d = formDraftOfStarter({ key: 'technique', name: 'Technique', description: '', scale: 5, criteria: [crit('pre_back', 'Pre'), crit('hold_anchor', 'Hold')] });
+  assert.equal(d.id, null);
+  assert.deepEqual(formBody(d).criteria.map((c) => c.key), ['pre_back', 'hold_anchor']);
 });
 
 test('the latest evaluation per archer is by date, then by change; history runs oldest first', () => {

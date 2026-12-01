@@ -1,6 +1,8 @@
 // Evaluations: a form (criteria in groups, rated 1 to `scale`) filled in for an archer on a date.
 
 export type Criterion = { key: string; label: string; group: string; description: string; low: string; high: string }
+/** A form that ships with Fletchr (#202). Its criteria carry the keys of the built-in texts, so the team's copy keeps them. */
+export type FormStarter = { key: string; name: string; description: string; scale: number; criteria: Criterion[] }
 export type RatedScore = { criterion: string; rating: number; comment?: string; media?: string | null; frame?: number | null; time_ms?: number | null }
 
 /** The criteria in the order of the form, with the groups in the order they first appear. */
@@ -48,7 +50,7 @@ let nextRef = 0
 export const newCriterionRow = (): CriterionRow => ({ label: '', description: '', low: '', high: '' })
 export const newGroup = (): FormGroup => ({ ref: ++nextRef, title: '', rows: [newCriterionRow()] })
 
-export function formDraftOf(form?: { id: number; name: string; criteria: Criterion[] }): FormDraft {
+export function formDraftOf(form?: { id: number | null; name: string; criteria: Criterion[] }): FormDraft {
   if (!form) return { id: null, name: '', groups: [newGroup()] }
   const groups = groupCriteria(form.criteria).map((g) => ({
     ref: ++nextRef,
@@ -57,6 +59,9 @@ export function formDraftOf(form?: { id: number; name: string; criteria: Criteri
   }))
   return { id: form.id, name: form.name, groups: groups.length ? groups : [newGroup()] }
 }
+
+/** A new form that starts from one Fletchr ships: saving makes it the team's own. */
+export const formDraftOfStarter = (starter: FormStarter): FormDraft => formDraftOf({ id: null, name: starter.name, criteria: starter.criteria })
 
 /** What the server takes: criteria in the order of the groups, each with its group's title. Rows without a label are left out. */
 export function formBody(d: FormDraft) {

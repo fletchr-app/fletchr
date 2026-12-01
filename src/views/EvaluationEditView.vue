@@ -44,6 +44,8 @@ const key = `${kind}-${archerId}-${editId ?? 'new'}`
 
 const teams = ref<{ id: number; name: string }[]>([])
 const templates = ref<Template[]>([])
+// The server says the team has no form yet (teams start without one since #202), as opposed to a phone without a connection.
+const noForms = ref(false)
 const existing = ref<Evaluation | null>(null)
 const loadError = ref<string | null>(null)
 const error = ref<string | null>(null)
@@ -81,6 +83,7 @@ async function loadTemplates() {
     /* no connection: the forms the phone has seen */
   }
   templates.value = data ?? cache.state.value.templates[String(id)] ?? []
+  noForms.value = data?.length === 0
   if (draft.value && !templates.value.some((x) => x.id === draft.value!.templateId)) draft.value.templateId = templates.value[0]?.id ?? null
 }
 /** What a change to this evaluation that has not gone up yet says, so that opening the form again shows it and not the older copy. */
@@ -232,6 +235,12 @@ const VISIBILITY = computed<{ value: 'shared' | 'coach_only'; label: string }[]>
           :options="templates.map((x) => ({ value: String(x.id), label: x.name }))"
           @update:model-value="draft.templateId = Number($event)"
         />
+        <template v-if="!existing && noForms">
+          <div class="muted">{{ kind === 'self' ? $t('evaluations.noFormSelf') : $t('evaluations.noFormCoach') }}</div>
+          <AppButton v-if="kind === 'coach' && teamId" :router-link="`/team/${teamId}/forms`">{{ $t('evaluations.formsTitle') }}</AppButton>
+          <AppButton secondary @click="cancel">{{ $t('common.cancel') }}</AppButton>
+        </template>
+        <template v-else>
         <div v-if="!existing && templates.length === 0" class="muted">{{ $t('evaluations.noFormOffline') }}</div>
         <FormField v-model="draft.date" type="date" :label="$t('evaluations.date')" />
         <div v-if="existing" class="faint">{{ $t('evaluations.formVersion', { name: existing.template_name, version: existing.version }) }}</div>
@@ -259,6 +268,7 @@ const VISIBILITY = computed<{ value: 'shared' | 'coach_only'; label: string }[]>
         <ErrorText :message="error" />
         <AppButton :busy="busy" @click="save">{{ $t('common.save') }}</AppButton>
         <AppButton secondary @click="cancel">{{ $t('common.cancel') }}</AppButton>
+        </template>
       </template>
       <div v-else-if="!loadError">{{ $t('common.loading') }}</div>
     </div>

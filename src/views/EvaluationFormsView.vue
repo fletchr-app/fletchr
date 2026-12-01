@@ -8,11 +8,12 @@ import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
+import StarterPicker from '@/components/StarterPicker.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
 import type { components } from '@/lib/api-types'
 import { errorMessage } from '@/lib/errors'
-import { type Criterion, moved } from '@/lib/evaluation'
+import { type Criterion, type FormStarter, moved } from '@/lib/evaluation'
 
 type Template = components['schemas']['Template']
 type Row = { key?: string; label: string; group: string; description: string; low: string; high: string }
@@ -29,6 +30,11 @@ const editing = ref<{ id: number | null; name: string; rows: Row[] } | null>(nul
 const busy = ref(false)
 const error = ref<string | null>(null)
 const confirmDelete = ref(false)
+// A new form starts with the choice: empty or one that ships with Fletchr (#202).
+const picking = ref(false)
+const starters = ref<FormStarter[] | null>(null)
+const startersError = ref<string | null>(null)
+const offers = computed(() => starters.value?.map((s) => ({ ...s, summary: t('starters.formSummary', { n: s.criteria.length, scale: s.scale }) })) ?? null)
 
 const rowOf = (c: Partial<Criterion>): Row => ({ key: c.key, label: c.label ?? '', group: c.group ?? '', description: c.description ?? '', low: c.low ?? '', high: c.high ?? '' })
 function edit(form: Template) {
@@ -36,9 +42,24 @@ function edit(form: Template) {
   confirmDelete.value = false
   editing.value = { id: form.id, name: form.name, rows: (form.criteria as Criterion[]).map(rowOf) }
 }
-function create() {
+async function create() {
   error.value = null
-  editing.value = { id: null, name: '', rows: [rowOf({})] }
+  picking.value = true
+  if (starters.value) return
+  startersError.value = null
+  try {
+    const r = await api.GET('/api/evaluation-starters/')
+    if (r.data) starters.value = r.data.map((s) => ({ ...s, criteria: s.criteria as Criterion[] }))
+    else startersError.value = errorMessage(r.error)
+  } catch {
+    startersError.value = t('common.serverNotReachable')
+  }
+}
+function start(key: string | null) {
+  const starter = starters.value?.find((s) => s.key === key)
+  // The criteria keep their keys, so the team's copy reads in each member's language while a text is unchanged.
+  editing.value = starter ? { id: null, name: starter.name, rows: starter.criteria.map(rowOf) } : { id: null, name: '', rows: [rowOf({})] }
+  picking.value = false
 }
 const lastGroup = computed(() => editing.value?.rows.at(-1)?.group ?? '')
 function addRow() {
@@ -85,8 +106,13 @@ async function remove() {
   <AppPage :title="$t('evaluations.formsTitle')">
     <div class="screen">
       <ErrorText :message="forms.error.value" />
-      <template v-if="!editing">
+      <template v-if="picking">
+        <StarterPicker :starters="offers" :loading="!starters && !startersError" :error="startersError" @pick="start" />
+        <AppButton secondary @click="picking = false">{{ $t('common.cancel') }}</AppButton>
+      </template>
+      <template v-else-if="!editing">
         <div v-if="forms.loading.value && !forms.data.value">{{ $t('common.loading') }}</div>
+        <div v-if="forms.data.value?.length === 0" class="muted">{{ $t('evaluations.noForms') }}</div>
         <div v-for="f in forms.data.value" :key="f.id" class="d-flex align-items-center justify-content-between gap-2">
           <div>
             <div class="fw-semibold">{{ f.name }}</div>

@@ -4,6 +4,8 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+- **Ready-made checklists and forms** (#202): "New checklist" and "New form" (app and browser) start empty or from one that ships with Fletchr: a beginners' course in six lessons (safety rules, the shot, bow, arrows and equipment, tournaments, the range) and the shooting technique form. Pick one, change it, save it as your team's own. **New teams start without an evaluation form**; teams that have the shooting technique form keep it. Server: `GET /api/checklist-starters/`, `GET /api/evaluation-starters/`.
+
 - **Fix: coaches open the profiles of archers without an account again.** Since 0.32.0 such a profile said "You cannot see this profile" and its trainings could not be loaded: these profiles are never active (nobody signs in as them), and the profile page only let active accounts through. A deactivated account stays closed.
 
 - **Coach tools in the browser: evaluations** (#203): coaches create and edit evaluation forms at the desk (groups on the left, criteria on the right; Enter in a criterion adds the next one, leaving with unsaved changes asks; a form with evaluations cannot be deleted, as in the app), read a team table per form (each archer's latest coach evaluation, criteria grouped, with date and average) and an archer's history with that form (all coach evaluations side by side, with comment and goals). Rating stays in the app; self-assessments are not shown in the browser yet. Server: `GET /api/evaluations/?template=` (every version of a form). The phone is unchanged.

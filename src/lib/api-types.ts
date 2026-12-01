@@ -213,6 +213,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checklist-starters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The checklists that ship with Fletchr, in the language of the request. A coach starts a new checklist from one;
+         *     nothing is saved until they save it as the team's own.
+         */
+        get: operations["checklist_starters_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checklist-templates/": {
         parameters: {
             query?: never;
@@ -388,6 +408,27 @@ export interface paths {
         post?: never;
         /** @description Remove this phone. Only the caller's own; a token that is unknown or someone else's is answered the same. */
         delete: operations["devices_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation-starters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The forms that ship with Fletchr, in the language of the request. A coach starts a new form from one; nothing is
+         *     saved until they save it as the team's own. The criteria come with their keys, so the team's copy reads in the
+         *     language of each member as long as a text is unchanged.
+         */
+        get: operations["evaluation_starters_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1612,7 +1653,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The forms of a team, newest version of each. Every member can read them (an archer fills in a self-assessment). */
+        /**
+         * @description The forms of a team, newest version of each. Every member can read them (an archer fills in a self-assessment).
+         *     A new team has none: a coach makes one, empty or from a form that ships with Fletchr.
+         */
         get: operations["teams_evaluation_templates_list"];
         put?: never;
         post: operations["teams_evaluation_templates_create"];
@@ -2377,6 +2421,24 @@ export interface components {
              */
             ticked_at?: string;
         };
+        ChecklistItem: {
+            /** @description Made by the server for a new item; stays the same afterwards */
+            key?: string;
+            title: string;
+            /** @default  */
+            description: string;
+            /** @default tick */
+            kind: components["schemas"]["Kind569Enum"];
+            /** @description The choices of a `choice` item */
+            options?: string[];
+            /**
+             * @description A `choice` item that is this field of the archer's profile
+             *
+             *     * `dominant_eye` - dominant_eye
+             *     * `dominant_hand` - dominant_hand
+             */
+            field?: components["schemas"]["FieldEnum"];
+        };
         ChecklistItemRequest: {
             /** @description Made by the server for a new item; stays the same afterwards */
             key?: string;
@@ -2419,6 +2481,16 @@ export interface components {
             /** @default  */
             work_on: string;
         };
+        ChecklistSection: {
+            key?: string;
+            title: string;
+            /**
+             * @description Shown above the items, e.g. reference values
+             * @default
+             */
+            text: string;
+            items?: components["schemas"]["ChecklistItem"][];
+        };
         ChecklistSectionRequest: {
             key?: string;
             title: string;
@@ -2434,6 +2506,16 @@ export interface components {
             title: string;
             text: string;
             items: components["schemas"]["ChecklistItemView"][];
+        };
+        /**
+         * @description A checklist that ships with Fletchr, as the editor starts from it: sections and items without keys (the team's copy
+         *     gets its own).
+         */
+        ChecklistStarter: {
+            key: string;
+            name: string;
+            description: string;
+            sections: components["schemas"]["ChecklistSection"][];
         };
         ChecklistTemplate: {
             readonly id: number;
@@ -2489,6 +2571,25 @@ export interface components {
         CommentRequest: {
             /** @description Plain text, at most 1000 characters */
             text: string;
+        };
+        Criterion: {
+            /** @description Stays the same through the versions; made from the label for a new criterion */
+            key?: string;
+            label: string;
+            /** @default  */
+            group: string;
+            /** @default  */
+            description: string;
+            /**
+             * @description What the lowest rating looks like
+             * @default
+             */
+            low: string;
+            /**
+             * @description What the highest rating looks like
+             * @default
+             */
+            high: string;
         };
         CriterionRequest: {
             /** @description Stays the same through the versions; made from the label for a new criterion */
@@ -2822,6 +2923,14 @@ export interface components {
          * @enum {string}
          */
         FieldEnum: "dominant_eye" | "dominant_hand";
+        /** @description A form that ships with Fletchr, as the editor starts from it. */
+        FormStarter: {
+            key: string;
+            name: string;
+            description: string;
+            scale: number;
+            criteria: components["schemas"]["Criterion"][];
+        };
         Friends: {
             friends: components["schemas"]["Person"][];
             received: components["schemas"]["Person"][];
@@ -4674,6 +4783,25 @@ export interface operations {
             };
         };
     };
+    checklist_starters_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistStarter"][];
+                };
+            };
+        };
+    };
     checklist_templates_list: {
         parameters: {
             query?: never;
@@ -5062,6 +5190,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    evaluation_starters_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormStarter"][];
+                };
             };
         };
     };

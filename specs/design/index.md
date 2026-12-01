@@ -9,7 +9,7 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [screens.md](screens.md): archer and coach screens.
 - [arrow-plotting.md](arrow-plotting.md): end-by-end plotting on the face, built-in faces, scoring rules.
 - [statistics.md](statistics.md): what is computed and where.
-- [evaluations.md](evaluations.md): structured check-ups, default form, sharing, trends.
+- [evaluations.md](evaluations.md): structured check-ups, ready-made form (#202), sharing, trends.
 - [stack.md](stack.md): app, UI and backend stack, builds, languages.
 - [offline-sync.md](offline-sync.md): offline logging and idempotent session upload.
 - [media-and-video-player.md](media-and-video-player.md): phone-side conversion, storage, frame-by-frame player.
