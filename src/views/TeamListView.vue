@@ -23,7 +23,12 @@ function pick(id: number) {
   void localStore.set(KEY, String(id))
 }
 
-onIonViewWillEnter(() => void load(false))
+// Back from an editor (a new badge, checklist or form): the team's page reads its sections again.
+const home = ref<InstanceType<typeof TeamHome> | null>(null)
+onIonViewWillEnter(() => {
+  void load(false)
+  home.value?.reload()
+})
 </script>
 
 <template>
@@ -37,7 +42,7 @@ onIonViewWillEnter(() => void load(false))
         <IonChip v-for="t in teams" :key="t.id" class="m-0" :outline="t.id !== team?.id" :class="{ selected: t.id === team?.id }" @click="pick(t.id)">{{ t.name }}</IonChip>
       </div>
       <template v-if="team">
-        <TeamHome v-if="team.my_role !== 'archer'" :key="team.id" :team="team" />
+        <TeamHome v-if="team.my_role !== 'archer'" ref="home" :key="team.id" :team="team" />
         <div v-else class="d-flex flex-column gap-2">
           <AppButton secondary :router-link="`/team/${team.id}/agenda`">{{ $t('schedule.agenda') }}</AppButton>
           <TeamRoster :key="team.id" :team-id="team.id" />

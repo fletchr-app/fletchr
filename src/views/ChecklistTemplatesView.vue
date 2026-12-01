@@ -22,6 +22,7 @@ const route = useRoute()
 const { api } = useAuth()
 const teamId = Number(route.params.id)
 
+const badges = useRemote(async () => (await api.GET('/api/teams/{team_id}/badges/', { params: { path: { team_id: teamId } } })).data ?? null)
 const templates = useRemote(async () => (await api.GET('/api/teams/{team_id}/checklist-templates/', { params: { path: { team_id: teamId } } })).data ?? null)
 const editing = ref<TemplateDraft | null>(null)
 const busy = ref(false)
@@ -126,7 +127,7 @@ async function remove() {
         <AppButton @click="create">{{ $t('checklist.newTemplate') }}</AppButton>
         <div class="faint">{{ $t('checklist.copyHint') }}</div>
       </template>
-      <ChecklistTemplateEditor v-else v-model="editing" :busy="busy" @save="save" @discard="editing = null" @delete="remove">
+      <ChecklistTemplateEditor v-else v-model="editing" :busy="busy" :badges="badges.data.value ?? []" @save="save" @discard="editing = null" @delete="remove">
         <ErrorText :message="error" />
       </ChecklistTemplateEditor>
     </div>

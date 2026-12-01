@@ -51,6 +51,7 @@ const router = createRouter({
     { path: '/team/:id', component: () => import('@/views/TeamManageView.vue'), meta: { title: 'Team', auth: 'account' } },
     { path: '/team/:id/agenda', component: () => import('@/views/AgendaView.vue'), meta: { title: 'Schedule', auth: 'account' } },
     { path: '/team/:id/checklists', component: () => import('@/views/ChecklistTemplatesView.vue'), meta: { title: 'Checklists', auth: 'account' } },
+    { path: '/team/:id/badges', component: () => import('@/views/TeamBadgesView.vue'), meta: { title: 'Badges', auth: 'account' } },
     { path: '/team/:id/checklists/:template/grid', component: () => import('@/views/ChecklistGridView.vue'), meta: { title: 'Checklist grid', auth: 'account' } },
     { path: '/checklists/:uid', component: () => import('@/views/ChecklistView.vue'), meta: { title: 'Checklist', auth: 'account' } },
     { path: '/team/:id/forms', component: () => import('@/views/EvaluationFormsView.vue'), meta: { title: 'Evaluation forms', auth: 'account' } },

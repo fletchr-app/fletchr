@@ -74,21 +74,22 @@ export function fromEditor(sections: EditorSection[]) {
 }
 
 /** A template in the editor: `id` is null for a new one. */
-export type TemplateDraft = { id: number | null; name: string; description: string; sections: EditorSection[] };
+/** `badge`: the team's badge offered when a list is complete (#194), or null. */
+export type TemplateDraft = { id: number | null; name: string; description: string; badge: number | null; sections: EditorSection[] };
 
-export const draftOf = (template?: Pick<ChecklistTemplate, 'id' | 'name' | 'description' | 'sections'>): TemplateDraft =>
+export const draftOf = (template?: Pick<ChecklistTemplate, 'id' | 'name' | 'description' | 'sections'> & { badge?: number | null }): TemplateDraft =>
   template
-    ? { id: template.id, name: template.name, description: template.description ?? '', sections: toEditor(template.sections) }
-    : { id: null, name: '', description: '', sections: [newSection()] };
+    ? { id: template.id, name: template.name, description: template.description ?? '', badge: template.badge ?? null, sections: toEditor(template.sections) }
+    : { id: null, name: '', description: '', badge: null, sections: [newSection()] };
 
 /** A new template that starts from a checklist Fletchr ships: saving makes it the team's own. */
-export const draftOfStarter = (starter: ChecklistStarter): TemplateDraft => ({ id: null, name: starter.name, description: starter.description, sections: toEditor(starter.sections) });
+export const draftOfStarter = (starter: ChecklistStarter): TemplateDraft => ({ id: null, name: starter.name, description: starter.description, badge: null, sections: toEditor(starter.sections) });
 
 /** What saving would send, as text: equal texts mean nothing to save (an empty row added by mistake is no change). */
-export const draftSignature = (d: TemplateDraft) => JSON.stringify([d.name.trim(), d.description.trim(), fromEditor(d.sections)]);
+export const draftSignature = (d: TemplateDraft) => JSON.stringify([d.name.trim(), d.description.trim(), d.badge, fromEditor(d.sections)]);
 
 /** The template body for the server. */
-export const draftBody = (d: TemplateDraft) => ({ name: d.name, description: d.description, sections: fromEditor(d.sections) });
+export const draftBody = (d: TemplateDraft) => ({ name: d.name, description: d.description, badge: d.badge, sections: fromEditor(d.sections) });
 
 /** Who a list can be assigned to: archers, and coaches who also shoot (the server's rule, `note_teams`). */
 export const canHaveLists = (m: { role: string; also_shoots?: boolean }) => m.role === 'archer' || !!m.also_shoots;

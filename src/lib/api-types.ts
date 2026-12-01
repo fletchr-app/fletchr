@@ -126,6 +126,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/badges/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change name, description, icon or colour. Archers who have it keep it and show the new look. */
+        put: operations["badges_update"];
+        post?: never;
+        /** @description Deletes the badge and takes it back from everyone who has it. */
+        delete: operations["badges_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/badges/{id}/awards/{user_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Award the badge. Safe to repeat: an archer who has it keeps the first award. The archer gets a push. */
+        put: operations["badges_awards_update"];
+        post?: never;
+        /** @description Take the badge back. Safe to repeat. */
+        delete: operations["badges_awards_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blocks/": {
         parameters: {
             query?: never;
@@ -1164,6 +1200,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{user_id}/awardable-badges/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The badges you may award to this archer, with who has them: those of the teams you coach them in. */
+        get: operations["people_awardable_badges_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/people/{user_id}/block/": {
         parameters: {
             query?: never;
@@ -1629,6 +1682,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/badges/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The badges of a team, with who has them. Every member reads them. */
+        get: operations["teams_badges_list"];
+        put?: never;
+        post: operations["teams_badges_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/checklist-templates/": {
         parameters: {
             query?: never;
@@ -1965,6 +2035,8 @@ export interface components {
             arrows_7d: number;
             /** @description Empty if there is no picture or the viewer may not see it; opens for an hour */
             avatar_url: string;
+            /** @description Badges their coaches awarded them, oldest first */
+            badges: components["schemas"]["HeldBadge"][];
         };
         ArrowOffset: {
             /** @description The number on the arrow */
@@ -2164,6 +2236,27 @@ export interface components {
              * @description A JPEG of about 256 px, at most 512 KB
              */
             file: string;
+        };
+        Badge: {
+            readonly id: number;
+            team: number;
+            name: string;
+            description?: string;
+            /** @description An icon of shared/badges.json */
+            icon: string;
+            /** @description A colour of shared/badges.json */
+            color: string;
+            /** @description The archers who have it */
+            readonly holders: number[];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        BadgeWriteRequest: {
+            name: string;
+            /** @default  */
+            description: string;
+            icon: string;
+            color: string;
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -2522,6 +2615,8 @@ export interface components {
             team: number;
             name: string;
             description?: string;
+            /** @description The team's badge offered when a list is complete, or null */
+            badge?: number | null;
             readonly sections: components["schemas"]["ChecklistSectionView"][];
             /** Format: date-time */
             readonly created_at: string;
@@ -2533,6 +2628,8 @@ export interface components {
             /** @default  */
             description: string;
             sections: components["schemas"]["ChecklistSectionRequest"][];
+            /** @description A badge of the same team, or null; left out keeps it */
+            badge?: number | null;
         };
         ClaimCode: {
             readonly code: string;
@@ -2955,6 +3052,19 @@ export interface components {
             /** @description Whether the server can send push notifications */
             push: boolean;
         };
+        /** @description A badge as it shows next to an archer: on the profile, in the roster. */
+        HeldBadge: {
+            /** @description The badge */
+            id: number;
+            name: string;
+            description: string;
+            icon: string;
+            color: string;
+            team_name: string;
+            /** Format: date-time */
+            awarded_at: string;
+            awarded_by_name: string;
+        };
         Invite: {
             readonly id: number;
             readonly code: string;
@@ -3134,6 +3244,8 @@ export interface components {
             readonly joined_at: string;
             /** @description Empty if there is no picture or the viewer may not see it; opens for an hour */
             readonly avatar_url: string;
+            /** @description Badges their coaches awarded them, oldest first */
+            readonly badges: components["schemas"]["HeldBadge"][];
         };
         MembershipSettings: {
             also_shoots?: boolean;
@@ -3495,6 +3607,8 @@ export interface components {
             blocked: boolean;
             /** @description You may block them: an account other than yours */
             can_block: boolean;
+            /** @description Badges their coaches awarded them, oldest first */
+            badges: components["schemas"]["HeldBadge"][];
         };
         Positions: {
             owner: number;
@@ -3561,6 +3675,8 @@ export interface components {
             push_comments?: boolean;
             /** @description Notify me when somebody sends me a friend request or accepts mine */
             push_friends?: boolean;
+            /** @description Notify me when a coach awards me a badge */
+            push_badges?: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
             readonly video_allowed: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
@@ -3621,6 +3737,8 @@ export interface components {
             push_comments?: boolean;
             /** @description Notify me when somebody sends me a friend request or accepts mine */
             push_friends?: boolean;
+            /** @description Notify me when a coach awards me a badge */
+            push_badges?: boolean;
         };
         Ranking: {
             days: number;
@@ -3700,6 +3818,8 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             /** @description Empty if there is no picture or the viewer may not see it; opens for an hour */
             readonly avatar_url: string;
+            /** @description Badges their coaches awarded them, oldest first */
+            readonly badges: components["schemas"]["HeldBadge"][];
         };
         Score: {
             criterion: string;
@@ -4555,6 +4675,104 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RegisterResponse"];
                 };
+            };
+        };
+    };
+    badges_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BadgeWriteRequest"];
+                "multipart/form-data": components["schemas"]["BadgeWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
+                };
+            };
+        };
+    };
+    badges_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    badges_awards_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
+                };
+            };
+        };
+    };
+    badges_awards_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6590,6 +6808,27 @@ export interface operations {
             };
         };
     };
+    people_awardable_badges_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"][];
+                };
+            };
+        };
+    };
     people_block_update: {
         parameters: {
             query?: never;
@@ -7555,6 +7794,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaimCode"];
+                };
+            };
+        };
+    };
+    teams_badges_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"][];
+                };
+            };
+        };
+    };
+    teams_badges_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BadgeWriteRequest"];
+                "multipart/form-data": components["schemas"]["BadgeWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
                 };
             };
         };

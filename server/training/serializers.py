@@ -6,6 +6,8 @@ from math import hypot, isfinite
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from badges.serializers import HeldBadgeSerializer
+
 from core.models import display_name
 from equipment.models import ArrowSetRevision, BowRevision, Setup
 from targets.catalogue import get_face
@@ -455,6 +457,7 @@ class ArcherOverviewSerializer(serializers.Serializer):
     last_session = LastSessionSerializer(allow_null=True)
     arrows_7d = serializers.IntegerField(help_text="Arrows shot in sessions started in the last 7 days")
     avatar_url = serializers.CharField(help_text="Empty if there is no picture or the viewer may not see it; opens for an hour")
+    badges = HeldBadgeSerializer(many=True, help_text="Badges their coaches awarded them, oldest first")
 
 
 

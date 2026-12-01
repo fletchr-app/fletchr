@@ -323,6 +323,110 @@ paths:
               schema:
                 $ref: '#/components/schemas/RegisterResponse'
           description: ''
+  /api/badges/{id}/:
+    put:
+      operationId: badges_update
+      description: Change name, description, icon or colour. Archers who have it keep
+        it and show the new look.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - badges
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BadgeWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BadgeWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badge'
+          description: ''
+    delete:
+      operationId: badges_destroy
+      description: Deletes the badge and takes it back from everyone who has it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - badges
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/badges/{id}/awards/{user_id}/:
+    put:
+      operationId: badges_awards_update
+      description: 'Award the badge. Safe to repeat: an archer who has it keeps the
+        first award. The archer gets a push.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - badges
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badge'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badge'
+          description: ''
+    delete:
+      operationId: badges_awards_destroy
+      description: Take the badge back. Safe to repeat.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - badges
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/blocks/:
     get:
       operationId: blocks_list
@@ -2589,6 +2693,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/PersonProfile'
           description: ''
+  /api/people/{user_id}/awardable-badges/:
+    get:
+      operationId: people_awardable_badges_list
+      description: 'The badges you may award to this archer, with who has them: those
+        of the teams you coach them in.'
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - people
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Badge'
+          description: ''
   /api/people/{user_id}/block/:
     put:
       operationId: people_block_update
@@ -3741,6 +3869,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/ClaimCode'
           description: ''
+  /api/teams/{team_id}/badges/:
+    get:
+      operationId: teams_badges_list
+      description: The badges of a team, with who has them. Every member reads them.
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - teams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Badge'
+          description: ''
+    post:
+      operationId: teams_badges_create
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - teams
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BadgeWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BadgeWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badge'
+          description: ''
   /api/teams/{team_id}/checklist-templates/:
     get:
       operationId: teams_checklist_templates_list
@@ -4414,9 +4596,15 @@ components:
           type: string
           description: Empty if there is no picture or the viewer may not see it;
             opens for an hour
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeldBadge'
+          description: Badges their coaches awarded them, oldest first
       required:
       - arrows_7d
       - avatar_url
+      - badges
       - last_session
       - managed
       - name
@@ -4831,6 +5019,69 @@ components:
           description: A JPEG of about 256 px, at most 512 KB
       required:
       - file
+    Badge:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        team:
+          type: integer
+        name:
+          type: string
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 300
+        icon:
+          type: string
+          description: An icon of shared/badges.json
+          maxLength: 40
+        color:
+          type: string
+          description: A colour of shared/badges.json
+          maxLength: 20
+        holders:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: The archers who have it
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - color
+      - created_at
+      - holders
+      - icon
+      - id
+      - name
+      - team
+    BadgeWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        icon:
+          type: string
+          minLength: 1
+          maxLength: 40
+        color:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - color
+      - icon
+      - name
     BlankEnum:
       enum:
       - ''
@@ -5575,6 +5826,10 @@ components:
           maxLength: 150
         description:
           type: string
+        badge:
+          type: integer
+          nullable: true
+          description: The team's badge offered when a list is complete, or null
         sections:
           type: array
           items:
@@ -5610,6 +5865,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ChecklistSectionRequest'
+        badge:
+          type: integer
+          nullable: true
+          description: A badge of the same team, or null; left out keeps it
       required:
       - name
       - sections
@@ -6545,6 +6804,38 @@ components:
       - push
       - status
       - version
+    HeldBadge:
+      type: object
+      description: 'A badge as it shows next to an archer: on the profile, in the
+        roster.'
+      properties:
+        id:
+          type: integer
+          description: The badge
+        name:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        team_name:
+          type: string
+        awarded_at:
+          type: string
+          format: date-time
+        awarded_by_name:
+          type: string
+      required:
+      - awarded_at
+      - awarded_by_name
+      - color
+      - description
+      - icon
+      - id
+      - name
+      - team_name
     Invite:
       type: object
       properties:
@@ -6923,8 +7214,15 @@ components:
           description: Empty if there is no picture or the viewer may not see it;
             opens for an hour
           readOnly: true
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeldBadge'
+          readOnly: true
+          description: Badges their coaches awarded them, oldest first
       required:
       - avatar_url
+      - badges
       - email
       - joined_at
       - managed
@@ -7594,8 +7892,14 @@ components:
         can_block:
           type: boolean
           description: 'You may block them: an account other than yours'
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeldBadge'
+          description: Badges their coaches awarded them, oldest first
       required:
       - avatar_url
+      - badges
       - blocked
       - can_ask
       - can_block
@@ -7717,6 +8021,9 @@ components:
           type: boolean
           description: Notify me when somebody sends me a friend request or accepts
             mine
+        push_badges:
+          type: boolean
+          description: Notify me when a coach awards me a badge
         video_allowed:
           type: boolean
           readOnly: true
@@ -7818,6 +8125,9 @@ components:
           type: boolean
           description: Notify me when somebody sends me a friend request or accepts
             mine
+        push_badges:
+          type: boolean
+          description: Notify me when a coach awards me a badge
     Ranking:
       type: object
       properties:
@@ -7993,8 +8303,15 @@ components:
           description: Empty if there is no picture or the viewer may not see it;
             opens for an hour
           readOnly: true
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeldBadge'
+          readOnly: true
+          description: Badges their coaches awarded them, oldest first
       required:
       - avatar_url
+      - badges
       - name
       - role
       - user_id

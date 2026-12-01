@@ -14,6 +14,7 @@ An archer hears that a coach shared a note or an evaluation, and a coach hears t
 | `team` | someone used an invite or claim code | whoever made the code, if they still coach the team |
 | `friend_request` | a new friend request, at most once a day per pair (`push.RequestNotice`, also after a decline and a new request) | the person asked |
 | `friend_accepted` | a request was accepted, also by asking back | the one who asked |
+| `badge` | a coach awarded a badge (not a repeated award) | the archer; switch `push_badges`, channel `badges`, a tap opens You |
 
 Thumbs up and comments: [thumbs-comments.md](thumbs-comments.md). The two friend types (#180) share the switch `push_friends` and the channel `friends`; a tap opens the Friends screen for a request and the new friend's profile for an acceptance (the data has `request` or `friend`, ids only). Declining, taking back and ending a friendship notify nobody.
 

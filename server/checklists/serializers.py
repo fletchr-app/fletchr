@@ -121,13 +121,15 @@ class ChecklistTemplateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ChecklistTemplate
-        fields = ["id", "team", "name", "description", "sections", "created_at", "updated_at"]
+        fields = ["id", "team", "name", "description", "badge", "sections", "created_at", "updated_at"]
+        extra_kwargs = {"badge": {"help_text": "The team's badge offered when a list is complete, or null"}}
 
 
 class ChecklistTemplateWriteSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150)
     description = serializers.CharField(max_length=4000, required=False, allow_blank=True, default="")
     sections = ChecklistSectionSerializer(many=True)
+    badge = serializers.IntegerField(required=False, allow_null=True, help_text="A badge of the same team, or null; left out keeps it")
 
     def validate_name(self, value):
         value = value.strip()

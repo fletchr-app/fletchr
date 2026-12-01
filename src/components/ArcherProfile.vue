@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppButton from '@/components/AppButton.vue'
+import ArcherBadges from '@/components/ArcherBadges.vue'
 import ArcherChecklists from '@/components/ArcherChecklists.vue'
 import ArcherEquipmentSummary from '@/components/ArcherEquipmentSummary.vue'
 import ArcherEvaluations from '@/components/ArcherEvaluations.vue'
@@ -172,6 +173,8 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
     <div v-if="data.managed" class="muted">{{ $t('archer.hasNoAccount', { name: data.name }) }}</div>
     <div v-if="data.consent" class="muted">{{ data.consent }}</div>
     <ErrorText :message="archerMenuError ?? null" />
+
+    <ArcherBadges v-if="id !== null" :archer="id" :badges="data.badges" :can-award="!own && data.canNote" @changed="data.reloadArcher()" />
 
     <ArcherEquipmentSummary
       v-if="own || data.equipmentShown"

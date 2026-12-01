@@ -15,6 +15,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from badges.serializers import held_by
 from core import access
 from core.access import archers_visible_to, can_see_equipment, is_coach_in, openable_person
 from core.claims import can_write_sessions_of
@@ -393,6 +394,7 @@ class TeamOverviewView(APIView):
             VolumeEntry.objects.filter(session__in=sessions).values_list("session_id", flat=True)
         )
         relations = access.relations_of(request.user)
+        badges = held_by(m.user_id for m in members)
 
         def picture(m):
             profile = m.user.profile
@@ -411,6 +413,7 @@ class TeamOverviewView(APIView):
                     "managed": m.user.is_managed,
                     "arrows_7d": m.arrows_7d,
                     "avatar_url": picture(m),
+                    "badges": badges.get(m.user_id, []),
                     "last_session": s
                     and {
                         "id": s.pk, "started_at": s.started_at, "ended_at": s.ended_at, "updated_at": s.updated_at,

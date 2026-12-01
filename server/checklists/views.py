@@ -31,6 +31,16 @@ from .serializers import (
 from .starters import starters
 
 
+def badge_of(team, badge_id):
+    """The badge a template offers: one of its own team, or none."""
+    if badge_id is None:
+        return None
+    badge = team.badges.filter(pk=badge_id).first()
+    if badge is None:
+        raise serializers.ValidationError({"badge": gettext("Choose a badge of this team")})
+    return badge
+
+
 def team_of(request, team_id):
     """404 for teams the user is not in, so team ids can't be probed."""
     return get_object_or_404(teams_of(request.user), pk=team_id)
@@ -98,7 +108,8 @@ class TemplateListView(APIView):
         data.is_valid(raise_exception=True)
         sections, used = clean_sections(data.validated_data["sections"])
         template = ChecklistTemplate.objects.create(
-            team=team, name=data.validated_data["name"], description=data.validated_data["description"].strip(), sections=sections, used_keys=used, created_by=request.user
+            team=team, name=data.validated_data["name"], description=data.validated_data["description"].strip(), sections=sections, used_keys=used,
+            badge=badge_of(team, data.validated_data.get("badge")), created_by=request.user,
         )
         return Response(ChecklistTemplateSerializer(template).data, status=status.HTTP_201_CREATED)
 
@@ -139,6 +150,8 @@ class TemplateDetailView(APIView):
         template.sections, template.used_keys = clean_sections(data.validated_data["sections"], template.used_keys)
         template.name = data.validated_data["name"]
         template.description = data.validated_data["description"].strip()
+        if "badge" in data.validated_data:  # an app from before badges leaves it out
+            template.badge = badge_of(template.team, data.validated_data["badge"])
         template.save()
         return Response(ChecklistTemplateSerializer(template).data)
 

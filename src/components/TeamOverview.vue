@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 
 import AddArcher from '@/components/AddArcher.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
+import BadgeStrip from '@/components/BadgeStrip.vue'
 
 import ErrorText from '@/components/ErrorText.vue'
 import { sessionTypeKey } from '@/lib/log-model'
@@ -62,7 +63,7 @@ const saved = computed(() => (data.value ? [] : (cache.state.value.rosters[Strin
       >
         <AppAvatar slot="start" :name="archer.name" :url="archer.avatar_url" />
         <IonLabel class="ion-text-wrap">
-          <h3>{{ archer.name }}{{ archer.role !== 'archer' ? ` (${$t('teams.coachSuffix')})` : '' }}{{ archer.managed ? ` (${$t('teams.noAccount')})` : '' }}{{ archer.last_session?.live ? `  ● ${$t('teams.shootingNow')}` : '' }}</h3>
+          <h3>{{ archer.name }}{{ archer.role !== 'archer' ? ` (${$t('teams.coachSuffix')})` : '' }}{{ archer.managed ? ` (${$t('teams.noAccount')})` : '' }}{{ archer.last_session?.live ? `  ● ${$t('teams.shootingNow')}` : '' }}<BadgeStrip :badges="archer.badges" /></h3>
           <p>
             {{ archer.last_session ? $t('teams.lastSession', { date: new Date(archer.last_session.started_at).toLocaleDateString(), type: $t(sessionTypeKey(archer.last_session.type)) }) : $t('teams.noSessions') }} ·
             {{ $t('teams.arrows7d', { n: archer.arrows_7d }, archer.arrows_7d) }}{{ archer.arrows_7d === 0 ? ` · ${$t('teams.idleMark')}` : '' }}
