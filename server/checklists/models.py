@@ -23,6 +23,8 @@ class ChecklistTemplate(models.Model):
     sections = models.JSONField(default=list)
     # Every item key the template ever had, so a removed one is not used for something else.
     used_keys = models.JSONField(default=list)
+    # Offered to the coach when every item of a list is answered (#194). Awarding stays the coach's choice.
+    badge = models.ForeignKey("badges.Badge", null=True, blank=True, on_delete=models.SET_NULL, related_name="templates")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

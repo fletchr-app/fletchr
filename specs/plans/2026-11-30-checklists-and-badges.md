@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: stages 1 and 2 implemented
+Status: stages 1, 2 and 4 implemented
 Design: [checklists-and-badges.md](../design/checklists-and-badges.md)
 Issues: #178, #194
 
@@ -50,12 +50,16 @@ Docs: design status, CHANGELOG, privacy pages.
 
 ## 4. Badges
 
-- [ ] Server: `Badge` (team, name, description, icon, color, created_by), `BadgeAward` (badge, archer, awarded_by, awarded_at; unique per badge and archer). Routes: `GET`/`POST /api/teams/<id>/badges/`, `PUT`/`DELETE .../<id>/`, `PUT`/`DELETE /api/badges/<id>/awards/<archer>/`. `badges` in the person answer and the roster, filtered by `sees_person`.
-- [ ] `ChecklistTemplate.badge` (optional): the list screen offers it when the last item is ticked.
-- [ ] Push type `badge` (switch, channel, text without names), as push-notifications.md.
-- [ ] Export and deletion of awards, transfer.
-- [ ] App: curated icon list (`src/lib/badge-icons.ts`, about 30 Ionicons names) and colours from the chart palette; badge editor in team settings; award and take back on the archer page; badges on the profile and next to names in the roster and coach overview.
-- [ ] Tests: who sees a badge (team, friend, stranger by profile level, blocked), award by a coach of another team refused.
+- [x] Server (app `badges`): `Badge` (team, name, description, icon, color, created_by), `BadgeAward` (badge, archer, awarded_by, awarded_at; unique per badge and archer). Routes: `GET`/`POST /api/teams/<id>/badges/` (every member reads), `PUT`/`DELETE /api/badges/<id>/`, `PUT`/`DELETE /api/badges/<id>/awards/<archer>/`, `GET /api/people/<id>/awardable-badges/`. `badges` in the person answer, members, roster and coach overview (only people the viewer sees by name are in them).
+- [x] `ChecklistTemplate.badge` (optional, same team; a PUT without it keeps it): the list screen offers it when every item is answered.
+- [x] Push type `badge` (switch `push_badges`, channel `badges`, text without names), as push-notifications.md.
+- [x] Export and deletion of awards, transfer.
+- [x] App: icons and colours in `shared/badges.json` (`src/lib/badges.ts`), colours in `main.css`; badge editor (`/team/<id>/badges`, section on the team page); award and take back on the archer page; badges on the profile and next to names in the roster, members and coach overview.
+- [x] Tests: who sees a badge (team, stranger by profile level), award by a coach of another team refused, repeated award, push once, export, transfer.
+- [x] Phone (Dev app, 2026-12-01): badge made on the team page, awarded on an archer's page, details and take-back offered, mark next to the name in the coach overview.
+- [x] Phone: badge chosen in the template editor, list assigned and completed, the offer appears and awards. Found and fixed on the way: the team page did not reload its sections after an editor; the offer read the template from the phone's copy (older than the badge), now from the server; the award button ran off the screen.
+- [ ] Phone: the push, the light theme (not checked).
+- [ ] Badges in the browser coach tools (not in this stage).
 
 ## Open, decided while building
 

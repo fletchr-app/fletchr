@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: stages 1 and 2 implemented (templates and lists, ticking offline); PDF and badges planned
+Status: stages 1, 2 and 4 implemented (templates and lists, ticking offline, badges); PDF planned
 Issues: #178 (checklists), #194 (badges); homework (#177) stays a separate feature
 Date: 2026-11-30
 
@@ -19,6 +19,7 @@ A club keeps a booklet for new archers: per lesson a few things the coach explai
 - **Coaches tick offline**: at the range there is often no reception. Ticks queue like evaluations.
 - **The archer sees their lists on their profile (You)**, read only, with progress (7/30) and the PDF.
 - **Medical notes** from the booklet are left out (health data, GDPR Art. 9).
+- **Badges** come from a coach; automatic awards from Fletchr are achievements, see [achievements.md](achievements.md) (2026-12-01).
 - **Badges** are made by the coaches of a team, with a name, an optional description, an icon from a curated set of Ionicons and a colour. Uploading an own image comes later.
 - **Who sees a badge: as the name.** Whoever may open the archer's profile sees their badges.
 
@@ -27,7 +28,7 @@ A club keeps a booklet for new archers: per lesson a few things the coach explai
 - `ChecklistTemplate`: team, name, description, `sections` (JSON: sections with a key, title and text; items with a key, title, description, kind, options), optional `pdf` (below), optional `badge` (suggested when a list is complete), created_by, updated_at. Keys are made by the app and never reused, so a list can be compared with the template it came from **[inferred: worth it for a later "update from template"]**.
 - `Checklist` (one assigned list): `uid` (made by the app), team, archer (a user, also a profile without an account), `template` (null when it was deleted), `name` and `sections` copied from the template, `pdf` (the template's file, kept while lists use it), assigned_by, created_at, `finished_at` (set by a coach, also before every item is ticked).
 - `ChecklistEntry`: checklist, item key, `done` (tick), `value` (choice or value), `ticked_by`, `ticked_at`. One row per item that has an answer. For the section texts: `ChecklistNote` (checklist, section key, `remarks`, `work_on`, updated_by, updated_at).
-- `Badge`: team, name, description, `icon` (an Ionicons name from the curated list), `color` (a key of the chart palette, so it works in both themes), created_by.
+- `Badge` (app `badges`): team, name, description, `icon` and `color` from `shared/badges.json` (30 Ionicons names, 8 colours with a light and a dark variant in `main.css`), created_by.
 - `BadgeAward`: badge, archer, awarded_by, awarded_at. Taking a badge back deletes the row.
 
 The choice items for eye and bow hand carry `field: "dominant_eye" | "dominant_hand"` instead of options and read and write the profile.

@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppAvatar from '@/components/AppAvatar.vue'
+import BadgeStrip from '@/components/BadgeStrip.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
@@ -30,7 +31,7 @@ const { data, error, reload } = useRemote(async () => {
   const copy = cache.state.value.rosters[String(props.teamId)]
   if (!cache.state.value.pulledAt || !copy) throw new Error('server not reachable')
   offline.value = true
-  return copy.map((m) => ({ ...m, avatar_url: '' }))
+  return copy.map((m) => ({ ...m, avatar_url: '', badges: [] }))
 })
 // Back online (the schedule was pulled again): show the server's list.
 watch(cache.pulls, () => offline.value && reload())
@@ -49,7 +50,7 @@ const savedAt = computed(() => {
       <IonItem :detail="false" lines="full" button :disabled="offline" :router-link="`/archers/${m.user_id}`">
         <AppAvatar slot="start" :name="m.name || $t('team.noName')" :url="m.avatar_url" />
         <IonLabel class="ion-text-wrap">
-          <h3>{{ m.name || $t('team.noName') }}{{ String(m.user_id) === String(userId) ? ` (${$t('teams.you')})` : '' }}</h3>
+          <h3>{{ m.name || $t('team.noName') }}{{ String(m.user_id) === String(userId) ? ` (${$t('teams.you')})` : '' }}<BadgeStrip :badges="m.badges" /></h3>
           <p>{{ $t(`roles.${m.role}`) }}</p>
         </IonLabel>
       </IonItem>

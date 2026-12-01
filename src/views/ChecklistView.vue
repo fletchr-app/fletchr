@@ -7,11 +7,14 @@ import { useRoute, useRouter } from 'vue-router'
 
 import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
+import BadgeIcon from '@/components/BadgeIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useChecklists } from '@/composables/useChecklists'
+import type { Badge } from '@/lib/badges'
 import { type ChecklistItem, isAnswered, progressOf } from '@/lib/checklist'
+import { errorMessage } from '@/lib/errors'
 import type { ShownEntry } from '@/lib/checklist-store'
 
 // One list of an archer. Their coaches tick items, pick or type answers and write per section what they noticed and what to
@@ -37,6 +40,46 @@ const canWrite = computed(() => !!list.value && String(list.value.archer) !== us
 const answers = computed(() => new Map<string, ShownEntry>((list.value?.entries ?? []).map((e) => [e.item, e])))
 const notes = computed(() => new Map((list.value?.notes ?? []).map((n) => [n.section, n])))
 const progress = computed(() => (list.value ? progressOf(list.value) : null))
+
+// A complete list whose template has a badge offers it to the coach, when the archer does not have it yet (#194). The coach
+// decides; awarding needs the server, so without a connection nothing is offered. The template is read from the server, not
+// from the copy on the phone, which may be older than the badge.
+const complete = computed(() => !!progress.value && progress.value.total > 0 && progress.value.done === progress.value.total)
+const templateId = computed(() => list.value?.template ?? null)
+const offer = ref<Badge | null>(null)
+const awarding = ref(false)
+watch(
+  [complete, templateId, canWrite],
+  async ([done, template, coach]) => {
+    offer.value = null
+    if (!done || template === null || !coach || !list.value) return
+    const archer = list.value.archer
+    try {
+      const badge = (await api.GET('/api/checklist-templates/{id}/', { params: { path: { id: template } } })).data?.badge
+      if (badge == null) return
+      const r = await api.GET('/api/people/{user_id}/awardable-badges/', { params: { path: { user_id: archer } } })
+      const found = r.data?.find((b) => b.id === badge)
+      offer.value = found && !found.holders.includes(archer) ? found : null
+    } catch {
+      /* offline: nothing offered */
+    }
+  },
+  { immediate: true },
+)
+async function award() {
+  const b = offer.value
+  if (!b || !list.value) return
+  awarding.value = true
+  error.value = null
+  try {
+    const { response, error: e } = await api.PUT('/api/badges/{id}/awards/{user_id}/', { params: { path: { id: b.id, user_id: list.value.archer } } })
+    if (response.ok) offer.value = null
+    else error.value = errorMessage(e)
+  } catch {
+    error.value = t('common.serverNotReachable')
+  }
+  awarding.value = false
+}
 
 const put = (item: string, body: { done: boolean; value: string }) => checklists.tick(uid, item, body.done, body.value)
 
@@ -165,6 +208,13 @@ function shown(item: ChecklistItem) {
           </template>
         </div>
 
+        <div v-if="offer" class="d-flex flex-column gap-2 offer">
+          <div class="d-flex align-items-center gap-3">
+            <BadgeIcon :icon="offer.icon" :color="offer.color" :name="offer.name" :size="40" />
+            <div class="flex-grow-1 min-w-0">{{ $t('badges.offer', { name: offer.name }) }}</div>
+          </div>
+          <IonButton class="m-0 align-self-end" :disabled="awarding" @click="award">{{ $t('badges.awardShort') }}</IonButton>
+        </div>
         <template v-if="canWrite">
           <AppButton v-if="!list.finished_at" @click="finish(true)">{{ $t('checklist.finish') }}</AppButton>
           <AppButton v-else secondary @click="finish(false)">{{ $t('checklist.reopen') }}</AppButton>
@@ -186,6 +236,11 @@ function shown(item: ChecklistItem) {
   border-bottom: 1px solid color-mix(in srgb, currentcolor 12%, transparent);
   color: inherit;
   font: inherit;
+}
+.offer {
+  padding: 12px;
+  border: 1px solid var(--chart-border);
+  border-radius: 12px;
 }
 .item:disabled {
   opacity: 1;

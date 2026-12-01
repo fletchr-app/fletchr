@@ -14,6 +14,7 @@ import { useTeams } from '@/composables/useTeams'
 import { useTrainingVisibility } from '@/composables/useTrainingVisibility'
 import { t } from '@/i18n'
 import type { components } from '@/lib/api-types'
+import type { HeldBadge } from '@/lib/badges'
 import { loadThumbnail } from '@/lib/media-files'
 import { type GearItem, ageOn, currentGear, latestTiles, timeZone, type Tile } from '@/lib/profile'
 import { localStore } from '@/lib/local-store'
@@ -94,6 +95,8 @@ export type ProfileData = {
   teamsLoaded: boolean
   canEvaluate: boolean
   canNote: boolean
+  /** Badges their coaches awarded them (from the server; empty without a connection). */
+  badges: HeldBadge[]
   reloadArcher: () => void
   /** Fetch everything that comes from the server again. */
   reload: () => void
@@ -220,6 +223,7 @@ export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
     teamsLoaded: false,
     canEvaluate: computed(() => !!writable.data.value?.length),
     canNote: computed(() => !!writable.data.value?.length),
+    badges: computed(() => answer.value?.badges ?? []),
     reloadArcher: () => {
       person.reload()
       info.reload()
@@ -256,6 +260,7 @@ export function useOwnProfile(): ProfileData {
   const evaluations = fromServer(async (id) => await evaluationLibrary.list({ archer: id }))
   const sharedNotes = useRemote(async () => (me.value === null ? [] : ((await noteLibrary.list({ archer: me.value, visibility: 'shared' })) ?? [])), { watch: [me] })
   const remoteSessions = fromServer(async (id) => (await api.GET('/api/sessions/', { params: { query: { owner: id } } })).data ?? null)
+  const person = fromServer(async (id) => (await api.GET('/api/people/{user_id}/', { params: { path: { user_id: id } } })).data ?? null)
   const { teams, loaded: teamsLoaded, load: loadTeams } = useTeams()
 
   // The name is kept on the device, so the title shows it offline.
@@ -348,9 +353,11 @@ export function useOwnProfile(): ProfileData {
     teamsLoaded: computed(() => me.value !== null && teamsLoaded.value),
     canEvaluate: false,
     canNote: false,
+    badges: computed(() => person.data.value?.badges ?? []),
     reloadArcher: () => profile.reload(),
     reload: () => {
       profile.reload()
+      person.reload()
       evaluations.reload()
       remoteSessions.reload()
       sharedNotes.reload()

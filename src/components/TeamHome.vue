@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppAvatar from '@/components/AppAvatar.vue'
+import BadgeIcon from '@/components/BadgeIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import SectionLink from '@/components/SectionLink.vue'
 import TeamOverview from '@/components/TeamOverview.vue'
@@ -29,8 +30,10 @@ const dates = useRemote(async () => {
 })
 const next = computed(() => (dates.data.value ?? []).filter((e) => !e.cancelled).slice(0, NEXT))
 const checklists = useRemote(async () => (await api.GET('/api/teams/{team_id}/checklist-templates/', path)).data ?? null)
+const badges = useRemote(async () => (await api.GET('/api/teams/{team_id}/badges/', path)).data ?? null)
 const forms = useRemote(async () => (await api.GET('/api/teams/{team_id}/evaluation-templates/', path)).data ?? null)
 const members = useRemote(async () => (await api.GET('/api/teams/{team_id}/members/', path)).data ?? null)
+defineExpose({ reload: () => [dates, checklists, badges, forms, members].forEach((r) => r.reload()) })
 // The archers are in their own section above; here the coaches and admins, and the way to the members page.
 const staff = computed(() => (members.data.value ?? []).filter((m) => m.role !== 'archer'))
 
@@ -80,6 +83,22 @@ const when = (iso: string) => new Date(iso).toLocaleString(locale.value, { weekd
 
     <section class="d-flex flex-column gap-2">
       <div class="d-flex align-items-center justify-content-between">
+        <h2 class="h5 m-0">{{ $t('badges.teamTitle') }}</h2>
+        <SectionLink :add="`${base}/badges?new=1`" :add-label="$t('badges.newBadge')" :to="`${base}/badges`" />
+      </div>
+      <ErrorText :message="badges.error.value" />
+      <div v-if="badges.data.value?.length" class="d-flex flex-wrap gap-2">
+        <RouterLink v-for="b in badges.data.value" :key="b.id" :to="`${base}/badges`" class="team-badge">
+          <BadgeIcon :icon="b.icon" :color="b.color" :name="b.name" :size="28" />
+          <span>{{ b.name }}</span>
+          <span class="faint">{{ b.holders.length }}</span>
+        </RouterLink>
+      </div>
+      <div v-else-if="badges.data.value" class="muted">{{ $t('badges.noBadges') }}</div>
+    </section>
+
+    <section class="d-flex flex-column gap-2">
+      <div class="d-flex align-items-center justify-content-between">
         <h2 class="h5 m-0">{{ $t('evaluations.formsTitle') }}</h2>
         <SectionLink :to="`${base}/forms`" />
       </div>
@@ -116,3 +135,16 @@ const when = (iso: string) => new Date(iso).toLocaleString(locale.value, { weekd
     </section>
   </div>
 </template>
+
+<style scoped>
+.team-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--chart-border);
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+}
+</style>

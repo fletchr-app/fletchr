@@ -31,6 +31,7 @@ describe('pushTarget', () => {
     expect(pushTarget({ ...base, type: 'friend_request', request: '7' }, context)).toBe('/friends');
     expect(pushTarget({ ...base, type: 'friend_accepted', friend: '42' }, context)).toBe('/archers/42');
     expect(pushTarget({ ...base, type: 'friend_accepted', friend: '../x' }, context)).toBe('/friends');
+    expect(pushTarget({ ...base, type: 'badge', badge: '3' }, context)).toBe('/you');
   });
 
   it('opens the comments of the session a thumb or comment is about', () => {

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 09:19+0100\n"
+"POT-Creation-Date: 2026-12-01 18:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,26 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
+
+#: badges/serializers.py:30
+msgid "A badge needs a name"
+msgstr ""
+
+#: badges/serializers.py:38
+msgid "Choose one of the icons"
+msgstr ""
+
+#: badges/serializers.py:43
+msgid "Choose one of the colours"
+msgstr ""
+
+#: badges/views.py:20
+msgid "Only coaches can change the badges of a team"
+msgstr ""
+
+#: badges/views.py:77
+msgid "Only the archer's coaches in this team can award this badge"
+msgstr ""
 
 #: checklists/serializers.py:29
 msgid "An item needs a title"
@@ -44,7 +64,7 @@ msgstr ""
 msgid "The checklist changed meanwhile; open it again"
 msgstr ""
 
-#: checklists/serializers.py:135
+#: checklists/serializers.py:137
 msgid "A checklist needs a name"
 msgstr ""
 
@@ -312,31 +332,35 @@ msgstr ""
 msgid "Range rules of the club"
 msgstr ""
 
-#: checklists/views.py:41
+#: checklists/views.py:40
+msgid "Choose a badge of this team"
+msgstr ""
+
+#: checklists/views.py:51
 msgid "Only coaches can change the checklists of a team"
 msgstr ""
 
-#: checklists/views.py:67
+#: checklists/views.py:77
 msgid "This checklist was deleted"
 msgstr ""
 
-#: checklists/views.py:76
+#: checklists/views.py:86
 msgid "Only the archer's coaches can change this checklist"
 msgstr ""
 
-#: checklists/views.py:168
+#: checklists/views.py:181
 msgid "Give a number"
 msgstr ""
 
-#: checklists/views.py:174
+#: checklists/views.py:187
 msgid "Give a date and time"
 msgstr ""
 
-#: checklists/views.py:201
+#: checklists/views.py:214
 msgid "Only the archer's coaches can assign a checklist"
 msgstr ""
 
-#: checklists/views.py:247
+#: checklists/views.py:260
 msgid "Choose one of the options"
 msgstr ""
 
@@ -361,7 +385,7 @@ msgstr ""
 msgid "Only the archer can choose who sees this"
 msgstr ""
 
-#: core/access.py:244 core/serializers.py:61
+#: core/access.py:244 core/serializers.py:65
 msgid "Not available yet"
 msgstr ""
 
@@ -395,11 +419,11 @@ msgid ""
 "over by an archer."
 msgstr ""
 
-#: core/friend_views.py:167
+#: core/friend_views.py:170
 msgid "You are friends already"
 msgstr ""
 
-#: core/friend_views.py:169 core/friend_views.py:179
+#: core/friend_views.py:172 core/friend_views.py:182
 msgid "You asked already"
 msgstr ""
 
@@ -446,43 +470,43 @@ msgid ""
 "email password."
 msgstr ""
 
-#: core/serializers.py:15
+#: core/serializers.py:18
 msgid "Enter a date of birth in the past"
 msgstr ""
 
-#: core/serializers.py:48
+#: core/serializers.py:52
 msgid "Enter your name"
 msgstr ""
 
-#: core/serializers.py:63
+#: core/serializers.py:67
 msgid "Archers under 18 cannot be found by people outside their teams"
 msgstr ""
 
-#: core/serializers.py:113
+#: core/serializers.py:117
 msgid "An account with this email already exists"
 msgstr ""
 
-#: core/serializers.py:146
+#: core/serializers.py:150
 msgid "A team needs a name"
 msgstr ""
 
-#: core/serializers.py:159
+#: core/serializers.py:163
 msgid "Give a name or show_ranking"
 msgstr ""
 
-#: core/serializers.py:240 core/serializers.py:255
+#: core/serializers.py:253 core/serializers.py:268
 msgid "An archer needs a name"
 msgstr ""
 
-#: core/serializers.py:305 privacy/serializers.py:17
+#: core/serializers.py:318 privacy/serializers.py:17
 msgid "Wrong password"
 msgstr ""
 
-#: core/serializers.py:315
+#: core/serializers.py:328
 msgid "Choose a different password"
 msgstr ""
 
-#: core/serializers.py:329
+#: core/serializers.py:342
 msgid "This address is not available"
 msgstr ""
 
@@ -510,28 +534,28 @@ msgid ""
 "with your Google sign-in."
 msgstr ""
 
-#: core/transfer.py:144
+#: core/transfer.py:149
 msgid "Source and target are the same account"
 msgstr ""
 
-#: core/transfer.py:147
+#: core/transfer.py:152
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr ""
 
-#: core/transfer.py:149
+#: core/transfer.py:154
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr ""
 
-#: core/transfer.py:153
+#: core/transfer.py:158
 #, python-format
 msgid ""
 "%(email)s already has data (%(what)s). Only an account without data can "
 "receive one."
 msgstr ""
 
-#: core/transfer.py:172
+#: core/transfer.py:177
 #, python-format
 msgid ""
 "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one "
@@ -956,60 +980,68 @@ msgid ""
 "first."
 msgstr ""
 
-#: push/notify.py:42
+#: push/notify.py:43
 msgid "New note from your coach"
 msgstr ""
 
-#: push/notify.py:42
+#: push/notify.py:43
 msgid "Tap to read it."
 msgstr ""
 
-#: push/notify.py:43
+#: push/notify.py:44
 msgid "New evaluation"
 msgstr ""
 
-#: push/notify.py:43
+#: push/notify.py:44
 msgid "Your coach shared an evaluation with you."
 msgstr ""
 
-#: push/notify.py:44
+#: push/notify.py:45
 msgid "Someone joined your team"
 msgstr ""
 
-#: push/notify.py:44
+#: push/notify.py:45
 msgid "Tap to see your team."
 msgstr ""
 
-#: push/notify.py:45
+#: push/notify.py:46
 msgid "Thumbs up for your session"
 msgstr ""
 
-#: push/notify.py:45
+#: push/notify.py:46
 msgid "Tap to see who."
 msgstr ""
 
-#: push/notify.py:46
+#: push/notify.py:47
 msgid "New comment on your session"
 msgstr ""
 
-#: push/notify.py:46
+#: push/notify.py:47
 msgid "Tap to read the comment."
 msgstr ""
 
-#: push/notify.py:47
+#: push/notify.py:48
 msgid "New friend request"
 msgstr ""
 
-#: push/notify.py:47
+#: push/notify.py:48
 msgid "Tap to see it."
 msgstr ""
 
-#: push/notify.py:48
+#: push/notify.py:49
 msgid "Friend request accepted"
 msgstr ""
 
-#: push/notify.py:48
+#: push/notify.py:49
 msgid "Tap to see the profile."
+msgstr ""
+
+#: push/notify.py:50
+msgid "You received a badge"
+msgstr ""
+
+#: push/notify.py:50
+msgid "Tap to see your badges."
 msgstr ""
 
 #: training/schedule.py:88 training/schedule.py:121

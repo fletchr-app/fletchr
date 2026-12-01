@@ -112,6 +112,7 @@ describe('draft', () => {
     expect(draftBody(d)).toEqual({
       name: 'Course',
       description: 'Six lessons',
+      badge: null,
       sections: [{ title: 'Lesson 1', text: '', items: [{ title: 'Eye', description: '', kind: 'choice', field: 'dominant_eye' }, { title: 'Stance', description: '', kind: 'tick', options: [] }] }],
     })
   })

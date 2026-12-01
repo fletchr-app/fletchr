@@ -36,7 +36,8 @@ Implementation plans, checklist-style. Files are named `YYYY-MM-DD-topic.md`. Ne
 - [2026-11-29-person-profile.md](2026-11-29-person-profile.md): `/api/people/<id>/` and its sessions, `TrainingSession.objects.public()`, level `everyone`, profile page and links (#183). **implemented**
 - [2026-11-29-one-profile.md](2026-11-29-one-profile.md): `usePersonProfile`, `Profile.equipment_visibility`, session card on the profile, `PersonView` removed. **implemented**
 - [2026-11-29-blocking.md](2026-11-29-blocking.md): `Block`, `shut_out`, removing friends, block routes, profile buttons and Settings list (#181). **implemented**
-- [2026-11-30-checklists-and-badges.md](2026-11-30-checklists-and-badges.md): checklist templates and lists, offline ticking, PDF on the template, badges, in four stages (#178, #194). **stages 1 and 2 implemented**
+- [2026-11-30-checklists-and-badges.md](2026-11-30-checklists-and-badges.md): checklist templates and lists, offline ticking, PDF on the template, badges, in four stages (#178, #194). **stages 1, 2 and 4 implemented**
 - [2026-11-30-web-coach-tools.md](2026-11-30-web-coach-tools.md): second Vite entry, cookie sign-in, shell and hosting, then checklist editor, assign to many and grid in the browser (#196). **implemented**
 - [2026-12-01-web-evaluations.md](2026-12-01-web-evaluations.md): evaluation form editor, team table and archer history in the browser, `template` filter on evaluations (#203). **implemented**
 - [2026-12-01-ready-made-templates.md](2026-12-01-ready-made-templates.md): ready-made beginners' course and shooting technique form for new checklists and forms, app and browser (#202). **implemented**, no-form hint not checked on a phone
+- [2026-12-01-achievements.md](2026-12-01-achievements.md): automatic achievements and personal bests from logged sessions, after the coach badges. **planned**

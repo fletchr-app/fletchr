@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IonButton } from '@ionic/vue'
+import { IonButton, IonSelect, IonSelectOption } from '@ionic/vue'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 
 import AppButton from '@/components/AppButton.vue'
@@ -11,7 +11,8 @@ import { type EditorSection, moved, newItem, newSection, type TemplateDraft } fr
 // sections on the left, the items of the chosen section on the right; Enter in an item's title adds the next item). It makes
 // no API call: the page saves, discards and deletes. Errors go into the default slot, above the buttons.
 // Imports nothing that pulls in Capacitor (the browser bundle uses it).
-const props = defineProps<{ columns?: boolean; busy?: boolean }>()
+// `badges`: the team's badges, to offer one when a list is complete; without them the choice is not shown (the draft keeps it).
+const props = defineProps<{ columns?: boolean; busy?: boolean; badges?: { id: number; name: string }[] }>()
 const draft = defineModel<TemplateDraft>({ required: true })
 defineEmits<{ save: []; discard: []; delete: [] }>()
 
@@ -55,6 +56,18 @@ async function focusItem(i: number) {
   <div v-if="!columns" class="checklist-stack">
     <FormField v-model="draft.name" :label="$t('checklist.name')" capitalize="sentences" />
     <FormField v-model="draft.description" :label="$t('checklist.description')" capitalize="sentences" multiline />
+    <IonSelect
+      v-if="badges?.length"
+      v-model="draft.badge"
+      :label="$t('checklist.badge')"
+      label-placement="stacked"
+      fill="outline"
+      :interface="selectInterface"
+      :cancel-text="$t('common.cancel')"
+    >
+      <IonSelectOption :value="null">{{ $t('checklist.noBadge') }}</IonSelectOption>
+      <IonSelectOption v-for="b in badges" :key="b.id" :value="b.id">{{ b.name }}</IonSelectOption>
+    </IonSelect>
     <div v-for="(s, si) in draft.sections" :key="s.key ?? `new-${si}`" class="d-flex flex-column gap-2 checklist-section">
       <FormField v-model="s.title" :label="$t('checklist.sectionTitle')" capitalize="sentences" />
       <FormField v-model="s.text" :label="$t('checklist.sectionText')" capitalize="sentences" multiline />

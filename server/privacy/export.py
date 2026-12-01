@@ -3,6 +3,7 @@
 from django.db.models import Q
 from django.utils import timezone
 
+from badges.models import BadgeAward
 from checklists.models import Checklist
 from core.models import Block, Friendship, TeamMember, display_name
 from evaluations.defaults import localize
@@ -168,6 +169,7 @@ def export_user_data(user) -> dict:
             "push_thumbs": profile.push_thumbs,
             "push_comments": profile.push_comments,
             "push_friends": profile.push_friends,
+            "push_badges": profile.push_badges,
             "avatar": media_zip.AVATAR_NAME if profile.avatar else None,  # the name in the zip of the files
             "avatar_updated_at": profile.avatar_updated_at,
             "video_consent_at": profile.video_consent_at,
@@ -207,6 +209,17 @@ def export_user_data(user) -> dict:
         "checklists": [
             _checklist(c)
             for c in Checklist.objects.filter(archer=user).select_related("team", "assigned_by__profile").prefetch_related("entries__ticked_by__profile", "notes").order_by("created_at")
+        ],
+        # Badges the coaches awarded the user (#194).
+        "badges": [
+            {
+                "name": a.badge.name,
+                "description": a.badge.description,
+                "team": a.badge.team.name,
+                "awarded_by": display_name(a.awarded_by) if a.awarded_by else "Former coach",
+                "awarded_at": a.awarded_at,
+            }
+            for a in BadgeAward.objects.filter(archer=user).select_related("badge__team", "awarded_by__profile")
         ],
         "notes_about_me": [
             _note(n, author=display_name(n.author) if n.author else "Former coach") for n in about
