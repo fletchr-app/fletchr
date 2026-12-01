@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vu
 import { useWebAuth } from './useWebAuth'
 
 const team = (r: RouteLocationNormalized) => ({ team: Number(r.params.team) })
+const teamAndBadge = (r: RouteLocationNormalized) => ({ team: Number(r.params.team), badge: Number(r.params.badge) })
 const teamAndTemplate = (r: RouteLocationNormalized) => ({ team: Number(r.params.team), template: Number(r.params.template) })
 
 // Plain vue-router, not Ionic's: pages side by side in a shell, no stack of screens. Base /web/ (Django serves it).
@@ -24,6 +25,11 @@ export const router = createRouter({
         { path: 'teams/:team/evaluations/new', name: 'evaluation-form-new', component: () => import('./pages/EvaluationFormPage.vue'), props: team },
         { path: 'teams/:team/evaluations/:template(\\d+)', name: 'evaluation-form-edit', component: () => import('./pages/EvaluationFormPage.vue'), props: teamAndTemplate },
         { path: 'teams/:team/evaluations/:template(\\d+)/table', name: 'evaluation-table', component: () => import('./pages/EvaluationTablePage.vue'), props: teamAndTemplate },
+        { path: 'teams/:team/badges', name: 'badges', component: () => import('./pages/BadgesPage.vue'), props: team },
+        { path: 'teams/:team/badges/new', name: 'badge-new', component: () => import('./pages/BadgeEditorPage.vue'), props: team },
+        { path: 'teams/:team/badges/holders', name: 'badge-holders', component: () => import('./pages/BadgeHoldersPage.vue'), props: team },
+        { path: 'teams/:team/badges/:badge(\\d+)', name: 'badge-edit', component: () => import('./pages/BadgeEditorPage.vue'), props: teamAndBadge },
+        { path: 'teams/:team/badges/:badge(\\d+)/award', name: 'badge-award', component: () => import('./pages/BadgeAwardPage.vue'), props: teamAndBadge },
         {
           path: 'teams/:team/evaluations/:template(\\d+)/archers/:archer(\\d+)',
           name: 'evaluation-archer',

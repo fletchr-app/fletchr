@@ -89,7 +89,8 @@
   margin-bottom: 20px;
 }
 /* main.css stretches buttons in a row (phone); the page's "New" button keeps its own width. */
-.web-main .web-page-head.d-flex > ion-button {
+.web-main .web-page-head.d-flex > ion-button,
+.web-main .web-button-row > ion-button {
   flex: none;
 }
 .web-page-head h1 {
@@ -132,6 +133,17 @@
 }
 .web-action:hover {
   text-decoration: underline;
+}
+button.web-link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+button.web-link-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .web-back {
   display: inline-block;

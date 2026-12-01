@@ -59,7 +59,7 @@ Docs: design status, CHANGELOG, privacy pages.
 - [x] Phone (Dev app, 2026-12-01): badge made on the team page, awarded on an archer's page, details and take-back offered, mark next to the name in the coach overview.
 - [x] Phone: badge chosen in the template editor, list assigned and completed, the offer appears and awards. Found and fixed on the way: the team page did not reload its sections after an editor; the offer read the template from the phone's copy (older than the badge), now from the server; the award button ran off the screen.
 - [ ] Phone: the push, the light theme (not checked).
-- [ ] Badges in the browser coach tools (not in this stage).
+- [x] Badges in the browser coach tools (web-coach-tools.md, Badges): editor, award to many, who has which, take back, badge choice in the browser's checklist editor. Checked in the browser on the dev stack, 2026-12-01; the phone's badge editor (now on the shared `BadgeFields`) checked on the Dev app: new, icon and colour, save, edit, delete.
 
 ## Open, decided while building
 

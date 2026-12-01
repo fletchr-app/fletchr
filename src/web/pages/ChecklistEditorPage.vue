@@ -6,6 +6,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import ChecklistTemplateEditor from '@/components/ChecklistTemplateEditor.vue'
 import StarterPicker from '@/components/StarterPicker.vue'
+import type { Badge } from '@/lib/badges'
 import { type ChecklistStarter, draftBody, draftOf, draftOfStarter, draftSignature, itemCount, type TemplateDraft } from '@/lib/checklist'
 
 import { load } from '../load'
@@ -48,6 +49,12 @@ if (props.template !== undefined) {
     saved.value = draftSignature(draft.value)
   })
 }
+
+// The team's badges, to choose one a complete list offers; without them the choice is not shown and a set badge is kept.
+const badges = ref<Badge[]>([])
+void load(() => api.GET('/api/teams/{team_id}/badges/', { params: { path: { team_id: props.team } } })).then((r) => {
+  if ('data' in r) badges.value = r.data
+})
 
 const back = () => router.push({ name: 'checklists', params: { team: props.team } })
 
@@ -98,7 +105,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
   <div v-if="loadError" class="text-danger" role="alert">{{ loadError }}</div>
   <StarterPicker v-else-if="!draft && template === undefined" class="web-starters" :starters="offers" :loading="!starters && !startersError" :error="startersError" @pick="start" />
   <p v-else-if="!draft" class="web-muted">{{ t('common.loading') }}</p>
-  <ChecklistTemplateEditor v-else v-model="draft" columns :busy="busy" @save="save" @discard="back" @delete="remove">
+  <ChecklistTemplateEditor v-else v-model="draft" columns :busy="busy" :badges="badges" @save="save" @discard="back" @delete="remove">
     <div v-if="error" class="text-danger" role="alert">{{ error }}</div>
   </ChecklistTemplateEditor>
 </template>

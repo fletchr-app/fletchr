@@ -6,8 +6,8 @@ import { RouterLink, RouterView, useRouter } from 'vue-router'
 
 import { useWebAuth } from './useWebAuth'
 
-// The frame of every page: teams you coach and their areas on the left, the page on the right. Further areas (badges,
-// members) become more links under each team.
+// The frame of every page: teams you coach and their areas on the left, the page on the right. Further areas (members)
+// become more links under each team.
 const { t } = useI18n()
 const router = useRouter()
 const { me, coachedTeams, signOut } = useWebAuth()
@@ -40,6 +40,7 @@ async function askSignOut() {
           <div class="web-team-name">{{ team.name }}</div>
           <RouterLink :to="{ name: 'checklists', params: { team: team.id } }" class="web-link">{{ t('web.checklists') }}</RouterLink>
           <RouterLink :to="{ name: 'evaluations', params: { team: team.id } }" class="web-link">{{ t('web.evaluations') }}</RouterLink>
+          <RouterLink :to="{ name: 'badges', params: { team: team.id } }" class="web-link">{{ t('web.badges') }}</RouterLink>
         </section>
       </template>
       <div class="web-side-foot">

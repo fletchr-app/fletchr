@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { alertController, IonButton, IonIcon } from '@ionic/vue'
+import { alertController, IonButton } from '@ionic/vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
+import BadgeFields from '@/components/BadgeFields.vue'
 import BadgeIcon from '@/components/BadgeIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
-import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
-import { type Badge, BADGE_COLORS, BADGE_ICONS, badgeBody, badgeColor, badgeDraft, type BadgeDraft, badgeIcon } from '@/lib/badges'
+import { type Badge, badgeBody, badgeDraft, type BadgeDraft } from '@/lib/badges'
 import { errorMessage } from '@/lib/errors'
 
 // The badges of a team (specs/design/checklists-and-badges.md, #194): coaches make them with a name, a short description, an
@@ -97,46 +97,7 @@ async function remove() {
         <div class="faint">{{ $t('badges.awardHint') }}</div>
       </template>
       <template v-else>
-        <div class="d-flex justify-content-center">
-          <BadgeIcon :icon="editing.icon" :color="editing.color" :name="editing.name" :size="72" />
-        </div>
-        <FormField v-model="editing.name" :label="$t('badges.name')" capitalize="sentences" />
-        <FormField v-model="editing.description" :label="$t('badges.description')" capitalize="sentences" multiline />
-        <div>
-          <div class="mb-2">{{ $t('badges.icon') }}</div>
-          <div class="d-flex flex-wrap gap-2">
-            <button
-              v-for="i in BADGE_ICONS"
-              :key="i"
-              type="button"
-              class="pick"
-              :class="{ chosen: editing.icon === i }"
-              :aria-pressed="editing.icon === i"
-              :aria-label="i"
-              :data-icon="i"
-              @click="editing.icon = i"
-            >
-              <IonIcon :icon="badgeIcon(i)" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-        <div>
-          <div class="mb-2">{{ $t('badges.color') }}</div>
-          <div class="d-flex flex-wrap gap-2">
-            <button
-              v-for="c in BADGE_COLORS"
-              :key="c"
-              type="button"
-              class="pick swatch"
-              :class="{ chosen: editing.color === c }"
-              :style="{ background: badgeColor(c) }"
-              :aria-pressed="editing.color === c"
-              :aria-label="$t(`badges.colors.${c}`)"
-              :data-color="c"
-              @click="editing.color = c"
-            />
-          </div>
-        </div>
+        <BadgeFields v-model="editing" />
         <ErrorText :message="error" />
         <AppButton :busy="busy" @click="save">{{ $t('common.save') }}</AppButton>
         <AppButton secondary @click="editing = null">{{ $t('common.cancel') }}</AppButton>
@@ -145,25 +106,3 @@ async function remove() {
     </div>
   </AppPage>
 </template>
-
-<style scoped>
-.pick {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  font-size: 22px;
-  border: 1px solid var(--chart-border);
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-}
-.pick.chosen {
-  outline: 3px solid var(--ion-color-primary);
-  outline-offset: 2px;
-}
-.swatch {
-  border: none;
-}
-</style>
