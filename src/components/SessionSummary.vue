@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import AchievementLine from '@/components/AchievementLine.vue'
 import DistributionBars from '@/components/DistributionBars.vue'
 import EndRows from '@/components/EndRows.vue'
 import EndScoreBars from '@/components/EndScoreBars.vue'
@@ -10,6 +11,7 @@ import SessionEvent from '@/components/SessionEvent.vue'
 import SessionPlots from '@/components/SessionPlots.vue'
 import SyncBanner from '@/components/SyncBanner.vue'
 import UnattachedHint from '@/components/UnattachedHint.vue'
+import { useAchievements } from '@/composables/useAchievements'
 import { useAuth } from '@/composables/useAuth'
 import { gearLine, type LogEnd, type LogSession, sessionTypeKey } from '@/lib/log-model'
 import { distributionOf, endFigures, figuresOf, halves } from '@/lib/session-stats'
@@ -20,6 +22,8 @@ const router = useRouter()
 const { userId } = useAuth()
 
 const archer = computed(() => props.session.owner ?? Number(userId.value))
+const { bySession } = useAchievements()
+const reached = computed(() => (props.session.owner ? [] : (bySession.value[props.session.id] ?? [])))
 const figures = computed(() => figuresOf(props.session))
 const perEnd = computed(() => endFigures(props.session))
 const distribution = computed(() => distributionOf(props.session))
@@ -44,6 +48,7 @@ function edit(end: LogEnd) {
     <div v-else class="muted">{{ $t('session.equipment', { gear: gearLine(session.gear) || $t('session.noneChosen') }) }}</div>
     <div v-if="session.opened_by_name" class="muted">{{ $t('training.openedBy', { name: session.opened_by_name }) }}</div>
     <SessionEvent :session="session" />
+    <AchievementLine :keys="reached" />
 
     <div v-if="figures.arrows === 0">{{ $t('summary.noArrows') }}</div>
     <template v-else>

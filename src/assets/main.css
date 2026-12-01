@@ -101,6 +101,33 @@ h2.h4,
   --badge-teal: #1d8a80;
   --badge-gray: #6e6d68;
 }
+/* Achievement marks (AchievementMark.vue), by step: bronze, silver, gold, sapphire, ruby; grey not yet reached. Each has its own
+   rim, so the same colours work in both themes. */
+:root {
+  --achievement-tier-1-dark: #6e3f1c;
+  --achievement-tier-1-base: #c47f45;
+  --achievement-tier-1-light: #ebc196;
+  --achievement-tier-2-dark: #4e5661;
+  --achievement-tier-2-base: #a9b2bd;
+  --achievement-tier-2-light: #e3e7ec;
+  --achievement-tier-3-dark: #755407;
+  --achievement-tier-3-base: #e2aa22;
+  --achievement-tier-3-light: #f8dc84;
+  --achievement-tier-4-dark: #1b3770;
+  --achievement-tier-4-base: #4a7dd4;
+  --achievement-tier-4-light: #b7ccf2;
+  --achievement-tier-5-dark: #701827;
+  --achievement-tier-5-base: #cf4359;
+  --achievement-tier-5-light: #f3b6c0;
+  --achievement-locked-dark: #8a8a8a;
+  --achievement-locked-base: #c4c4c4;
+  --achievement-locked-light: #e2e2e2;
+}
+[data-bs-theme='dark'] {
+  --achievement-locked-dark: #5a5a5a;
+  --achievement-locked-base: #7a7a7a;
+  --achievement-locked-light: #969696;
+}
 .chart-card {
   background-color: var(--chart-surface);
   border: 1px solid var(--chart-border);

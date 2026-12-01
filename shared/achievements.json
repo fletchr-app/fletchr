@@ -1,0 +1,11 @@
+{
+  "_comment": "Achievements Fletchr awards on its own (specs/design/achievements.md, #213). Read by the server (achievements/catalogue.py) and the app (src/lib/achievements.ts). The key of an achievement is `<group>_<step>`. A new step or group only adds achievements; never remove or rename one that may have been reached.",
+  "streak_gap_hours": 168,
+  "groups": [
+    { "key": "sessions", "shape": "shield", "steps": [1, 10, 50, 100, 250] },
+    { "key": "arrows", "shape": "hex", "steps": [1000, 5000, 10000, 25000] },
+    { "key": "first", "shape": "star", "steps": ["gold", "ten", "x"] },
+    { "key": "tournaments", "shape": "cup", "steps": [1, 10] },
+    { "key": "streak", "shape": "flame", "steps": [30, 60, 90, 180, 365] }
+  ]
+}

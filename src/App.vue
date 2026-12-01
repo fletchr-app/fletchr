@@ -4,6 +4,7 @@ import { home, people, personCircle, settings, statsChart } from 'ionicons/icons
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import AchievementsSheet from '@/components/AchievementsSheet.vue'
 import WhatsNewSheet from '@/components/WhatsNewSheet.vue'
 import { useAppLinks } from '@/composables/useAppLinks'
 import { useAuth } from '@/composables/useAuth'
@@ -62,5 +63,6 @@ const showTabs = computed(() => route.meta.tab === true && (status.value === 'si
       </IonTabBar>
     </IonTabs>
     <WhatsNewSheet />
+    <AchievementsSheet />
   </IonApp>
 </template>

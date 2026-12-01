@@ -52,6 +52,7 @@ HANDLERS: dict[str, object] = {
     "badges.Badge.created_by": MOVE,
     "badges.BadgeAward.archer": SPECIAL,  # one per badge and archer: see _badges
     "badges.BadgeAward.awarded_by": MOVE,
+    "achievements.Achievement.user": SPECIAL,  # worked out again from the sessions: see _achievements
     "media.Media.owner": MOVE,
     "media.Media.uploaded_by": MOVE,
     "training.Comment.author": MOVE,
@@ -228,6 +229,18 @@ def _badges(source, target, report):
         report.moved["badges.BadgeAward.archer"] = count
 
 
+def _achievements(source, target, report):
+    """Achievements follow the sessions: the source's go, and the target's are worked out again once the sessions have
+    moved (dated by the sessions that reach them, so nothing changes for a target without sessions of its own)."""
+    from achievements.models import Achievement
+    from achievements.rules import award
+
+    Achievement.objects.filter(user=source).delete()
+    count = len(award(target.pk))
+    if count:
+        report.moved["achievements.Achievement.user"] = count
+
+
 def _friendships(source, target, report):
     """A friendship between the two accounts goes; one with a person the target has a friendship or request with
     already is kept once (the target's, accepted if either was); the others move."""
@@ -291,6 +304,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
             count = model.objects.filter(**{name: source}).update(**{name: target})
             if count:
                 report.moved[key] = count
+        _achievements(source, target, report)
         source.is_active = False
         source.set_unusable_password()
         source.save(update_fields=["is_active", "password"])

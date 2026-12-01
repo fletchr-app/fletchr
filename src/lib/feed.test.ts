@@ -7,7 +7,7 @@ import type { SessionRow } from './session-rows.ts';
 const shot = (id: string, value: number, x?: number) => ({ id, value, is_x: false, is_miss: false, is_manual: false, ...(x === undefined ? {} : { x, y: 0, spot: 0 }) });
 const session = (extra: Partial<FeedSession> = {}): FeedSession => ({
   id: 's1', owner: 7, owner_name: 'Robin', owner_avatar_url: 'https://x/avatar', started_at: '2026-11-28T10:00:00Z', ended_at: '2026-11-28T11:00:00Z',
-  type: 'scoring', location: 'Kiessee', title: 'Evening', description: 'Calm', event: '', event_info: null, volume_arrows: 4, social: { thumbs: 0, mine: false, comments: 0, latest: null },
+  type: 'scoring', location: 'Kiessee', title: 'Evening', description: 'Calm', event: '', event_info: null, volume_arrows: 4, social: { thumbs: 0, mine: false, comments: 0, latest: null }, achievements: ['first_x'],
   ends: [{ id: 'e1', index: 0, distance_m: '18.0', face: 'wa-40', arrows_per_end: 3, shots: [shot('a', 10, 0.1), shot('b', 9, 0.2), shot('c', 8)] }],
   ...extra,
 });
@@ -23,6 +23,7 @@ test("a teammate's session becomes a card row with its owner", () => {
   assert.equal(r.maxPoints, 30);
   assert.equal(r.arrows, 7);
   assert.equal(r.face?.shots.length, 2);
+  assert.deepEqual(r.achievements, ['first_x']);
   assert.equal(r.title, 'Evening');
   assert.equal(r.visibility, undefined);
 });

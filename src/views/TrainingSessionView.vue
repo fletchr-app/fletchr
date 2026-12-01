@@ -13,9 +13,11 @@ import SessionActions from '@/components/SessionActions.vue'
 import SessionLive from '@/components/SessionLive.vue'
 import SessionLiveButtons from '@/components/SessionLiveButtons.vue'
 import SessionSummary from '@/components/SessionSummary.vue'
+import AchievementLine from '@/components/AchievementLine.vue'
 import UnattachedHint from '@/components/UnattachedHint.vue'
 import SyncBanner from '@/components/SyncBanner.vue'
 import VolumeLog from '@/components/VolumeLog.vue'
+import { useAchievements } from '@/composables/useAchievements'
 import { useAuth } from '@/composables/useAuth'
 import { useLog } from '@/composables/useLog'
 import { gearLine, type SessionType, sessionTotals, sessionTypeKey, usesEnds } from '@/lib/log-model'
@@ -48,6 +50,8 @@ const TYPES = computed<{ value: SessionType; label: string }[]>(() =>
 const chosen = computed({ get: () => '' as SessionType, set: (type) => setType(sessionId, type) })
 const live = computed(() => !!session.value && usesEnds(session.value.type) && !session.value.ended_at)
 const totals = computed(() => (session.value ? sessionTotals(session.value) : null))
+const { bySession } = useAchievements()
+const reached = computed(() => (session.value && !session.value.owner ? (bySession.value[session.value.id] ?? []) : []))
 
 // A session left before anything was entered would only clutter the list. Its photos page belongs to it.
 onBeforeRouteLeave((to) => {
@@ -99,6 +103,7 @@ function finish() {
       <div v-if="session.owner_name" class="muted">{{ $t('session.forArcher', { name: session.owner_name }) }}</div>
       <div v-else class="muted">{{ $t('session.equipment', { gear: gearLine(session.gear) || $t('session.noneChosen') }) }}</div>
       <SessionEvent :session="session" />
+      <AchievementLine :keys="reached" />
       <SessionDetailsText :details="session.details" />
       <UnattachedHint :owner="archer" :session="session" :event-id="session.event?.id" :name="session.owner_name" />
       <VolumeLog :session="session" />

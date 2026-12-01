@@ -300,14 +300,18 @@ class SessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
     setup_info = serializers.SerializerMethodField()
     ends = EndSerializer(many=True, read_only=True)
     volume_entries = VolumeEntrySerializer(many=True, read_only=True)
+    achievements = serializers.SerializerMethodField(help_text="Achievements this session reached (keys of shared/achievements.json)")
 
     class Meta:
         model = TrainingSession
         fields = [
             "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "title", "description", "weather",
             "visibility", "setup", "setup_info", "physical_rating", "mental_rating", "goals", "notes", "event", "event_info", "created_at", "updated_at",
-            "ends", "volume_entries",
+            "ends", "volume_entries", "achievements",
         ]
+
+    def get_achievements(self, session) -> list[str]:
+        return list(session.achievements.values_list("key", flat=True))
 
     def get_owner_name(self, session) -> str:
         return owner_name(session)
@@ -392,13 +396,17 @@ class FeedSessionSerializer(EventInfoSerializerMixin, serializers.ModelSerialize
     ends = EndSerializer(many=True, read_only=True)
     volume_arrows = serializers.IntegerField(read_only=True)
     social = serializers.SerializerMethodField()
+    achievements = serializers.SerializerMethodField(help_text="Achievements this session reached (keys of shared/achievements.json)")
 
     class Meta:
         model = TrainingSession
         fields = [
             "id", "owner", "owner_name", "owner_avatar_url", "started_at", "ended_at", "type", "location", "title", "description",
-            "visibility", "event", "event_info", "ends", "volume_arrows", "social",
+            "visibility", "event", "event_info", "ends", "volume_arrows", "social", "achievements",
         ]
+
+    def get_achievements(self, session) -> list[str]:
+        return self.context["achievements"].get(session.pk, [])
 
     @extend_schema_field(SocialSerializer)
     def get_social(self, session):

@@ -820,6 +820,26 @@ export interface paths {
         patch: operations["me_partial_update"];
         trace?: never;
     };
+    "/api/me/achievements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Your achievements with the sessions that reached them, and where you stand towards the next ones. Someone else's
+         *     achievements are in their profile (`/api/people/<id>/`).
+         */
+        get: operations["me_achievements_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/avatar/": {
         parameters: {
             query?: never;
@@ -1965,6 +1985,20 @@ export interface components {
             detail: string;
             teams: components["schemas"]["BlockingTeam"][];
         };
+        Achievement: {
+            /** @description An achievement of shared/achievements.json, e.g. `arrows_1000` */
+            key: string;
+            /**
+             * Format: date-time
+             * @description The start of the session that reached it
+             */
+            reached_at: string;
+            /**
+             * Format: uuid
+             * @description The session that reached it; null when it was deleted or the list is someone else's
+             */
+            session: string | null;
+        };
         /**
          * @description One training of a team. `virtual` ones come from a slot and have no row yet: to link something to it, send its
          *     `id` with `slot` and `date` (see `event_slot`, `event_date`).
@@ -3013,6 +3047,8 @@ export interface components {
             readonly ends: components["schemas"]["End"][];
             readonly volume_arrows: number;
             readonly social: components["schemas"]["Social"];
+            /** @description Achievements this session reached (keys of shared/achievements.json) */
+            readonly achievements: string[];
         };
         /**
          * @description * `dominant_eye` - dominant_eye
@@ -3372,6 +3408,11 @@ export interface components {
         NoteVisibilityEnum: "private" | "coach_only" | "shared";
         /** @enum {unknown} */
         NullEnum: null;
+        OwnAchievements: {
+            /** @description Oldest first */
+            achievements: components["schemas"]["Achievement"][];
+            progress: components["schemas"]["Progress"];
+        };
         /** @description Thumbs up and comments of a session, as a card shows them. */
         OwnSocial: {
             thumbs: number;
@@ -3609,6 +3650,8 @@ export interface components {
             can_block: boolean;
             /** @description Badges their coaches awarded them, oldest first */
             badges: components["schemas"]["HeldBadge"][];
+            /** @description Achievements Fletchr awarded them, oldest first; the session ids only on your own */
+            achievements: components["schemas"]["Achievement"][];
         };
         Positions: {
             owner: number;
@@ -3739,6 +3782,21 @@ export interface components {
             push_friends?: boolean;
             /** @description Notify me when a coach awards me a badge */
             push_badges?: boolean;
+        };
+        Progress: {
+            /** @description Sessions with at least one arrow */
+            sessions: number;
+            arrows: number;
+            tournaments: number;
+            /** @description Days from the first to the last session of the running streak; 0 when there is none */
+            streak_days: number;
+            /** Format: date-time */
+            streak_since: string | null;
+            /**
+             * Format: date-time
+             * @description The next session keeps the streak when it starts within `streak_gap_hours` of this
+             */
+            streak_last: string | null;
         };
         Ranking: {
             days: number;
@@ -3913,6 +3971,8 @@ export interface components {
             readonly updated_at: string;
             readonly ends: components["schemas"]["End"][];
             readonly volume_entries: components["schemas"]["VolumeEntry"][];
+            /** @description Achievements this session reached (keys of shared/achievements.json) */
+            readonly achievements: string[];
         };
         SessionPoint: {
             /** Format: uuid */
@@ -6101,6 +6161,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_achievements_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAchievements"];
                 };
             };
         };

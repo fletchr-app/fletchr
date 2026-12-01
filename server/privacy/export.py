@@ -3,6 +3,7 @@
 from django.db.models import Q
 from django.utils import timezone
 
+from achievements.models import Achievement
 from badges.models import BadgeAward
 from checklists.models import Checklist
 from core.models import Block, Friendship, TeamMember, display_name
@@ -220,6 +221,11 @@ def export_user_data(user) -> dict:
                 "awarded_at": a.awarded_at,
             }
             for a in BadgeAward.objects.filter(archer=user).select_related("badge__team", "awarded_by__profile")
+        ],
+        # Achievements Fletchr awarded for the user's sessions (#213).
+        "achievements": [
+            {"key": a.key, "reached_at": a.reached_at, "session": a.session_id}
+            for a in Achievement.objects.filter(user=user)
         ],
         "notes_about_me": [
             _note(n, author=display_name(n.author) if n.author else "Former coach") for n in about

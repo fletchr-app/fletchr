@@ -64,6 +64,7 @@ const router = createRouter({
     { path: '/archers/:id/equipment', component: () => import('@/views/ArcherEquipmentView.vue'), meta: { title: 'Archer equipment', auth: 'account' } },
     { path: '/archers/:id/details', component: () => import('@/views/ArcherDetailsView.vue'), meta: { title: 'Archer details', auth: 'account' } },
     { path: '/archers/:id/sessions', component: () => import('@/views/ArcherTrainingsView.vue'), meta: { title: 'Archer sessions', auth: 'account' } },
+    { path: '/archers/:id/achievements', component: () => import('@/views/AchievementsView.vue'), meta: { title: 'Achievements', auth: 'account' } },
     { path: '/archers/:id/notes', component: () => import('@/views/ArcherNotesView.vue'), meta: { title: 'Coach notes', auth: 'account' } },
     { path: '/archers/:id', component: () => import('@/views/ArcherProfileView.vue'), meta: { title: 'Archer', auth: 'account' }, beforeEnter: ownToYou },
     { path: '/archers/:id/cards', component: () => import('@/views/PersonSessionsView.vue'), meta: { title: 'Sessions', auth: 'account' } },
