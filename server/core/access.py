@@ -189,7 +189,8 @@ def openable_person(viewer, user_id):
     name (`sees_person`), so friends always, anyone whose profile is `everyone`, and profiles without an account only
     for their coaches. Inactive accounts never, minors never for strangers, and nobody behind a block outside a shared
     team (`shut_out`). The same answer for an id that does not exist."""
-    person = User.objects.filter(pk=user_id, is_active=True).select_related("profile").first()
+    # A profile without an account is never active (nobody signs in as it), yet its coaches open it.
+    person = User.objects.filter(Q(is_active=True) | Q(is_managed=True), pk=user_id).select_related("profile").first()
     if person is None:
         return None, None
     relation = relation_to(viewer, person)

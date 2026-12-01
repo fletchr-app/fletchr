@@ -4,6 +4,8 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+- **Fix: coaches open the profiles of archers without an account again.** Since 0.32.0 such a profile said "You cannot see this profile" and its trainings could not be loaded: these profiles are never active (nobody signs in as them), and the profile page only let active accounts through. A deactivated account stays closed.
+
 - **Coach tools in the browser: evaluations** (#203): coaches create and edit evaluation forms at the desk (groups on the left, criteria on the right; Enter in a criterion adds the next one, leaving with unsaved changes asks; a form with evaluations cannot be deleted, as in the app), read a team table per form (each archer's latest coach evaluation, criteria grouped, with date and average) and an archer's history with that form (all coach evaluations side by side, with comment and goals). Rating stays in the app; self-assessments are not shown in the browser yet. Server: `GET /api/evaluations/?template=` (every version of a form). The phone is unchanged.
 
 - **Coach tools in the browser: checklists** (#196, second part): coaches create and edit checklists at the desk (sections on the left, items on the right; Enter in an item adds the next one, leaving with unsaved changes asks), assign a checklist to many archers at once (archers with an open list of it are marked; failures can be tried again) and read the overview of a checklist grouped by section, with answers as text. The template editor and the overview are now shared components (`ChecklistTemplateEditor`, `ChecklistGrid`); the phone screens look and work as before. No server change.
