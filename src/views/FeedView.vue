@@ -19,6 +19,7 @@ import AppPage from '@/components/AppPage.vue'
 import SessionCard from '@/components/SessionCard.vue'
 import SyncBanner from '@/components/SyncBanner.vue'
 import { reachable } from '@/composables/reachability'
+import { useAchievements } from '@/composables/useAchievements'
 import { useAuth } from '@/composables/useAuth'
 import { useLog } from '@/composables/useLog'
 import { useRemote } from '@/composables/useRemote'
@@ -44,8 +45,11 @@ const avatarUrl = computed(() => me.data.value?.profile.avatar_url ?? '')
 const remote = useRemote(async () => (isLocal.value ? [] : ((await api.GET('/api/sessions/', { params: { query: { owner: Number(userId.value) } } })).data ?? null)), {
   watch: [isLocal],
 })
+const achievements = useAchievements()
 const own = computed(() =>
-  sessionRows(local.value.filter((s) => !s.owner), remote.data.value ?? [], goneSessions.value, [], Number(userId.value), isLocal.value ? undefined : defaultVisibility.value),
+  sessionRows(local.value.filter((s) => !s.owner), remote.data.value ?? [], goneSessions.value, [], Number(userId.value), isLocal.value ? undefined : defaultVisibility.value).map(
+    (r) => ({ ...r, achievements: achievements.bySession.value[r.id] }),
+  ),
 )
 
 // Teammates' sessions, page by page. Not kept on the device: offline the feed shows your own sessions only.
@@ -88,6 +92,7 @@ function reloadAll() {
   remote.reload()
   me.reload()
   social.reload()
+  void achievements.refresh()
   friends.reload()
 }
 

@@ -4,6 +4,7 @@ import { chatbubbleOutline, globeOutline, heartOutline, lockClosedOutline, peopl
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import AchievementLine from '@/components/AchievementLine.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
 import FaceView from '@/components/FaceView.vue'
 import { getFace } from '@/lib/faces'
@@ -57,6 +58,8 @@ const when = computed(() => new Date(props.row.started_at).toLocaleString(undefi
       <div v-if="row.event" class="faint">{{ $t('event.counts', { notes: $t('count.notes', row.event.notes), media: $t('count.media', row.event.media) }) }}</div>
       <div v-else-if="row.ends > 0" class="score">{{ row.maxPoints ? $t('training.score', { points: row.points, max: row.maxPoints }) : $t('count.points', row.points) }}</div>
       <div v-else-if="row.arrows > 0" class="score">{{ $t('count.arrows', row.arrows) }}</div>
+
+      <AchievementLine v-if="row.achievements?.length" :keys="row.achievements" />
 
       <FaceView v-if="face && row.face" :face="face" :shots="row.face.shots" :max-height="FACE_MAX_PX" />
 

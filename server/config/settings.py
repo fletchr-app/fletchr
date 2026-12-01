@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "evaluations",
     "checklists",
     "badges",
+    "achievements",
     "privacy",
     "push",
     "media",
