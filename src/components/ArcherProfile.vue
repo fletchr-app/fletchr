@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppButton from '@/components/AppButton.vue'
+import AchievementsSummary from '@/components/AchievementsSummary.vue'
 import ArcherBadges from '@/components/ArcherBadges.vue'
 import ArcherChecklists from '@/components/ArcherChecklists.vue'
 import ArcherEquipmentSummary from '@/components/ArcherEquipmentSummary.vue'
@@ -175,6 +176,7 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
     <ErrorText :message="archerMenuError ?? null" />
 
     <ArcherBadges v-if="id !== null" :archer="id" :badges="data.badges" :can-award="!own && data.canNote" @changed="data.reloadArcher()" />
+    <AchievementsSummary v-if="id !== null" :groups="data.achievements" :progress="data.achievementProgress" :own="own" :to="`/archers/${id}/achievements`" />
 
     <ArcherEquipmentSummary
       v-if="own || data.equipmentShown"

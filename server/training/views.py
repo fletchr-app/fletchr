@@ -15,6 +15,8 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from achievements.rules import award
+from achievements.serializers import by_session
 from badges.serializers import held_by
 from core import access
 from core.access import archers_visible_to, can_see_equipment, is_coach_in, openable_person
@@ -150,8 +152,9 @@ class FeedView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
-        social = social_for(request.user, [s.pk for s in page])
-        serializer = self.get_serializer(page, many=True, context={**self.get_serializer_context(), "social": social})
+        ids = [s.pk for s in page]
+        context = {**self.get_serializer_context(), "social": social_for(request.user, ids), "achievements": by_session(ids)}
+        serializer = self.get_serializer(page, many=True, context=context)
         return self.get_paginated_response(serializer.data)
 
 
@@ -244,6 +247,7 @@ class SessionDetailView(APIView):
         with transaction.atomic():
             session = serializer.save(**({} if existing else {"id": session_id, "owner": owner, "opened_by": request.user}))
             merged = merge_if_possible(session, viewer=request.user) if times_changed else session
+        award(merged.owner_id)  # the type (tournaments) and the start (streak) count
         session = (
             TrainingSession.objects.select_related("owner__profile", "opened_by__profile", "setup__bow_revision", "setup__arrow_set_revision", "event__team")
             .prefetch_related("ends__shots", "volume_entries")
@@ -311,6 +315,7 @@ class EndView(APIView):
             touch(session)
             if first:
                 merge_if_possible(session)
+        award(session.owner_id)
         end = End.objects.prefetch_related("shots").get(pk=end.pk)
         return Response(EndSerializer(end).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
@@ -340,6 +345,7 @@ class VolumeEntryView(APIView):
             touch(session)
             if first:
                 merge_if_possible(session)
+        award(session.owner_id)
         return Response(VolumeEntrySerializer(entry).data, status=status.HTTP_200_OK if existing else status.HTTP_201_CREATED)
 
     @extend_schema(responses={204: None})

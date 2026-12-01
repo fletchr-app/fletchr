@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 
+import { useAchievements } from '@/composables/useAchievements'
 import { useArcherSessions } from '@/composables/useArcherSessions'
 import { useAuth } from '@/composables/useAuth'
 import { useEquipment } from '@/composables/useEquipment'
@@ -14,6 +15,7 @@ import { useTeams } from '@/composables/useTeams'
 import { useTrainingVisibility } from '@/composables/useTrainingVisibility'
 import { t } from '@/i18n'
 import type { components } from '@/lib/api-types'
+import { type ListGroup, profileList, type Progress } from '@/lib/achievements'
 import type { HeldBadge } from '@/lib/badges'
 import { loadThumbnail } from '@/lib/media-files'
 import { type GearItem, ageOn, currentGear, latestTiles, timeZone, type Tile } from '@/lib/profile'
@@ -97,6 +99,10 @@ export type ProfileData = {
   canNote: boolean
   /** Badges their coaches awarded them (from the server; empty without a connection). */
   badges: HeldBadge[]
+  /** Achievements as the profile lists them: your own all with progress (kept on the phone), someone else's those reached. */
+  achievements: ListGroup[]
+  /** Your own only: where you stand, for the running streak. */
+  achievementProgress: Progress | null
   reloadArcher: () => void
   /** Fetch everything that comes from the server again. */
   reload: () => void
@@ -224,6 +230,8 @@ export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
     canEvaluate: computed(() => !!writable.data.value?.length),
     canNote: computed(() => !!writable.data.value?.length),
     badges: computed(() => answer.value?.badges ?? []),
+    achievements: computed(() => profileList(answer.value?.achievements ?? [], null)),
+    achievementProgress: null,
     reloadArcher: () => {
       person.reload()
       info.reload()
@@ -284,7 +292,13 @@ export function useOwnProfile(): ProfileData {
   const { sessions: logged, goneSessions } = useLog()
   const { visibility: defaultVisibility } = useTrainingVisibility()
   const own = computed(() => logged.value.filter((s) => !s.owner))
-  const rows = computed(() => sessionRows(own.value, remoteSessions.data.value ?? [], goneSessions.value, [], undefined, isLocal.value ? undefined : defaultVisibility.value))
+  const achievements = useAchievements()
+  const rows = computed(() =>
+    sessionRows(own.value, remoteSessions.data.value ?? [], goneSessions.value, [], undefined, isLocal.value ? undefined : defaultVisibility.value).map((r) => ({
+      ...r,
+      achievements: achievements.bySession.value[r.id],
+    })),
+  )
   const { bows, arrowSets } = useEquipment()
   const gear = computed(() => currentGear(bows.value as never[], arrowSets.value as never[]))
   const volume = computed(() => computeStats(fromLog(own.value).sessions, new Date().toISOString(), timeZone(), 1).volume)
@@ -354,10 +368,13 @@ export function useOwnProfile(): ProfileData {
     canEvaluate: false,
     canNote: false,
     badges: computed(() => person.data.value?.badges ?? []),
+    achievements: computed(() => (me.value === null ? [] : profileList(achievements.list.value, achievements.progress.value))),
+    achievementProgress: computed(() => (me.value === null ? null : achievements.progress.value)),
     reloadArcher: () => profile.reload(),
     reload: () => {
       profile.reload()
       person.reload()
+      void achievements.refresh()
       evaluations.reload()
       remoteSessions.reload()
       sharedNotes.reload()

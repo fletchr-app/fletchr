@@ -1879,6 +1879,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/me/achievements/:
+    get:
+      operationId: me_achievements_retrieve
+      description: |-
+        Your achievements with the sessions that reached them, and where you stand towards the next ones. Someone else's
+        achievements are in their profile (`/api/people/<id>/`).
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnAchievements'
+          description: ''
   /api/me/avatar/:
     put:
       operationId: me_avatar_update
@@ -4445,6 +4462,26 @@ components:
       required:
       - detail
       - teams
+    Achievement:
+      type: object
+      properties:
+        key:
+          type: string
+          description: An achievement of shared/achievements.json, e.g. `arrows_1000`
+        reached_at:
+          type: string
+          format: date-time
+          description: The start of the session that reached it
+        session:
+          type: string
+          format: uuid
+          nullable: true
+          description: The session that reached it; null when it was deleted or the
+            list is someone else's
+      required:
+      - key
+      - reached_at
+      - session
     AgendaItem:
       type: object
       description: |-
@@ -6706,7 +6743,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/Social'
           readOnly: true
+        achievements:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Achievements this session reached (keys of shared/achievements.json)
       required:
+      - achievements
       - ends
       - event
       - event_info
@@ -7472,6 +7516,19 @@ components:
     NullEnum:
       enum:
       - null
+    OwnAchievements:
+      type: object
+      properties:
+        achievements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Achievement'
+          description: Oldest first
+        progress:
+          $ref: '#/components/schemas/Progress'
+      required:
+      - achievements
+      - progress
     OwnSocial:
       type: object
       description: Thumbs up and comments of a session, as a card shows them.
@@ -7897,7 +7954,14 @@ components:
           items:
             $ref: '#/components/schemas/HeldBadge'
           description: Badges their coaches awarded them, oldest first
+        achievements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Achievement'
+          description: Achievements Fletchr awarded them, oldest first; the session
+            ids only on your own
       required:
+      - achievements
       - avatar_url
       - badges
       - blocked
@@ -8128,6 +8192,37 @@ components:
         push_badges:
           type: boolean
           description: Notify me when a coach awards me a badge
+    Progress:
+      type: object
+      properties:
+        sessions:
+          type: integer
+          description: Sessions with at least one arrow
+        arrows:
+          type: integer
+        tournaments:
+          type: integer
+        streak_days:
+          type: integer
+          description: Days from the first to the last session of the running streak;
+            0 when there is none
+        streak_since:
+          type: string
+          format: date-time
+          nullable: true
+        streak_last:
+          type: string
+          format: date-time
+          nullable: true
+          description: The next session keeps the streak when it starts within `streak_gap_hours`
+            of this
+      required:
+      - arrows
+      - sessions
+      - streak_days
+      - streak_last
+      - streak_since
+      - tournaments
     Ranking:
       type: object
       properties:
@@ -8534,7 +8629,14 @@ components:
           items:
             $ref: '#/components/schemas/VolumeEntry'
           readOnly: true
+        achievements:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Achievements this session reached (keys of shared/achievements.json)
       required:
+      - achievements
       - created_at
       - ends
       - event

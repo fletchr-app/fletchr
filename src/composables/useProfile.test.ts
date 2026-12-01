@@ -29,6 +29,7 @@ vi.mock('@/composables/useTeams', () => ({ useTeams: () => ({ teams: ref([]), lo
 vi.mock('@/composables/useScheduleCache', () => ({ useScheduleCache: () => ({ writableTeams: async () => [] }) }))
 vi.mock('@/composables/useTrainingVisibility', () => ({ useTrainingVisibility: () => ({ visibility: ref('me') }) }))
 vi.mock('@/composables/useArcherSessions', () => ({ useArcherSessions: () => ({ rows: ref([]), error: ref(null), loading: ref(false) }) }))
+vi.mock('@/composables/useAchievements', () => ({ useAchievements: () => ({ list: ref([]), progress: ref(null), bySession: ref({}), refresh: async () => {} }) }))
 vi.mock('@/lib/local-store', () => ({ localStore: { get: async () => null, set: async () => {} } }))
 vi.mock('@/lib/media-files', () => ({ loadThumbnail: async () => new Blob(['x']) }))
 
