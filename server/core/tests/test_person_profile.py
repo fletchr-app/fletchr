@@ -63,6 +63,23 @@ def test_who_a_stranger_never_opens(who, club, client_for):
     assert opens(client_for(club["b_archer"]), person) == 404
 
 
+def test_the_coach_opens_a_profile_without_an_account_a_teammate_does_not(club, client_for):
+    from core.models import Role, TeamMember
+
+    kept = User.objects.create_managed("Kept by the coach")  # never active: nobody signs in as it
+    TeamMember.objects.create(team=club["a"], user=kept, role=Role.ARCHER)
+    res = client_for(club["coach"]).get(f"/api/people/{kept.pk}/")
+    assert res.status_code == 200 and res.data["relation"] == "coaches" and res.data["coach_view"] is True
+    assert res.data["can_ask"] is False and res.data["can_block"] is False
+    assert client_for(club["coach"]).get(f"/api/people/{kept.pk}/sessions/").status_code == 200
+    assert opens(client_for(club["archer2"]), kept) == 404
+
+
+def test_the_coach_does_not_open_a_deactivated_account(club, client_for):
+    User.objects.filter(pk=club["archer1"].pk).update(is_active=False)
+    assert opens(client_for(club["coach"]), club["archer1"]) == 404
+
+
 def test_a_minor_viewer_opens_an_adult_who_shows_their_name_to_everyone_but_cannot_ask(club, client_for):
     born(club["b_archer"], 15)
     show(club["archer1"], "everyone")

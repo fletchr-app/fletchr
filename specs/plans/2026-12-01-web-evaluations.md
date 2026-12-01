@@ -33,6 +33,6 @@ The phone's forms screen stays as it is: its editor is one flat list with a grou
 
 - [x] pytest, Vitest, type-check, `npm run build-web` without Capacitor plugins.
 - [x] Browser on the dev stack (`dev:web`; the dev server's image does not have the new filter yet, the pages' own check by `template_id` covered it): a form typed by keyboard (two groups, five criteria), unsaved-changes prompt, save makes version 2, saving the built-in form unchanged keeps version 1, delete of a used form refused with the server's message; table and archer history with 8 evaluations of 6 archers.
-- [ ] Phone (Dev app): the form from the browser shows in the forms screen and in a new evaluation. Not done: no phone connected. The phone code is unchanged.
+- [x] Phone (Dev app): the form from the browser shows in the forms screen (5 criteria, version 2), the phone editor shows the renamed group on every criterion, and a new evaluation offers it with both groups (checked 2026-12-01 after the merge).
 
 Docs: design doc, CHANGELOG.
