@@ -5153,6 +5153,8 @@ export interface operations {
                  */
                 kind?: "coach" | "self";
                 team?: number;
+                /** @description Made with this form, in any version */
+                template?: number;
                 /** @description Changed after this time */
                 updated_after?: string;
             };

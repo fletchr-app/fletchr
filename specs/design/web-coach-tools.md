@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid)
-Issues: #196; builds on #178 (checklists), later #194 (badges)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history)
+Issues: #196, #203; builds on #178 (checklists), later #194 (badges)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -70,6 +70,16 @@ Django sends for every answer under `/web/`: `default-src 'self'; script-src 'se
 - **Assign**: from a template, a list of the team's archers with check boxes; archers who already have an open list of this template are marked. "Assign" makes one list per chosen archer: one `PUT /api/checklists/<uid>/` each, with a new `uid` (the existing write, safe to repeat), sequentially, with progress and a summary of failures. No new endpoint **[proposed: a course is 5 to 20 archers]**.
 - **Grid**: per template, rows are the archers with a list of it, columns the items grouped by section, cells ticked, open or the answer; progress per row; sticky first column and header. Read only. Data: `GET /api/checklists/?template=` (as `ChecklistGridView`).
 
+## Evaluations (#203, decided 2026-12-01)
+
+Plan: [2026-12-01-web-evaluations.md](../plans/2026-12-01-web-evaluations.md). Evaluations themselves: [evaluations.md](evaluations.md).
+
+- **Form editor** (`EvaluationFormEditor.vue`, browser only): groups on the left (a criterion's group is the title of the group it is in), the criteria of the chosen group on the right (label, description, low, high); Enter in a label adds the next criterion. Saving sends the criteria flattened in group order, keys kept, so the server makes a new version only for a real change (the built-in form read in another language is no change). Deleting a form with evaluations is refused by the server (409); its message is shown. The phone keeps its own flat editor (`EvaluationFormsView`): turning it into the grouped editor would change the phone screen.
+- **Team table** per form: rows the team's archers (and coaches who shoot; anyone else rated with the form, e.g. a former member, is added), columns the criteria of the newest version grouped, the cells the rating of each archer's latest **coach** evaluation (by date, then last change) on a tint that grows with the rating, plus date and average. Self-assessments are left out for now. A criterion only an older version had is not a column.
+- **Archer history**: one archer and one form, rows the criteria (those only older versions had stay as rows), columns the coach evaluations oldest first with author and whether shared, then average, comment and goals.
+- **Data**: `GET /api/evaluations/?team=&template=&kind=coach` (the `template` filter is new; it covers every version of a form). The pages also filter by `template_id` themselves, so an older server that ignores the filter cannot mix forms.
+- Read only; rating stays in the app. Ready-made forms are #202.
+
 ## Testing
 
 - Server: pytest for the cookie mode of the three token views (sign-in sets the cookie and leaves the token out of the body, refresh rotates from the cookie, no header no cookie, blacklist clears it).
@@ -78,7 +88,7 @@ Django sends for every answer under `/web/`: `default-src 'self'; script-src 'se
 
 ## Not now
 
-- Ticking in the grid, other areas (evaluation forms, badges #194, members and roles, schedule, statistics), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
+- Ticking in the grid, rating in the browser, other areas (badges #194, members and roles, schedule, statistics), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
 
 ## Open
 

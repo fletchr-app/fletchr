@@ -83,9 +83,14 @@
 .web-main {
   padding: 28px 36px;
   max-width: 1200px;
+  min-width: 0; /* a wide table scrolls in its own box instead of widening the page */
 }
 .web-page-head {
   margin-bottom: 20px;
+}
+/* main.css stretches buttons in a row (phone); the page's "New" button keeps its own width. */
+.web-main .web-page-head.d-flex > ion-button {
+  flex: none;
 }
 .web-page-head h1 {
   font-size: 1.5rem;
@@ -135,6 +140,87 @@
 }
 .web-main .faint {
   color: var(--ion-color-medium);
+}
+
+/* Rating tables (evaluations): the table scrolls in its own box, so the head and the names stay in view both ways. */
+.web-grid-box {
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+}
+.web-grid {
+  border-collapse: collapse;
+}
+.web-grid th,
+.web-grid td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--ion-color-step-150, rgba(127, 127, 127, 0.25));
+}
+.web-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ion-background-color, #fff);
+  vertical-align: bottom;
+}
+.web-grid thead tr:nth-child(2) th {
+  top: 2rem;
+}
+.web-grid .name {
+  position: sticky;
+  left: 0;
+  min-width: 180px;
+  max-width: 260px;
+  text-align: left;
+  background: var(--ion-background-color, #fff);
+}
+.web-grid thead .name {
+  z-index: 2;
+}
+.web-grid .meta {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.web-grid .num,
+.web-grid .rating {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.web-grid .rating {
+  min-width: 30px;
+}
+.web-grid .group-head {
+  height: 2rem;
+  font-size: 0.8rem;
+  text-align: left;
+  white-space: nowrap;
+  border-left: 1px solid var(--ion-color-step-200, rgba(127, 127, 127, 0.35));
+}
+.web-grid .col span {
+  display: inline-block;
+  max-height: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-weight: 400;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.web-grid .group-row {
+  padding-top: 12px;
+  font-size: 0.8rem;
+  text-align: left;
+  color: var(--ion-color-medium);
+}
+.web-grid .when {
+  min-width: 110px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.web-grid .text {
+  max-width: 220px;
+  vertical-align: top;
+  white-space: pre-line;
 }
 
 /* The tools need a wide window; below that, a hint instead of a cramped page. */
