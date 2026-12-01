@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which)
-Issues: #196, #203, #194 (badges); builds on #178 (checklists)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics)
+Issues: #196, #203, #194 (badges), #206 (statistics); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -90,6 +90,19 @@ Badges themselves: [checklists-and-badges.md](checklists-and-badges.md).
 - **Who has which**: rows the archers, columns the badges, the mark where an archer has it. A click on a mark takes it back after a question; a click on a column head leads to awarding. Former members are not rows (the members answer has only members); taking back from them is refused by the server anyway (`note_teams`).
 - **Checklist editor**: the badge choice also in the two-column layout (it was only in the phone's one column).
 - No server change: the routes of the app are enough (`/api/teams/<id>/badges/`, members with `badges`).
+
+## Team statistics (#206, decided 2026-12-01)
+
+Plan: [2026-12-01-web-team-stats.md](../plans/2026-12-01-web-team-stats.md). Statistics themselves: [statistics.md](statistics.md).
+
+- **Area "Statistics"** in the sidebar. Period: 4, 12, 26 or 52 weeks (as the app), weeks start on Monday in the browser's time zone.
+- **Team table**: rows the team's archers (and coaches who shoot), columns the last session (date and type), arrows in the period, then one column per week with the arrows of that week. A week without arrows is visibly empty, so who has not trained stands out. A click on a name opens the archer's page.
+- **Averages side by side only with the team's ranking switch** (`show_ranking`, off by default), as the ranking in the app: a choice of face and distance (default the one the team shot most in the period), then per archer the average per arrow week by week, as a table and as one line per archer. Without the switch the page says it is off and shows only arrows.
+- **Archer page**: the same statistics as in the app for one archer (volume per week, per face and distance the score trend, distribution, 10/X and miss rate, group trend), from `GET /api/stats/?owner=`. A coach may see these in the app already, so no switch.
+- **Server**: `GET /api/teams/<id>/stats/?weeks=&tz=&face=&distance_m=`, coaches of the team only, sessions as `visible_to(coach)` (the same as in the app). The rows are computed in a pure function next to `compute_ranking`, the averages left out of the answer when the switch is off. No new right.
+- **Units**: `ScoreChart` and `GroupTrend` read `useUnits`, which pulls in Capacitor through `useAuth`. The unit system is a prop there now (the phone passes `useUnits`); the browser takes the units of the coach's own profile (`/api/me/`, already read by the shell), metric before it is read.
+- **Chart**: with 5 to 20 archers a colour each cannot be told apart, so all lines are grey and the archer picked (a click on a line or on the name in the averages table) is drawn in the series colour with the name at the end.
+- Read only, nothing written. Logic in `src/lib/team-stats.ts` (tints, the chart's range and lines), pages `TeamStatsPage` and `ArcherStatsPage`, chart `TeamTrendChart.vue` (browser only).
 
 ## Testing
 

@@ -235,6 +235,27 @@ button.web-link-button:disabled {
   white-space: pre-line;
 }
 
+/* Team statistics: narrow week columns, the chosen archer of the chart marked in the table. */
+.web-grid .week {
+  min-width: 38px;
+}
+.web-grid tr.web-chosen th.name {
+  color: var(--chart-series);
+  font-weight: 700;
+}
+.web-face-select {
+  max-width: 28rem;
+}
+.web-archer-stats {
+  max-width: 1100px;
+}
+.web-stats-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
 /* The tools need a wide window; below that, a hint instead of a cramped page. */
 .web-narrow {
   display: none;
