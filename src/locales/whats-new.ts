@@ -5,6 +5,11 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.35.0',
+    en: ['Coaches at a computer can now sign in to app.fletchr.de/web with Google too.'],
+    de: ['Coaches am Rechner melden sich unter app.fletchr.de/web jetzt auch mit Google an.'],
+  },
+  {
     version: '0.34.0',
     en: [
       'Checklists: coaches build checklists for their team and assign them to archers. Ticking works without a connection too.',
