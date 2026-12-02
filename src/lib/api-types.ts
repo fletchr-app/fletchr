@@ -118,7 +118,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Sign in with a Google ID token. With an invite or claim code it registers a new account instead (never without one). */
+        /**
+         * @description Sign in with a Google ID token. With an invite or claim code it registers a new account instead (never without one).
+         *     With the header `X-Fletchr-Client: web` the refresh token is set as an HttpOnly cookie instead of being in the answer.
+         */
         post: operations["auth_google_create"];
         delete?: never;
         options?: never;
@@ -3169,6 +3172,8 @@ export interface components {
             min_app_version: string;
             /** @description Whether the server can send push notifications */
             push: boolean;
+            /** @description The Google web client ID for sign-in in the browser; empty when this server offers no Google sign-in */
+            google_client_id: string;
         };
         /** @description A badge as it shows next to an archer: on the profile, in the roster. */
         HeldBadge: {

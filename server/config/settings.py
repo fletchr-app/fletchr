@@ -284,6 +284,7 @@ LOGGING = {
 
 # Web client ID(s) of the Google project. Set only on the official server: without it Google sign-in is off and the
 # endpoint answers 404 (Google sign-in is not offered for self-hosted servers, specs/plans/2026-10-28-google-sign-in.md).
+# The first one is the web client: `/api/health/` hands it to the browser (specs/plans/2026-12-02-web-google-signin.md).
 # Path of the Firebase service-account key (JSON) that sends push notifications. Unset: push is off, `/api/devices/` answers 404
 # and `/api/health/` says `push: false` (specs/design/push-notifications.md). Set only where the app was built for the same Firebase project.
 FCM_CREDENTIALS = os.environ.get("DJANGO_FCM_CREDENTIALS", "")

@@ -44,11 +44,18 @@ async function signIn(email: string, password: string): Promise<unknown | null> 
   return error
 }
 
+async function signInWithGoogle(idToken: string): Promise<unknown | null> {
+  const error = await session.signInWithGoogle(idToken)
+  if (error === null) await loadAccount().catch(() => {})
+  return error
+}
+
 export function useWebAuth() {
   return {
     api: session.api,
     ready,
     signIn,
+    signInWithGoogle,
     signOut: () => session.signOut(),
     signedIn: computed(() => state.value.signedIn),
     me,

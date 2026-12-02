@@ -1005,7 +1005,8 @@ export default {
   web: {
     title: 'Fletchr für Trainer',
     forgot: 'Passwort vergessen? Setze es in der App zurück.',
-    google: 'Mit Google registriert? Die Anmeldung mit Google gibt es im Browser noch nicht.',
+    googleNoAccount: 'Für diese Google-Anmeldung gibt es kein Konto. Registriere dich zuerst in der App mit deinem Einladungscode.',
+    googleUnavailable: 'Die Anmeldung mit Google konnte nicht geladen werden. Möglicherweise verhindert das ein Blocker im Browser.',
     signOut: 'Abmelden',
     signOutMessage: 'In diesem Browser abmelden?',
     teams: 'Teams',

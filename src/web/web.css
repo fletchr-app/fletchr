@@ -27,6 +27,14 @@
   flex-direction: column;
   gap: 14px;
 }
+/* Google's button (an iframe it draws); empty when the server offers no Google sign-in. */
+.web-google {
+  display: flex;
+  justify-content: center;
+}
+.web-google:empty {
+  display: none;
+}
 .web-card h1 {
   font-size: 1.6rem;
   margin: 0;
