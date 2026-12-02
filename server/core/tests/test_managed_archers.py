@@ -1,5 +1,5 @@
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from django.utils import timezone
@@ -68,6 +68,24 @@ def test_coaches_see_profiles_in_the_member_list_without_the_made_up_address(cli
     assert row["managed"] is True and row["email"] == ""
     archer = results(client_for(club["archer1"]).get(f"/api/teams/{club['a'].pk}/members/"))
     assert managed.pk not in {m["user_id"] for m in archer}
+
+
+def test_the_member_list_carries_a_profiles_details_but_nobody_elses(client_for, club, managed):
+    coach = client_for(club["coach"])
+    url = f"/api/teams/{club['a'].pk}/archers/{managed.pk}/"
+    assert coach.patch(url, {"date_of_birth": "2014-05-01", "dominant_hand": "left", "dominant_eye": "right"}, format="json").status_code == 200
+    archer = club["archer1"].profile
+    archer.date_of_birth, archer.dominant_hand = date(2000, 1, 1), "right"
+    archer.save()
+    rows = {m["user_id"]: m for m in results(coach.get(f"/api/teams/{club['a'].pk}/members/"))}
+    assert (rows[managed.pk]["date_of_birth"], rows[managed.pk]["dominant_hand"], rows[managed.pk]["dominant_eye"]) == (date(2014, 5, 1), "left", "right")
+    assert (rows[club["archer1"].pk]["date_of_birth"], rows[club["archer1"].pk]["dominant_hand"]) == (None, "")
+
+
+def test_a_profile_is_deleted_not_removed_from_the_team(client_for, club, managed):
+    res = client_for(club["admin"]).delete(f"/api/teams/{club['a'].pk}/members/{managed.pk}/")
+    assert res.status_code == 409 and "deleted" in res.data["detail"]
+    assert TeamMember.objects.filter(team=club["a"], user=managed).exists()
 
 
 def test_rename_and_delete_a_profile(client_for, club, managed):

@@ -3364,6 +3364,15 @@ export interface components {
             readonly avatar_url: string;
             /** @description Badges their coaches awarded them, oldest first */
             readonly badges: components["schemas"]["HeldBadge"][];
+            /**
+             * Format: date
+             * @description Only for an archer without an account (the coaches keep it), else null
+             */
+            readonly date_of_birth: string | null;
+            /** @description Only for an archer without an account, else empty */
+            readonly dominant_hand: string;
+            /** @description Only for an archer without an account, else empty */
+            readonly dominant_eye: string;
         };
         MembershipSettings: {
             also_shoots?: boolean;

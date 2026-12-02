@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 08:46+0100\n"
+"POT-Creation-Date: 2026-12-02 09:02+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -398,7 +398,7 @@ msgstr "Du bist schon Mitglied dieses Teams"
 msgid "Only the archer can choose who sees this"
 msgstr "Nur der Schütze legt fest, wer das sieht"
 
-#: core/access.py:244 core/serializers.py:65
+#: core/access.py:244 core/serializers.py:67
 msgid "Not available yet"
 msgstr "Noch nicht verfügbar"
 
@@ -501,43 +501,43 @@ msgstr ""
 "Wenn du das warst, musst du nichts tun. Wenn nicht, setze in der App ein neues Passwort "
 "(Anmelden, dann Passwort vergessen?) und prüfe, wer sonst dein E-Mail-Passwort kennt."
 
-#: core/serializers.py:18
+#: core/serializers.py:20
 msgid "Enter a date of birth in the past"
 msgstr "Gib ein Geburtsdatum in der Vergangenheit ein"
 
-#: core/serializers.py:52
+#: core/serializers.py:54
 msgid "Enter your name"
 msgstr "Gib deinen Namen ein"
 
-#: core/serializers.py:67
+#: core/serializers.py:69
 msgid "Archers under 18 cannot be found by people outside their teams"
 msgstr "Unter 18 kannst du nicht von Leuten außerhalb deiner Teams gefunden werden"
 
-#: core/serializers.py:117
+#: core/serializers.py:119
 msgid "An account with this email already exists"
 msgstr "Ein Konto mit dieser E-Mail-Adresse gibt es schon"
 
-#: core/serializers.py:150
+#: core/serializers.py:152
 msgid "A team needs a name"
 msgstr "Ein Team braucht einen Namen"
 
-#: core/serializers.py:163
+#: core/serializers.py:165
 msgid "Give a name or show_ranking"
 msgstr "Gib einen Namen oder show_ranking an"
 
-#: core/serializers.py:253 core/serializers.py:268
+#: core/serializers.py:282 core/serializers.py:297
 msgid "An archer needs a name"
 msgstr "Ein Schütze braucht einen Namen"
 
-#: core/serializers.py:318 privacy/serializers.py:17
+#: core/serializers.py:347 privacy/serializers.py:17
 msgid "Wrong password"
 msgstr "Falsches Passwort"
 
-#: core/serializers.py:328
+#: core/serializers.py:357
 msgid "Choose a different password"
 msgstr "Wähle ein anderes Passwort"
 
-#: core/serializers.py:342
+#: core/serializers.py:371
 msgid "This address is not available"
 msgstr "Diese Adresse ist nicht verfügbar"
 
@@ -616,7 +616,7 @@ msgstr "Nur Team-Admins können das Team ändern"
 msgid "Only team admins can change roles"
 msgstr "Nur Team-Admins können Rollen ändern"
 
-#: core/views.py:468 core/views.py:482
+#: core/views.py:468 core/views.py:488
 msgid "A team needs at least one admin"
 msgstr "Ein Team braucht mindestens einen Admin"
 
@@ -624,23 +624,27 @@ msgstr "Ein Team braucht mindestens einen Admin"
 msgid "Only team admins can remove members"
 msgstr "Nur Team-Admins können Mitglieder entfernen"
 
-#: core/views.py:493 core/views.py:513
+#: core/views.py:484
+msgid "An archer without an account is not removed but deleted, with their sessions"
+msgstr "Ein Schütze ohne Konto wird nicht entfernt, sondern mit seinen Einheiten gelöscht"
+
+#: core/views.py:499 core/views.py:519
 msgid "Only team admins can manage invites"
 msgstr "Nur Team-Admins können Einladungen verwalten"
 
-#: core/views.py:521
+#: core/views.py:527
 msgid "Only coaches can manage the archers of a team"
 msgstr "Nur Trainer können die Schützen eines Teams verwalten"
 
-#: core/views.py:650
+#: core/views.py:656
 msgid "Only coaches can choose this: archers' sessions are always visible to their coaches"
 msgstr "Nur Trainer können das wählen: Die Trainings von Schützen sind für ihre Trainer immer sichtbar"
 
-#: core/views.py:662
+#: core/views.py:668
 msgid "You are the only admin. Make someone else an admin first, or delete the team."
 msgstr "Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin oder lösche das Team."
 
-#: core/views.py:674
+#: core/views.py:680
 msgid "This account no longer exists"
 msgstr "Dieses Konto gibt es nicht mehr"
 

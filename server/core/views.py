@@ -477,7 +477,13 @@ class MemberDetailView(APIView):
         team = get_my_team(request, team_id)
         if not access.is_admin_in(request.user, team):
             raise PermissionDenied(gettext("Only team admins can remove members"))
-        member = get_object_or_404(TeamMember, team=team, user_id=user_id)
+        member = get_object_or_404(TeamMember.objects.select_related("user"), team=team, user_id=user_id)
+        if member.user.is_managed:
+            # Without its team nobody could see the profile or its sessions any more, and nothing would delete them.
+            return Response(
+                {"detail": gettext("An archer without an account is not removed but deleted, with their sessions")},
+                status=status.HTTP_409_CONFLICT,
+            )
         if member.role == Role.ADMIN and not TeamMember.objects.filter(team=team, role=Role.ADMIN).exclude(pk=member.pk).exists():
             raise ValidationError(gettext("A team needs at least one admin"))
         member.delete()

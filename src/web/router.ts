@@ -30,6 +30,7 @@ export const router = createRouter({
         { path: 'teams/:team/badges/holders', name: 'badge-holders', component: () => import('./pages/BadgeHoldersPage.vue'), props: team },
         { path: 'teams/:team/badges/:badge(\\d+)', name: 'badge-edit', component: () => import('./pages/BadgeEditorPage.vue'), props: teamAndBadge },
         { path: 'teams/:team/badges/:badge(\\d+)/award', name: 'badge-award', component: () => import('./pages/BadgeAwardPage.vue'), props: teamAndBadge },
+        { path: 'teams/:team/members', name: 'members', component: () => import('./pages/MembersPage.vue'), props: team },
         { path: 'teams/:team/stats', name: 'team-stats', component: () => import('./pages/TeamStatsPage.vue'), props: team },
         {
           path: 'teams/:team/stats/archers/:archer(\\d+)',

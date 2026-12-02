@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template)
-Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF); builds on #178 (checklists)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template; members, invites and roles)
+Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF), #205 (members); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -111,6 +111,17 @@ The club's own PDF on a checklist template (stage 3 of #178, [checklists-and-bad
 - **Template editor**: a "PDF" row in the left column (the shared `ChecklistPdfRow`, also in the app's editor): upload, replace, remove, at once and apart from saving, only on a saved template. The name is a link to the file in a new tab (a plain link, which no popup blocker stops); the link opens for an hour and the page fetches it again every 45 minutes.
 - No print view and no PDF from a list in the browser.
 
+## Members (#205, decided 2026-12-02)
+
+Plan: [2026-12-02-web-members.md](../plans/2026-12-02-web-members.md). Members, roles and profiles without an account themselves: [accounts.md](accounts.md).
+
+- **Area "Members"**: the team as a table (name, role, address or "no account", details, joined), ordered as in the app. The rights are the app's and the server checks each: admins change roles, remove members and manage invites; every coach adds, edits and deletes archers without an account.
+- **Roles and removing** (admins): the role is a select in the row; a change and a removal ask first and name the person and what changes (the app's texts). No second password prompt: an injected script could wait for it too, and Google accounts have none; the CSP above is the protection.
+- **Archers without an account**: a name and Enter, then the next; or a pasted list, one name per line, with a preview that leaves out names the team has already and doubles, added one after the other with progress (as assigning a checklist). A profile is edited in a row below its own (name, date of birth, hand, eye), gets a handover code, or is deleted with its sessions.
+- **A profile is deleted, not removed**: removed from its team nobody could see it or its sessions any more and nothing would delete them, so the server refuses that (409) and neither the browser nor the app offers it.
+- **Invites** (admins): a code for a role, the text to copy (with the fletchr.de link only on the official server), cancel.
+- **Server**: the member answer carries date of birth, hand and eye of a profile without an account (only coaches see such profiles), so the table needs one request.
+
 ## Testing
 
 - Server: pytest for the cookie mode of the three token views (sign-in sets the cookie and leaves the token out of the body, refresh rotates from the cookie, no header no cookie, blacklist clears it).
@@ -119,7 +130,7 @@ The club's own PDF on a checklist template (stage 3 of #178, [checklists-and-bad
 
 ## Not now
 
-- Ticking in the grid, rating in the browser, other areas (members and roles, schedule, statistics), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
+- Ticking in the grid, rating in the browser, other areas (schedule), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
 - Achievements (#213, decided 2026-12-01): no browser view. They motivate archers, nobody awards or takes one back, and a coach already sees them in the app on the profile and on the sessions.
 
 ## Open
