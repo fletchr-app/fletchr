@@ -4,6 +4,8 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.35.0 (2026-12-02)
+
 - **Coach tools in the browser: sign in with Google** (#223): where the server offers Google sign-in, the browser's sign-in page shows Google's button, so coaches whose account was made with Google (and has no password) can use the browser tools. Sign-in only: a Google account without a Fletchr account is sent to the app to register. Server: `POST /api/auth/google/` keeps the refresh token in the HttpOnly cookie with `X-Fletchr-Client: web`, as the other token routes do; `GET /api/health/` says `google_client_id`; with Google sign-in on, the pages under `/web/` allow Google's sign-in script and popup (policy, opener policy, referrer policy). The Google project needs the browser's origins (accounts.md). Self-hosted servers: no change.
 
 - **Coach tools in the browser: text can be selected** (#225): names, dates and table contents can be selected and copied with the mouse again. The phone app keeps its behaviour.
