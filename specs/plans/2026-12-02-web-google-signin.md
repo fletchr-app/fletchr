@@ -31,7 +31,7 @@ A coach whose account was made with Google has no password, so today they cannot
 
 ## Google project (operator)
 
-- [ ] Add `https://app.fletchr.de` (for development `http://localhost`, `http://localhost:8080` and `http://localhost:5174`: Google wants the bare origin and the one with the port) as authorized JavaScript origins of the web client ID.
+- [x] Add `https://app.fletchr.de` (for development `http://localhost`, `http://localhost:8080` and `http://localhost:5174`: Google wants the bare origin and the one with the port) as authorized JavaScript origins of the web client ID.
 
 ## Docs
 
@@ -43,6 +43,7 @@ A coach whose account was made with Google has no password, so today they cannot
 ## Checks
 
 - [x] pytest, Vitest, type-check, `build-web`.
-- [ ] Dev stack with a test client ID: sign in with a Google-linked account, reload (the cookie refresh works), sign out. A Google account without a Fletchr account shows the message. No CSP report in the console, and the popup is not blank. Also in Firefox. Light and dark, English and German.
+- [x] Dev stack with the real Web client (2026-12-02): no-account message, sign-in with a linked account, reload, sign-out; Chromium and Firefox; light and dark (dark had a white frame around the iframe, fixed with `color-scheme: light` on it). Popup and headers checked in headless Chromium. English not tried.
+- [x] Dev stack: `deploy/docker-compose.yml` passes `DJANGO_GOOGLE_CLIENT_IDS` (it did not, so the button never showed locally).
 - [x] Server without `DJANGO_GOOGLE_CLIENT_IDS`: CSP, COOP and Referrer-Policy as today (pytest). No button: not tried in a browser.
 - [x] Phone app: the route without the header answers as before (pytest). Not tried on a phone.
