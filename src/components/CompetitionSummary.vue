@@ -21,8 +21,15 @@ function association(key: string): string {
   return a ? (a.name && a.name !== a.short ? `${a.short} (${a.name})` : a.short) : key
 }
 
+// With a club the row would get long; the association then goes by its short name ("Niedersachsen", "DFBV").
+function shortName(key: string): string {
+  if (NEEDS_WORDS.includes(key)) return t(`competition.assoc.${key}`)
+  return findAssociation(key)?.short ?? key
+}
+
 function rowText(row: AffiliationRow): string {
-  return [row.club ? clubLabel(row.club, locale.value) : '', row.association ? association(row.association) : ''].filter(Boolean).join(' · ')
+  if (!row.club) return row.association ? association(row.association) : ''
+  return [clubLabel(row.club, locale.value), row.association ? shortName(row.association) : ''].filter(Boolean).join(' · ')
 }
 
 const clubLine = computed(() => (props.clubs ?? []).map((c) => clubLabel(c, locale.value)).join('; '))
