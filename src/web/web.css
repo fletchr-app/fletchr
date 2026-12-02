@@ -8,6 +8,9 @@
   overflow-y: auto;
   background: var(--ion-background-color, #fff);
   color: var(--ion-text-color, #000);
+  /* A desk tool, not an app: text can be selected and copied (main.css turns it off for the phone, #225). */
+  -webkit-user-select: text;
+  user-select: text;
 }
 .web-muted {
   color: var(--ion-color-medium);
