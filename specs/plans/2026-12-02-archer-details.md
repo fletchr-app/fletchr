@@ -2,24 +2,27 @@
 
 Issue: #228. Clubs: #229. Classes: #230 (uses association, bow types, gender and date of birth from here). Date: 2026-12-02.
 
-New profile fields an archer fills in for themselves and a coach fills in for an archer without an account: association, association number, bow types competed with, gender, draw length. The bow's draw weight is relabelled "on the fingers".
+New profile fields an archer fills in for themselves and a coach fills in for an archer without an account: association, licence number, bow types competed with, gender, draw length. The bow's draw weight is relabelled "on the fingers".
 
 ## Decisions (2026-12-02)
 
 - **Who edits:** the archer, for their own profile (Settings, Account). For an archer without an account, the coaches of the team (as hand, eye and date of birth today, `ManagedArcherSerializer`). Coaches do **not** edit archers with an account: they see the values, the archer changes them.
 - **Who sees:** the archer and the coaches of their teams, whatever `Profile.visibility` says. Other team members, friends and strangers never. In the data export, copied by the account transfer, deleted with the account (`Profile` is deleted with the user).
-- **Association:** a fixed list in the code (`Profile.Association`): DSB, World Archery, other; empty means not given. "Other" (DFBV, DBSV, ...) gives no class suggestion in #230. A new entry needs a release; there is no table in the admin, because #230 needs a class table per association in the repo anyway.
+- **Association, two levels:** a fixed list in the code, each entry with a key, a name and its umbrella. In Germany the archer picks their state association (Landesverband), because it issues the licence (DSB Sportordnung 0.7.3: the competition pass "obliegt den Anforderungen des jeweiligen Landesverbandes"); the umbrella (DSB) decides the class table in #230. Also choosable: DSB directly (state association not known), World Archery, other; empty means not given. "Other" (DFBV, DBSV, ...) gives no class suggestion. A new entry needs a release; there is no table in the admin, because #230 needs a class table per umbrella in the repo anyway. The key stays in the database when a name changes; a merged association needs a migration.
+- **The 20 DSB state associations** (dsb.de, "Landesverbände", read 2026-12-02; the same 20 rows in the DSB member statistic of 31.12.2025): Badischer Sportschützenverband, Bayerischer Sportschützenbund, Schützenverband Berlin-Brandenburg, Brandenburgischer Schützenbund, Schützenverband Hamburg und Umgegend, Hessischer Schützenverband, Landesschützenverband Mecklenburg-Vorpommern, Niedersächsischer Sportschützenverband, Norddeutscher Schützenbund, Nordwestdeutscher Schützenbund, Oberpfälzer Schützenbund, Pfälzischer Sportschützenbund, Rheinischer Schützenbund, Schützenverband Saar, Landesschützenverband Sachsen-Anhalt, Sächsischer Schützenbund, Südbadischer Sportschützenverband, Thüringer Schützenbund, Westfälischer Schützenbund, Württembergischer Schützenverband. Sources: https://www.dsb.de/der-verband/ueber-uns/mitglieder/landesverbaende, https://www.dsb.de/fileadmin/DSB.DE/PDF/PDF_2026/Mitgliederstatistik_Mitgliedsvereine_31.12.2025_-_03.02.2026.pdf
+- **Licence number:** label "Passnummer" with the hint "Schützenausweis / Wettkampfpass deines Landesverbands", "Licence number" in English. The state associations name the pass differently (BSSB "Schützenausweis", LV Nordrhein "Startpass", DSB SpO "Wettkampfpass"). Free text, no format check: no source gives the format.
+- **One association and one number per archer.** An archer in two associations (DSB and DFBV) keeps one. Second clubs (a pass can name disciplines shot for a further club, SpO 0.7.3, BSSB form) are left out.
 - **Gender:** male, female, empty (not given). With empty, #230 suggests no class.
 - **Draw length** of the archer is new on the profile. The bow keeps its `draw_length` as the bow's setting. Stored in inches, entered and shown in cm when the profile's units are metric (`Profile.units`), in inches when imperial.
 - **Draw weight** stays on the bow; label and help text become "Draw weight on the fingers".
-- **No licence expiry:** dropped, a DSB Schützenausweis does not expire. Can be added later if another association needs it.
+- **No licence expiry:** dropped. The NSSV pass does not expire; the DSB SpO 0.7.3 lets a state association give the pass a validity ("ggf. Gültigkeitsdauer"), so others might. Can be added later.
 - **Browser:** the members table (#205) shows the new fields; for an archer without an account they are in the edit row.
 
 ## Server
 
 - [ ] `Profile`: new fields, one migration.
-  - `association` (CharField, choices `dsb`, `wa`, `other`, blank)
-  - `association_number` (CharField 30, blank; free text, no format check: the DSB number's format is not known to us, and other associations differ)
+  - `association` (CharField, blank; the keys of the list in `core/associations.py`: the 20 state associations, `dsb`, `wa`, `other`; each with name and umbrella, validated against the list)
+  - `licence_number` (CharField 30, blank; free text)
   - `bow_types` (JSONField, list, default `[]`; each entry one of the bow types of `equipment.Bow`, no doubles; validated in the serializer). JSONField because the server runs on SQLite (`server/config/settings.py:119`), which has no ArrayField.
   - `gender` (CharField, choices `male`, `female`, blank)
   - `draw_length` (DecimalField 4.1, null, inches like `Bow.draw_length`; `measure()` from `equipment/models.py` or the same values)
@@ -28,12 +31,13 @@ New profile fields an archer fills in for themselves and a coach fills in for an
 - [ ] `MemberSerializer` and `ArcherView`: the five fields for a viewer who coaches the archer's team (account or not), else empty or null. Today these serializers decide by `is_managed` (the date of birth); here the rule is "viewer is a coach of this team". **[check]** that `members_visible_to` lets archers of the team read the member list: then the gate must be the viewer's role, not who sees the row.
 - [ ] Bow: help text of `draw_weight` "Draw weight on the fingers in lb" (a migration for the help text), the API description.
 - [ ] `privacy/export.py`: the five fields under `profile`. `core/transfer.py`: the five into `COPY_FIELDS` (the guard test fails otherwise).
-- [ ] Tests: me read and write, bow types refused when unknown or doubled, coach edits a profile without an account, coach sees but cannot change an archer with an account (no route takes it), a fellow archer and a friend see nothing, export, transfer guard. German texts for new errors.
+- [ ] `core/associations.py`: the list (key, name, umbrella) and `umbrella(key)` for #230; served to the app with the profile choices or as a small read-only route. **[check]** how other fixed lists reach the app (bow types, target faces in `shared/`): a JSON file in `shared/` read by both sides may be simpler than a route.
+- [ ] Tests: me read and write, unknown association refused, bow types refused when unknown or doubled, coach edits a profile without an account, coach sees but cannot change an archer with an account (no route takes it), a fellow archer and a friend see nothing, export, transfer guard. German texts for new errors.
 - [ ] `npm run types:api`.
 
 ## App
 
-- [ ] `ProfileView` (Settings, Account): a section "Association" with association and number; gender; bow types as chips (preselected from the types of the archer's active bows when the list is still empty, saved only on save); draw length in cm or inches by the profile's units (converted in the app, stored in inches, one decimal).
+- [ ] `ProfileView` (Settings, Account): a section "Association" with the association (grouped: German state associations, then DSB, World Archery, other) and the licence number; gender; bow types as chips (preselected from the types of the archer's active bows when the list is still empty, saved only on save); draw length in cm or inches by the profile's units (converted in the app, stored in inches, one decimal).
 - [ ] `ArcherDetailsView` (coach, archer without an account): the same fields; the draw length in the coach's units.
 - [ ] Archer screen of a coach, archer with an account: the values read-only (from `ArcherView`), with the line that the archer fills them in. **[check]** where this fits best (the details entry is today only for archers without an account).
 - [ ] Bow form: label "Draw weight on the fingers" (`src/lib/equipment-fields.ts:14`, `de.ts:742` "Zuggewicht auf den Fingern"). **[check]** that the longer label fits in the field and the equipment summary.
@@ -42,7 +46,7 @@ New profile fields an archer fills in for themselves and a coach fills in for an
 
 ## Browser
 
-- [ ] `MembersPage`: columns association with number and bow types (for coaches; gender and draw length only in the edit row, to keep the table narrow; draw length in the coach's units). For an archer without an account the edit row gets the five fields.
+- [ ] `MembersPage`: columns association (short name) with licence number and bow types (for coaches; gender and draw length only in the edit row, to keep the table narrow; draw length in the coach's units). For an archer without an account the edit row gets the five fields.
 
 ## Docs
 
@@ -59,4 +63,4 @@ New profile fields an archer fills in for themselves and a coach fills in for an
 
 ## Open
 
-- **Name of the number field:** "Association number" / "Verbandsnummer" for now. In Germany people say "DSB-Nummer" or "Mitgliedsnummer"; the label could follow the chosen association ("DSB number" when DSB). *Inferred*, not decided.
+- **Short names** of the state associations for the table (NSSV, BSSB, WSB, ...): only some are known to us; the rest from each association's site. *Unsure* until checked.
