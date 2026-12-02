@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: stages 1, 2 and 4 implemented
+Status: implemented (stage 3 through [2026-12-01-checklist-pdf.md](2026-12-01-checklist-pdf.md))
 Design: [checklists-and-badges.md](../design/checklists-and-badges.md)
 Issues: #178, #194
 
@@ -43,10 +43,12 @@ Docs: design status, CHANGELOG, privacy pages.
 
 ## 3. PDF on the template
 
-- [ ] Server: document file (PDF only, limit 10 MB, starts with `%PDF`), stored like media (local disk or S3), on the template; lists keep the file they were assigned with; served only to those who may read the list; deleted when nothing uses it.
-- [ ] Upload and replace in the template editor.
-- [ ] Opening on the phone: decide between a Capacitor file opener and the browser with a short-lived URL (check what works on Android without a new permission); keep the file once opened.
-- [ ] Tests: access, size and type refused, old file kept while lists use it.
+Built in its own plan with the browser part (#209): [2026-12-01-checklist-pdf.md](2026-12-01-checklist-pdf.md).
+
+- [x] Server: document file (PDF only, limit 10 MB, starts with `%PDF`), stored like media (local disk or S3), on the template; lists keep the file they were assigned with; served only to those who may read the list; deleted when nothing uses it.
+- [x] Upload and replace in the template editor.
+- [x] Opening on the phone: `@capawesome-team/capacitor-file-opener` through the app's FileProvider, no new permission; the file is kept once opened.
+- [x] Tests: access, size and type refused, old file kept while lists use it.
 
 ## 4. Badges
 
@@ -64,5 +66,5 @@ Docs: design status, CHANGELOG, privacy pages.
 ## Open, decided while building
 
 - Exact icon set and colours.
-- PDF viewer (stage 3).
+- PDF viewer (stage 3): the phone's own viewer, see above.
 - Whether the team grid needs paging for large courses.

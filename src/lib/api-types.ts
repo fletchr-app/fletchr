@@ -249,6 +249,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checklist-documents/{document_id}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The PDF itself. A new browser tab cannot send the sign-in header, so the link carries a token (one user, one file,
+         *     an hour); the sign-in header works too (the phone downloads it to keep).
+         */
+        get: operations["checklist_documents_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checklist-starters/": {
         parameters: {
             query?: never;
@@ -299,6 +319,24 @@ export interface paths {
         post?: never;
         /** @description Lists assigned from it stay, with their answers. */
         delete: operations["checklist_templates_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist-templates/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put the club's PDF on the template, or replace it. Lists assigned before keep the file they have. */
+        post: operations["checklist_templates_pdf_create"];
+        /** @description Take the PDF off the template. Lists that have it keep it. */
+        delete: operations["checklist_templates_pdf_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2505,6 +2543,8 @@ export interface components {
             template?: number | null;
             name: string;
             description?: string;
+            /** @description The template's PDF when the list was assigned, or null */
+            readonly pdf: components["schemas"]["ChecklistDocument"] | null;
             readonly sections: components["schemas"]["ChecklistSectionView"][];
             readonly entries: components["schemas"]["ChecklistEntry"][];
             readonly notes: components["schemas"]["ChecklistNote"][];
@@ -2527,6 +2567,26 @@ export interface components {
         ChecklistAssignRequest: {
             template: number;
             archer: number;
+        };
+        ChecklistDocument: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description The file name as uploaded */
+            name: string;
+            /**
+             * Format: int64
+             * @description Bytes
+             */
+            size: number;
+            /** @description Opens for an hour; the file route also takes the sign-in header */
+            readonly url: string;
+        };
+        ChecklistDocumentUploadRequest: {
+            /**
+             * Format: binary
+             * @description A PDF, at most 10 MB
+             */
+            file: string;
         };
         ChecklistEntry: {
             item: string;
@@ -2651,6 +2711,8 @@ export interface components {
             description?: string;
             /** @description The team's badge offered when a list is complete, or null */
             badge?: number | null;
+            /** @description The club's PDF, or null */
+            readonly pdf: components["schemas"]["ChecklistDocument"] | null;
             readonly sections: components["schemas"]["ChecklistSectionView"][];
             /** Format: date-time */
             readonly created_at: string;
@@ -5061,6 +5123,38 @@ export interface operations {
             };
         };
     };
+    checklist_documents_file_retrieve: {
+        parameters: {
+            query?: {
+                /** @description From `url`; not needed with the sign-in header */
+                token?: string;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     checklist_starters_list: {
         parameters: {
             query?: never;
@@ -5164,6 +5258,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    checklist_templates_pdf_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ChecklistDocumentUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    checklist_templates_pdf_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
             };
         };
     };

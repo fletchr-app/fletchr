@@ -6,12 +6,14 @@ import { useRoute } from 'vue-router'
 
 import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
+import ChecklistPdfRow from '@/components/ChecklistPdfRow.vue'
 import ChecklistTemplateEditor from '@/components/ChecklistTemplateEditor.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import StarterPicker from '@/components/StarterPicker.vue'
 import { useAuth } from '@/composables/useAuth'
+import { useChecklists } from '@/composables/useChecklists'
 import { useRemote } from '@/composables/useRemote'
-import { type ChecklistStarter, type ChecklistTemplate, draftBody, draftOf, draftOfStarter, itemCount, type TemplateDraft } from '@/lib/checklist'
+import { type ChecklistDocument, type ChecklistStarter, type ChecklistTemplate, draftBody, draftOf, draftOfStarter, itemCount, type TemplateDraft } from '@/lib/checklist'
 import { errorMessage } from '@/lib/errors'
 
 // The checklists of a team: coaches build them (sections with items to tick, choose or fill in) and assign them to archers on
@@ -36,6 +38,43 @@ const offers = computed(() => starters.value?.map((s) => ({ ...s, summary: t('ch
 function edit(template: ChecklistTemplate) {
   error.value = null
   editing.value = draftOf(template)
+  pdf.value = template.pdf
+}
+
+// The club's PDF on the template: changed at once, apart from saving (only on a saved one), opened in the phone's viewer.
+const checklists = useChecklists()
+const pdf = ref<ChecklistDocument | null>(null)
+const pdfBusy = ref(false)
+async function pdfCall(call: () => Promise<{ data?: ChecklistTemplate; error?: unknown }>) {
+  pdfBusy.value = true
+  error.value = null
+  try {
+    const r = await call()
+    if (r.data) {
+      pdf.value = r.data.pdf
+      templates.reload()
+    } else error.value = errorMessage(r.error)
+  } catch {
+    error.value = t('common.serverNotReachable')
+  }
+  pdfBusy.value = false
+}
+function uploadPdf(file: File) {
+  const id = editing.value?.id
+  if (id == null) return
+  const form = new FormData()
+  form.append('file', file, file.name)
+  void pdfCall(() => api.POST('/api/checklist-templates/{id}/pdf/', { params: { path: { id } }, body: { file: '' }, bodySerializer: () => form }))
+}
+function removePdf() {
+  const id = editing.value?.id
+  if (id != null) void pdfCall(() => api.DELETE('/api/checklist-templates/{id}/pdf/', { params: { path: { id } } }))
+}
+async function openPdf() {
+  if (!pdf.value) return
+  pdfBusy.value = true
+  error.value = await checklists.openPdf(pdf.value)
+  pdfBusy.value = false
 }
 async function create() {
   error.value = null
@@ -53,6 +92,7 @@ async function create() {
 function start(key: string | null) {
   const starter = starters.value?.find((s) => s.key === key)
   editing.value = starter ? draftOfStarter(starter) : draftOf()
+  pdf.value = null
   picking.value = false
 }
 // "New checklist" from the team page starts with the choice straight away.
@@ -128,6 +168,7 @@ async function remove() {
         <div class="faint">{{ $t('checklist.copyHint') }}</div>
       </template>
       <ChecklistTemplateEditor v-else v-model="editing" :busy="busy" :badges="badges.data.value ?? []" @save="save" @discard="editing = null" @delete="remove">
+        <ChecklistPdfRow :pdf="pdf" editable :saved="editing.id !== null" :busy="pdfBusy" @pick="uploadPdf" @remove="removePdf" @open="openPdf" />
         <ErrorText :message="error" />
       </ChecklistTemplateEditor>
     </div>

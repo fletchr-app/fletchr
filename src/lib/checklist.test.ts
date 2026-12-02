@@ -13,6 +13,8 @@ import {
   gridOf,
   isAnswered,
   listCounts,
+  megabytes,
+  pdfFileName,
   moved,
   newItem,
   openListArchers,
@@ -155,5 +157,25 @@ describe('assigning', () => {
 describe('sectionSpans', () => {
   it('skips empty sections', () => {
     expect(sectionSpans([...sections, { key: 'empty', title: 'Empty', items: [] }])).toEqual([{ key: 'lesson_1', title: 'Lesson 1', span: 3 }])
+  })
+})
+
+describe('megabytes', () => {
+  it('has one decimal and is never 0', () => {
+    expect(megabytes(1)).toBe(0.1)
+    expect(megabytes(1024 * 1024)).toBe(1)
+    expect(megabytes(3.46 * 1024 * 1024)).toBe(3.5)
+    expect(megabytes(10 * 1024 * 1024)).toBe(10)
+  })
+})
+
+describe('pdfFileName', () => {
+  it('keeps the name, drops what a file name cannot have and ends in .pdf', () => {
+    expect(pdfFileName('Anfängerheft.pdf')).toBe('Anfängerheft.pdf')
+    expect(pdfFileName('Heft 2026.PDF')).toBe('Heft 2026.pdf')
+    expect(pdfFileName('a/b:c?.pdf')).toBe('a_b_c_.pdf')
+    expect(pdfFileName('booklet')).toBe('booklet.pdf')
+    expect(pdfFileName('..')).toBe('checklist.pdf')
+    expect(pdfFileName('')).toBe('checklist.pdf')
   })
 })

@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/AppButton.vue'
 import AppPage from '@/components/AppPage.vue'
 import BadgeIcon from '@/components/BadgeIcon.vue'
+import ChecklistPdfRow from '@/components/ChecklistPdfRow.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -35,6 +36,14 @@ async function refresh() {
 }
 onIonViewWillEnter(() => void refresh())
 const error = ref<string | null>(null)
+// The club's PDF, in the phone's viewer; kept on the phone after the first time.
+const opening = ref(false)
+async function openPdf() {
+  if (!list.value?.pdf) return
+  opening.value = true
+  error.value = await checklists.openPdf(list.value.pdf)
+  opening.value = false
+}
 // Whoever reads somebody else's list is one of their coaches (the server shows lists to nobody else).
 const canWrite = computed(() => !!list.value && String(list.value.archer) !== userId.value)
 const answers = computed(() => new Map<string, ShownEntry>((list.value?.entries ?? []).map((e) => [e.item, e])))
@@ -184,6 +193,7 @@ function shown(item: ChecklistItem) {
           <template v-if="list.finished_at"> · {{ $t('checklist.finishedOn', { date: shortDate(list.finished_at) }) }}</template>
         </div>
         <div v-if="list.description" class="text-pre">{{ list.description }}</div>
+        <ChecklistPdfRow v-if="list.pdf" :pdf="list.pdf" :busy="opening" @open="openPdf" />
         <ErrorText :message="error" />
 
         <div v-for="s in list.sections" :key="s.key" class="d-flex flex-column gap-2">

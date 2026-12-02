@@ -669,6 +669,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/Bow'
           description: ''
+  /api/checklist-documents/{document_id}/file/:
+    get:
+      operationId: checklist_documents_file_retrieve
+      description: |-
+        The PDF itself. A new browser tab cannot send the sign-in header, so the link carries a token (one user, one file,
+        an hour); the sign-in header works too (the phone downloads it to keep).
+      parameters:
+      - in: path
+        name: document_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: token
+        schema:
+          type: string
+        description: From `url`; not needed with the sign-in header
+      tags:
+      - checklist-documents
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '206':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/checklist-starters/:
     get:
       operationId: checklist_starters_list
@@ -775,6 +813,54 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/checklist-templates/{id}/pdf/:
+    post:
+      operationId: checklist_templates_pdf_create
+      description: Put the club's PDF on the template, or replace it. Lists assigned
+        before keep the file they have.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - checklist-templates
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChecklistDocumentUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
+    delete:
+      operationId: checklist_templates_pdf_destroy
+      description: Take the PDF off the template. Lists that have it keep it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - checklist-templates
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
   /api/checklists/:
     get:
       operationId: checklists_list
@@ -5536,6 +5622,12 @@ components:
           maxLength: 150
         description:
           type: string
+        pdf:
+          allOf:
+          - $ref: '#/components/schemas/ChecklistDocument'
+          readOnly: true
+          nullable: true
+          description: The template's PDF when the list was assigned, or null
         sections:
           type: array
           items:
@@ -5587,6 +5679,7 @@ components:
       - entries
       - name
       - notes
+      - pdf
       - sections
       - team
       - total
@@ -5602,6 +5695,41 @@ components:
       required:
       - archer
       - template
+    ChecklistDocument:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          description: The file name as uploaded
+          maxLength: 150
+        size:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: Bytes
+        url:
+          type: string
+          readOnly: true
+          description: Opens for an hour; the file route also takes the sign-in header
+      required:
+      - id
+      - name
+      - size
+      - url
+    ChecklistDocumentUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: A PDF, at most 10 MB
+      required:
+      - file
     ChecklistEntry:
       type: object
       properties:
@@ -5867,6 +5995,12 @@ components:
           type: integer
           nullable: true
           description: The team's badge offered when a list is complete, or null
+        pdf:
+          allOf:
+          - $ref: '#/components/schemas/ChecklistDocument'
+          readOnly: true
+          nullable: true
+          description: The club's PDF, or null
         sections:
           type: array
           items:
@@ -5884,6 +6018,7 @@ components:
       - created_at
       - id
       - name
+      - pdf
       - sections
       - team
       - updated_at

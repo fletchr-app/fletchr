@@ -3,21 +3,26 @@ from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers, status
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.access import is_coach_in, note_teams, teams_of
 from core.models import COACH_ROLES, Profile, TeamMember, Tombstone, User
 from core.tombstones import forget
+from media.files import read_link, serve
 
-from .models import Checklist, ChecklistEntry, ChecklistNote, ChecklistTemplate
+from .models import Checklist, ChecklistDocument, ChecklistEntry, ChecklistNote, ChecklistTemplate, drop_unused
 from .serializers import (
     ChecklistAssignSerializer,
+    ChecklistDocumentUploadSerializer,
     ChecklistSerializer,
     ChecklistEntryWriteSerializer,
     ChecklistFinishSerializer,
@@ -63,7 +68,7 @@ def may_write(user, checklist):
 
 
 def with_answers(queryset):
-    return queryset.select_related("archer__profile", "assigned_by__profile").prefetch_related("entries__ticked_by__profile", "notes__updated_by__profile")
+    return queryset.select_related("archer__profile", "assigned_by__profile", "pdf").prefetch_related("entries__ticked_by__profile", "notes__updated_by__profile")
 
 
 class Gone(APIException):
@@ -87,9 +92,9 @@ def writable_list(request, uid):
     return checklist
 
 
-def answer(checklist):
+def answer(request, checklist):
     """The list as it is now, read again so the answers just written are in it."""
-    return Response(ChecklistSerializer(with_answers(Checklist.objects.filter(pk=checklist.pk)).get()).data)
+    return Response(ChecklistSerializer(with_answers(Checklist.objects.filter(pk=checklist.pk)).get(), context={"request": request}).data)
 
 
 class TemplateListView(APIView):
@@ -98,7 +103,7 @@ class TemplateListView(APIView):
         """The checklists of a team that coaches assign. Coaches only: archers read the lists assigned to them."""
         team = team_of(request, team_id)
         require_coach(request.user, team)
-        return Response(ChecklistTemplateSerializer(team.checklist_templates.all(), many=True).data)
+        return Response(ChecklistTemplateSerializer(team.checklist_templates.select_related("pdf"), many=True, context={"request": request}).data)
 
     @extend_schema(request=ChecklistTemplateWriteSerializer, responses={201: ChecklistTemplateSerializer})
     def post(self, request, team_id):
@@ -111,7 +116,7 @@ class TemplateListView(APIView):
             team=team, name=data.validated_data["name"], description=data.validated_data["description"].strip(), sections=sections, used_keys=used,
             badge=badge_of(team, data.validated_data.get("badge")), created_by=request.user,
         )
-        return Response(ChecklistTemplateSerializer(template).data, status=status.HTTP_201_CREATED)
+        return Response(ChecklistTemplateSerializer(template, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class StarterListView(APIView):
@@ -127,19 +132,19 @@ class CoachedTemplatesView(APIView):
     def get(self, request):
         """The checklists of all teams the user coaches, for the copy on the phone (assigning without a connection)."""
         coached = TeamMember.objects.filter(user=request.user, role__in=COACH_ROLES).values("team")
-        return Response(ChecklistTemplateSerializer(ChecklistTemplate.objects.filter(team__in=coached), many=True).data)
+        return Response(ChecklistTemplateSerializer(ChecklistTemplate.objects.filter(team__in=coached).select_related("pdf"), many=True, context={"request": request}).data)
 
 
 class TemplateDetailView(APIView):
     @staticmethod
     def _template(request, pk):
-        template = get_object_or_404(ChecklistTemplate.objects.filter(team__in=teams_of(request.user)).select_related("team"), pk=pk)
+        template = get_object_or_404(ChecklistTemplate.objects.filter(team__in=teams_of(request.user)).select_related("team", "pdf"), pk=pk)
         require_coach(request.user, template.team)
         return template
 
     @extend_schema(responses=ChecklistTemplateSerializer)
     def get(self, request, pk):
-        return Response(ChecklistTemplateSerializer(self._template(request, pk)).data)
+        return Response(ChecklistTemplateSerializer(self._template(request, pk), context={"request": request}).data)
 
     @extend_schema(request=ChecklistTemplateWriteSerializer, responses=ChecklistTemplateSerializer)
     def put(self, request, pk):
@@ -153,13 +158,91 @@ class TemplateDetailView(APIView):
         if "badge" in data.validated_data:  # an app from before badges leaves it out
             template.badge = badge_of(template.team, data.validated_data["badge"])
         template.save()
-        return Response(ChecklistTemplateSerializer(template).data)
+        return Response(ChecklistTemplateSerializer(template, context={"request": request}).data)
 
     @extend_schema(responses={204: None})
     def delete(self, request, pk):
         """Lists assigned from it stay, with their answers."""
         self._template(request, pk).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+MAX_PDF_BYTES = 10 * 1024 * 1024
+
+
+def is_pdf(upload) -> bool:
+    upload.seek(0)
+    head = upload.read(5)
+    upload.seek(0)
+    return head == b"%PDF-"
+
+
+class TemplatePdfView(APIView):
+    parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(request={"multipart/form-data": ChecklistDocumentUploadSerializer}, responses=ChecklistTemplateSerializer)
+    def post(self, request, pk):
+        """Put the club's PDF on the template, or replace it. Lists assigned before keep the file they have."""
+        template = TemplateDetailView._template(request, pk)
+        data = ChecklistDocumentUploadSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        upload = data.validated_data["file"]
+        if upload.size > MAX_PDF_BYTES:
+            raise serializers.ValidationError({"file": gettext("The PDF may be at most 10 MB")})
+        if not is_pdf(upload):
+            raise serializers.ValidationError({"file": gettext("This is not a PDF")})
+        upload.content_type = "application/pdf"  # what the bucket stores: checked by content, not the client's header
+        old = template.pdf_id
+        document = ChecklistDocument(team=template.team, name=upload.name[-150:] or "checklist.pdf", size=upload.size, uploaded_by=request.user)
+        document.file.save("file", upload, save=False)  # the name comes from the team and the id (models.document_path)
+        with transaction.atomic():
+            document.save()
+            template.pdf = document
+            template.save(update_fields=["pdf", "updated_at"])
+            drop_unused([old])
+        return Response(ChecklistTemplateSerializer(template, context={"request": request}).data)
+
+    @extend_schema(responses={200: ChecklistTemplateSerializer})
+    def delete(self, request, pk):
+        """Take the PDF off the template. Lists that have it keep it."""
+        template = TemplateDetailView._template(request, pk)
+        old = template.pdf_id
+        with transaction.atomic():
+            template.pdf = None
+            template.save(update_fields=["pdf", "updated_at"])
+            drop_unused([old])
+        return Response(ChecklistTemplateSerializer(template, context={"request": request}).data)
+
+
+def readable_documents(user):
+    """The PDFs of the teams `user` coaches, and those on lists they may read."""
+    coached = TeamMember.objects.filter(user=user, role__in=COACH_ROLES).values("team")
+    return ChecklistDocument.objects.filter(Q(team__in=coached) | Q(pk__in=readable(user).filter(pdf__isnull=False).values("pdf")))
+
+
+class DocumentFileView(APIView):
+    """The PDF itself. A new browser tab cannot send the sign-in header, so the link carries a token (one user, one file,
+    an hour); the sign-in header works too (the phone downloads it to keep)."""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("token", str, description="From `url`; not needed with the sign-in header")],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY, (206, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    def get(self, request, document_id):
+        user = request.user if request.user.is_authenticated else None
+        if user is None and "token" in request.query_params:
+            user_id = read_link(request.query_params["token"], document_id)
+            user = User.objects.filter(pk=user_id, is_active=True).first() if user_id else None
+        if user is None:
+            raise NotFound()
+        document = readable_documents(user).filter(pk=document_id).first()
+        if document is None:
+            raise NotFound()
+        response = serve(request, document.file, "application/pdf")
+        response["Content-Disposition"] = content_disposition_header(False, document.name)
+        return response
 
 
 class ChecklistListView(APIView):
@@ -186,7 +269,7 @@ class ChecklistListView(APIView):
             if at is None:
                 raise serializers.ValidationError({"updated_after": gettext("Give a date and time")})
             lists = lists.filter(updated_at__gt=at)
-        return Response(ChecklistSerializer(with_answers(lists), many=True).data)
+        return Response(ChecklistSerializer(with_answers(lists), many=True, context={"request": request}).data)
 
 
 class ChecklistDetailView(APIView):
@@ -195,14 +278,14 @@ class ChecklistDetailView(APIView):
         checklist = with_answers(readable(request.user)).filter(uid=uid).first()
         if checklist is None:
             raise NotFound
-        return Response(ChecklistSerializer(checklist).data)
+        return Response(ChecklistSerializer(checklist, context={"request": request}).data)
 
     @extend_schema(request=ChecklistAssignSerializer, responses={200: ChecklistSerializer, 201: ChecklistSerializer})
     def put(self, request, uid):
         """Assign a template to an archer, under the uid the app made. Safe to repeat: a list that exists is answered as it is."""
         existing = readable(request.user).filter(uid=uid).first()
         if existing is not None:
-            return answer(existing)
+            return answer(request, existing)
         if Checklist.objects.filter(uid=uid).exists():
             raise NotFound
         raise_if_deleted(request.user, uid)
@@ -214,9 +297,9 @@ class ChecklistDetailView(APIView):
             raise PermissionDenied(gettext("Only the archer's coaches can assign a checklist"))
         checklist = Checklist.objects.create(
             uid=uid, team_id=template.team_id, archer=archer, template=template, name=template.name, description=template.description,
-            sections=template.sections, assigned_by=request.user,
+            sections=template.sections, pdf_id=template.pdf_id, assigned_by=request.user,
         )
-        response = answer(checklist)
+        response = answer(request, checklist)
         response.status_code = status.HTTP_201_CREATED
         return response
 
@@ -228,7 +311,7 @@ class ChecklistDetailView(APIView):
         data.is_valid(raise_exception=True)
         checklist.finished_at = (checklist.finished_at or timezone.now()) if data.validated_data["finished"] else None
         checklist.save(update_fields=["finished_at", "updated_at"])
-        return answer(checklist)
+        return answer(request, checklist)
 
     @extend_schema(responses={204: None})
     def delete(self, request, uid):
@@ -270,7 +353,7 @@ class EntryView(APIView):
             else:
                 ChecklistEntry.objects.filter(checklist=checklist, item=item).delete()
             checklist.save(update_fields=["updated_at"])
-        return answer(checklist)
+        return answer(request, checklist)
 
 
 class NoteView(APIView):
@@ -291,4 +374,4 @@ class NoteView(APIView):
             else:
                 ChecklistNote.objects.filter(checklist=checklist, section=section).delete()
             checklist.save(update_fields=["updated_at"])
-        return answer(checklist)
+        return answer(request, checklist)

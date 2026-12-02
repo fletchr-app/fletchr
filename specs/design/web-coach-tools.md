@@ -1,6 +1,6 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; the PDF on a checklist template)
 Issues: #196, #203, #194 (badges); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
@@ -90,6 +90,13 @@ Badges themselves: [checklists-and-badges.md](checklists-and-badges.md).
 - **Who has which**: rows the archers, columns the badges, the mark where an archer has it. A click on a mark takes it back after a question; a click on a column head leads to awarding. Former members are not rows (the members answer has only members); taking back from them is refused by the server anyway (`note_teams`).
 - **Checklist editor**: the badge choice also in the two-column layout (it was only in the phone's one column).
 - No server change: the routes of the app are enough (`/api/teams/<id>/badges/`, members with `badges`).
+
+## Checklist PDF (#209, decided 2026-12-01)
+
+The club's own PDF on a checklist template (stage 3 of #178, [checklists-and-badges.md](checklists-and-badges.md#pdf)), not a PDF made from a list. Plan: [2026-12-01-checklist-pdf.md](../plans/2026-12-01-checklist-pdf.md).
+
+- **Template editor**: a "PDF" row in the left column (the shared `ChecklistPdfRow`, also in the app's editor): upload, replace, remove, at once and apart from saving, only on a saved template. The name is a link to the file in a new tab (a plain link, which no popup blocker stops); the link opens for an hour and the page fetches it again every 45 minutes.
+- No print view and no PDF from a list in the browser.
 
 ## Testing
 

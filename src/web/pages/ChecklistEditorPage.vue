@@ -4,10 +4,11 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
+import ChecklistPdfRow from '@/components/ChecklistPdfRow.vue'
 import ChecklistTemplateEditor from '@/components/ChecklistTemplateEditor.vue'
 import StarterPicker from '@/components/StarterPicker.vue'
 import type { Badge } from '@/lib/badges'
-import { type ChecklistStarter, draftBody, draftOf, draftOfStarter, draftSignature, itemCount, type TemplateDraft } from '@/lib/checklist'
+import { type ChecklistDocument, type ChecklistStarter, draftBody, draftOf, draftOfStarter, draftSignature, itemCount, type TemplateDraft } from '@/lib/checklist'
 
 import { load } from '../load'
 import { useWebAuth } from '../useWebAuth'
@@ -47,8 +48,43 @@ if (props.template !== undefined) {
     if ('error' in r) return void (loadError.value = r.error)
     draft.value = draftOf(r.data)
     saved.value = draftSignature(draft.value)
+    pdf.value = r.data.pdf
   })
 }
+
+// The club's PDF: changed at once, apart from saving the template (only on a saved one).
+const pdf = ref<ChecklistDocument | null>(null)
+const pdfBusy = ref(false)
+async function uploadPdf(file: File) {
+  const id = draft.value?.id
+  if (id == null) return
+  const form = new FormData()
+  form.append('file', file, file.name)
+  pdfBusy.value = true
+  error.value = null
+  const r = await load(() => api.POST('/api/checklist-templates/{id}/pdf/', { params: { path: { id } }, body: { file: '' }, bodySerializer: () => form }))
+  pdfBusy.value = false
+  if ('error' in r) error.value = r.error
+  else pdf.value = r.data.pdf
+}
+async function removePdf() {
+  const id = draft.value?.id
+  if (id == null) return
+  pdfBusy.value = true
+  error.value = null
+  const r = await load(() => api.DELETE('/api/checklist-templates/{id}/pdf/', { params: { path: { id } } }))
+  pdfBusy.value = false
+  if ('error' in r) error.value = r.error
+  else pdf.value = r.data?.pdf ?? null
+}
+// The name links to the file in a new tab. The link opens for an hour, so it is fetched again every 45 minutes.
+const freshLink = setInterval(async () => {
+  const id = draft.value?.id
+  if (id == null || !pdf.value) return
+  const r = await load(() => api.GET('/api/checklist-templates/{id}/', { params: { path: { id } } }))
+  if ('data' in r) pdf.value = r.data.pdf
+}, 45 * 60_000)
+onBeforeUnmount(() => clearInterval(freshLink))
 
 // The team's badges, to choose one a complete list offers; without them the choice is not shown and a set badge is kept.
 const badges = ref<Badge[]>([])
@@ -106,6 +142,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
   <StarterPicker v-else-if="!draft && template === undefined" class="web-starters" :starters="offers" :loading="!starters && !startersError" :error="startersError" @pick="start" />
   <p v-else-if="!draft" class="web-muted">{{ t('common.loading') }}</p>
   <ChecklistTemplateEditor v-else v-model="draft" columns :busy="busy" :badges="badges" @save="save" @discard="back" @delete="remove">
+    <ChecklistPdfRow :pdf="pdf" editable :saved="draft.id !== null" :busy="pdfBusy" link @pick="uploadPdf" @remove="removePdf" />
     <div v-if="error" class="text-danger" role="alert">{{ error }}</div>
   </ChecklistTemplateEditor>
 </template>

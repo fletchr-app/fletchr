@@ -49,6 +49,7 @@ HANDLERS: dict[str, object] = {
     "checklists.Checklist.assigned_by": MOVE,
     "checklists.ChecklistEntry.ticked_by": MOVE,
     "checklists.ChecklistNote.updated_by": MOVE,
+    "checklists.ChecklistDocument.uploaded_by": MOVE,
     "badges.Badge.created_by": MOVE,
     "badges.BadgeAward.archer": SPECIAL,  # one per badge and archer: see _badges
     "badges.BadgeAward.awarded_by": MOVE,
@@ -83,6 +84,7 @@ FILE_FIELDS = {
     "core.Profile.avatar": "copied to the target under a new name, the source file is deleted after the commit",
     "media.Media.file": "stays where it is (its name holds the old id, which does not matter for serving)",
     "media.Media.thumbnail": "stays where it is",
+    "checklists.ChecklistDocument.file": "stays where it is (its name holds the team and the document, not a user)",
 }
 
 
