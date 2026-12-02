@@ -1,49 +1,49 @@
 # Sign in with Google in the browser (#223)
 
-Design: [web-coach-tools.md](../design/web-coach-tools.md#sign-in-and-tokens) (Open: Google sign-in in the browser). Date: 2026-12-02.
+Design: [web-coach-tools.md](../design/web-coach-tools.md#sign-in-and-tokens). Date: 2026-12-02.
 
-A coach whose account was made with Google has no password, so today they cannot sign in to the browser at all. The phone uses the Capacitor plugin, which the web entry must not import.
+A coach whose account was made with Google has no password, so until now they could not sign in to the browser at all. The phone uses the Capacitor plugin, which the web entry must not import.
 
 ## Decisions (2026-12-02)
 
-- **Google Identity Services (GIS)**: Google's `gsi/client` script renders the button in an iframe and hands back an ID token. The server already checks ID tokens (`POST /api/auth/google/`). No server redirect flow: it needs more server work and possibly a client secret.
-- **Sign-in only.** Only accounts that already have Google linked. New accounts with an invite or claim code are still made in the app. The browser has no registration and stays that way.
-- **Client ID at runtime from `/api/health/`** (`google_client_id`, empty when the server has no Google sign-in). The web bundle is built in the server image without `VITE_` values, so it cannot be baked in. The web client ID is the first entry of `DJANGO_GOOGLE_CLIENT_IDS`. Self-hosted servers leave the list empty (SELFHOSTING.md), so they show no button.
-- **The CSP opens for `accounts.google.com/gsi/` only**, for all of `/web/` (one policy per document in a single-page app). This means trusting Google's script on a page that holds the access token. That is accepted. It is the main cost of this choice.
+- **Our own button that redirects to Google, no Google script on our pages.** A first version used Google Identity Services (GIS): its script drew the button on the sign-in page. That loaded Google's script for every visitor (Google sees their address without a click, a privacy question for a German operator) and needed looser page headers (CSP for `accounts.google.com/gsi/`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `Referrer-Policy: strict-origin-when-cross-origin`). Replaced the same day:
+  - The button sends the browser to Google's OpenID Connect page (`response_type=id_token`, scope `openid email profile`, `prompt=select_account`). Google sends it back to `/web/sign-in` with the ID token in the URL fragment, which never reaches a server. One click, a page change instead of a popup.
+  - Google sees nothing until somebody clicks. The page headers stay as strict as before.
+  - Google calls this the implicit flow and recommends GIS instead because of tokens in the browser (https://developers.google.com/identity/openid-connect/openid-connect). GIS hands the ID token to our page code as well; the extra risk is the token in the URL. The page removes it from the address at once.
+  - `state` (checked in the page) and `nonce` (checked by the server against the token) are random per click and kept in `sessionStorage`. `state` stops a token slipped into somebody's address (sign-in as the attacker); `nonce` stops a token from being replayed. The server requires the nonce from the browser (`X-Fletchr-Client: web`); the phone's plugin sends none, as before.
+- **Sign-in only.** Only accounts that already have Google linked. New accounts with an invite or claim code are still made in the app.
+- **Client ID at runtime from `/api/health/`** (`google_client_id`, empty when the server has no Google sign-in). The web bundle is built in the server image without `VITE_` values. The web client ID is the first entry of `DJANGO_GOOGLE_CLIENT_IDS`. Self-hosted servers leave the list empty (SELFHOSTING.md), so they show no button.
 
 ## Server
 
-- [x] `GoogleSignInView`: with `X-Fletchr-Client: web` the refresh token goes into the HttpOnly cookie and out of the JSON (`move_refresh_to_cookie` from `core/web.py`). **Without this the browser would get a 30-day refresh token in readable JSON.** Without the header it behaves as today.
-- [x] `health`: `google_client_id` (the first of `GOOGLE_CLIENT_IDS`, or `""`). Schema updated, `npm run types:api`.
-- [x] `content_security_policy()` with Google sign-in enabled: `script-src https://accounts.google.com/gsi/client`, `frame-src` and `connect-src https://accounts.google.com/gsi/`, `style-src https://accounts.google.com/gsi/style`. Unchanged when it is off. (Checked 2026-12-02 against Google's guide, "Content Security Policy": https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
-- [x] `WebHeadersMiddleware` (`core/web.py`), with Google sign-in enabled:
-  - `Cross-Origin-Opener-Policy: same-origin-allow-popups` on `/web/`. The button opens a popup unless FedCM is turned on for it (`use_fedcm_for_button`, opt-in, Chrome 117+ only), and Django sends `same-origin` by default, which Google says gives a blank popup. We don't use FedCM: the popup works in every browser.
-  - `Referrer-Policy: strict-origin-when-cross-origin` instead of `same-origin`. Loading `gsi/client` is a cross-origin request, and Google recommends this value. Other sites then see our origin (`app.fletchr.de`), never a path.
-- [x] Tests: cookie mode on the Google route (cookie set, no `refresh` in the JSON), plain mode unchanged, unknown Google account without a code still refused, `google_client_id` in health (empty and set), CSP with and without Google.
+- [x] `GoogleSignInView` (`WebGoogleSignInView`): with `X-Fletchr-Client: web` the refresh token goes into the HttpOnly cookie and out of the JSON (`move_refresh_to_cookie`). Without the header it behaves as before.
+- [x] `health`: `google_client_id`. Schema updated, `npm run types:api`.
+- [x] `nonce` on `POST /api/auth/google/`: optional, required with `X-Fletchr-Client: web`; `verify_google` refuses a token whose `nonce` claim differs.
+- [x] Page headers under `/web/` unchanged from before #223 (the GIS version's CSP, COOP and Referrer-Policy changes reverted).
+- [x] `deploy/docker-compose.yml` passes `DJANGO_GOOGLE_CLIENT_IDS` (it did not, so the button never showed on the dev stack).
+- [x] Tests: cookie mode, plain mode unchanged, refused sign-in sets no cookie, nonce required from the browser and checked, `google_client_id` in health, page headers the same with Google sign-in on.
 
 ## Browser
 
-- [x] `src/lib/web-session.ts`: `signInWithGoogle(idToken)` posts to `/api/auth/google/` with the header and keeps the access token, like `signIn`.
-- [x] `src/web/google.ts`: loads `https://accounts.google.com/gsi/client` only on the sign-in page, once, and renders the button (`google.accounts.id.initialize` + `renderButton`, locale from `currentLanguage`, theme from `src/web/theme.ts`). No Capacitor import.
-- [x] `useWebAuth`: `signInWithGoogle`, then `loadAccount` as for email.
-- [x] `SignInPage`: the button below the form when `google_client_id` is set. Errors through the existing keys (`googleErrorKey`, `auth.google.*`). The "no account" case gets a line pointing to the app for registering.
-- [x] Texts in `en.ts` and `de.ts` for anything new.
+- [x] `src/lib/google-redirect.ts` (no Vue): the address of Google's page, reading the answer from the fragment, random values. Vitest.
+- [x] `WebSession.signInWithGoogle(idToken, nonce)`, `useWebAuth.signInWithGoogle`.
+- [x] `SignInPage`: our button below the form when `google_client_id` is set (Google's "G" and the app's text "Sign in with Google", after Google's branding guidelines: https://developers.google.com/identity/branding-guidelines). On return: fragment removed from the address, `state` compared, then sign-in; `next` survives the trip in `sessionStorage`. Cancelled at Google: no message.
+- [x] Texts in `en.ts` and `de.ts`.
 
 ## Google project (operator)
 
-- [x] Add `https://app.fletchr.de` (for development `http://localhost`, `http://localhost:8080` and `http://localhost:5174`: Google wants the bare origin and the one with the port) as authorized JavaScript origins of the web client ID.
+- [x] Authorized JavaScript origins (for the GIS version; harmless, can stay or go).
+- [ ] Authorized redirect URIs of the Web client: `https://app.fletchr.de/web/sign-in`, and for development `http://localhost:8080/web/sign-in` and `http://localhost:5174/web/sign-in`.
 
 ## Docs
 
-- [x] `web-coach-tools.md`: Google moves from "not offered" and Open into "Sign-in and tokens", plus the CSP section.
-- [x] `accounts.md`: the JavaScript origins in the setup of the Google project.
-- [x] `plans/index.md`, `CHANGELOG.md`.
+- [x] `web-coach-tools.md`, `accounts.md`, `plans/index.md`, `CHANGELOG.md`.
 - [ ] Correct #223: it points to `useAuth.ts`, but the web app has its own `useWebAuth` and must not use the Capacitor plugin.
 
 ## Checks
 
 - [x] pytest, Vitest, type-check, `build-web`.
-- [x] Dev stack with the real Web client (2026-12-02): no-account message, sign-in with a linked account, reload, sign-out; Chromium and Firefox; light and dark (dark had a white frame around the iframe, fixed with `color-scheme: light` on it). Popup and headers checked in headless Chromium. English not tried.
-- [x] Dev stack: `deploy/docker-compose.yml` passes `DJANGO_GOOGLE_CLIENT_IDS` (it did not, so the button never showed locally).
-- [x] Server without `DJANGO_GOOGLE_CLIENT_IDS`: CSP, COOP and Referrer-Policy as today (pytest). No button: not tried in a browser.
-- [x] Phone app: the route without the header answers as before (pytest). Not tried on a phone.
+- [x] GIS version on the dev stack with the real Web client (2026-12-02): no-account message, sign-in, reload, sign-out; Chromium and Firefox; light and dark.
+- [ ] Redirect version on the dev stack: no-account message, sign-in with the linked account, reload, sign-out, cancel at Google, `next` kept; Chromium and Firefox; light and dark.
+- [x] Server without `DJANGO_GOOGLE_CLIENT_IDS`: no button (pytest for health; not tried in a browser).
+- [x] Phone app: the route without the header answers as before, no nonce needed (pytest). Not tried on a phone.

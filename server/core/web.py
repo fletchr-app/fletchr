@@ -5,9 +5,6 @@ JSON, so a script on the page can never read it. Without the header they work as
 
 The page: the web build lies under WEB_ROOT/web/ (WhiteNoise serves its files); every other path under /web/ answers web.html,
 so links into the single-page app work. Every answer under /web/ carries a strict Content Security Policy.
-
-Google sign-in (where the server offers it): Google Identity Services renders the button from accounts.google.com/gsi/, so the
-policy allows that path, the opener policy lets its popup talk back, and other sites may see our origin as the referrer.
 """
 
 from urllib.parse import urlsplit
@@ -17,13 +14,11 @@ from django.http import HttpResponse, HttpResponseNotFound
 from rest_framework import status
 from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView
 
-from . import social
 from .views import GoogleSignInView, SafeTokenRefreshView
 
 COOKIE = "fletchr_refresh"
 COOKIE_PATH = "/api/token/"
 CLIENT_HEADER = "HTTP_X_FLETCHR_CLIENT"
-GSI = "https://accounts.google.com/gsi/"
 
 def bucket_sources() -> str:
     """Where photos and videos come from besides this server: with an S3 bucket the media routes redirect into it, and the
@@ -38,17 +33,14 @@ def bucket_sources() -> str:
 
 def content_security_policy() -> str:
     media = "'self'" + bucket_sources()
-    # The sources of Google's guide (developers.google.com/identity/gsi/web/guides/get-google-api-clientid), only with sign-in on.
-    google = social.enabled(social.GOOGLE)
     return "; ".join([
         "default-src 'self'",
-        "script-src 'self'" + (f" {GSI}client" if google else ""),
-        "connect-src 'self'" + (f" {GSI}" if google else ""),
-        *([f"frame-src {GSI}"] if google else []),
+        "script-src 'self'",
+        "connect-src 'self'",
         f"img-src {media} data: blob:",
         f"media-src {media}",
         # Ionic's components set inline styles.
-        "style-src 'self' 'unsafe-inline'" + (f" {GSI}style" if google else ""),
+        "style-src 'self' 'unsafe-inline'",
         "font-src 'self'",
         "object-src 'none'",
         "frame-ancestors 'none'",
@@ -136,7 +128,11 @@ class WebTokenBlacklistView(CookieRefreshMixin, TokenBlacklistView):
 
 class WebGoogleSignInView(GoogleSignInView):
     """Sign in with a Google ID token. With an invite or claim code it registers a new account instead (never without one).
-    With the header `X-Fletchr-Client: web` the refresh token is set as an HttpOnly cookie instead of being in the answer."""
+    With the header `X-Fletchr-Client: web` the nonce is required and the refresh token is set as an HttpOnly cookie instead
+    of being in the answer."""
+
+    def nonce_required(self, request) -> bool:
+        return is_web(request)
 
     # Not by overriding `post`: that would drop the schema `GoogleSignInView.post` declares with @extend_schema.
     def finalize_response(self, request, response, *args, **kwargs):
@@ -166,10 +162,6 @@ class WebHeadersMiddleware:
         if request.path.startswith("/web/"):
             response["Content-Security-Policy"] = content_security_policy()
             response["X-Frame-Options"] = "DENY"
-            google = social.enabled(social.GOOGLE)
-            # Google's script is a cross-origin request and its button opens a popup that reports back to this page.
-            response["Referrer-Policy"] = "strict-origin-when-cross-origin" if google else "same-origin"
-            if google:
-                response["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+            response["Referrer-Policy"] = "same-origin"
             response["X-Content-Type-Options"] = "nosniff"
         return response

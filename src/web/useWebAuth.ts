@@ -44,8 +44,8 @@ async function signIn(email: string, password: string): Promise<unknown | null> 
   return error
 }
 
-async function signInWithGoogle(idToken: string): Promise<unknown | null> {
-  const error = await session.signInWithGoogle(idToken)
+async function signInWithGoogle(idToken: string, nonce: string): Promise<unknown | null> {
+  const error = await session.signInWithGoogle(idToken, nonce)
   if (error === null) await loadAccount().catch(() => {})
   return error
 }

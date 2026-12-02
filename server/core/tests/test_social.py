@@ -20,16 +20,18 @@ def google_on(settings):
 def token_of(monkeypatch, db):
     """The verifier answers with the claims registered for the token string."""
     known = {}
+    nonces = {}
 
-    def verify(token):
-        if token not in known:
+    def verify(token, nonce=None):
+        if token not in known or (nonce is not None and nonces.get(token) != nonce):
             raise social.SocialError("invalid_token", "bad", 401)
         return known[token]
 
     monkeypatch.setattr("core.social.verify_google", verify)
 
-    def make(sub="sub-1", email="new@gmail.test", verified=True, name="New Archer"):
+    def make(sub="sub-1", email="new@gmail.test", verified=True, name="New Archer", nonce=None):
         known[sub] = social.Claims(sub=sub, email=email, email_verified=verified, name=name)
+        nonces[sub] = nonce
         return sub
 
     return make
@@ -233,9 +235,14 @@ def test_a_full_server_refuses_a_new_google_account(settings, client_for, token_
     assert not User.objects.filter(email="new@gmail.test").exists() and not SocialIdentity.objects.exists()
 
 
+def browser_sign_in(client_for, token, nonce="n-1"):
+    body = {"id_token": token, **({"nonce": nonce} if nonce is not None else {})}
+    return client_for().post(URL, body, format="json", HTTP_X_FLETCHR_CLIENT="web")
+
+
 def test_the_browser_gets_the_refresh_token_as_a_cookie_only(client_for, token_of, make_user):
     SocialIdentity.objects.create(user=make_user("me@x.test"), provider="google", subject="sub-1")
-    res = client_for().post(URL, {"id_token": token_of("sub-1")}, format="json", HTTP_X_FLETCHR_CLIENT="web")
+    res = browser_sign_in(client_for, token_of("sub-1", nonce="n-1"))
     assert res.status_code == 200 and res.data["access"] and "refresh" not in res.data
     cookie = res.cookies[COOKIE]
     assert cookie.value and cookie["httponly"] and cookie["samesite"] == "Strict" and cookie["path"] == COOKIE_PATH
@@ -248,5 +255,29 @@ def test_the_phone_gets_no_cookie(client_for, token_of, make_user):
 
 
 def test_a_refused_browser_sign_in_sets_no_cookie(client_for, token_of):
-    res = client_for().post(URL, {"id_token": token_of("sub-9")}, format="json", HTTP_X_FLETCHR_CLIENT="web")
+    res = browser_sign_in(client_for, token_of("sub-9", nonce="n-1"))
     assert res.status_code == 403 and res.data["code"] == "no_account" and COOKIE not in res.cookies
+
+
+def test_the_browser_must_send_the_nonce(client_for, token_of, make_user):
+    SocialIdentity.objects.create(user=make_user("me@x.test"), provider="google", subject="sub-1")
+    res = browser_sign_in(client_for, token_of("sub-1"), nonce=None)
+    assert res.status_code == 401 and res.data["code"] == "invalid_token" and COOKIE not in res.cookies
+
+
+def test_a_token_with_another_nonce_is_refused(client_for, token_of, make_user):
+    SocialIdentity.objects.create(user=make_user("me@x.test"), provider="google", subject="sub-1")
+    res = browser_sign_in(client_for, token_of("sub-1", nonce="n-1"), nonce="n-2")
+    assert res.status_code == 401 and COOKIE not in res.cookies
+
+
+def test_the_verifier_checks_the_nonce_only_when_given():
+    info = {"sub": "s", "email": "a@b.test", "email_verified": True, "name": "A", "nonce": "n-1"}
+    with mock.patch("google.oauth2.id_token.verify_oauth2_token", return_value=info):
+        assert social.verify_google("t", "n-1").sub == "s"
+        assert social.verify_google("t").sub == "s"  # the phone sends none
+        with pytest.raises(social.SocialError):
+            social.verify_google("t", "n-2")
+    with mock.patch("google.oauth2.id_token.verify_oauth2_token", return_value={**info, "nonce": None}):
+        with pytest.raises(social.SocialError):
+            social.verify_google("t", "n-1")

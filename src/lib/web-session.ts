@@ -66,9 +66,9 @@ export class WebSession {
     return this.signInAt('/api/token/', { email, password })
   }
 
-  /** As `signIn`, with the ID token Google Identity Services hands the page. Only an account linked to Google signs in. */
-  signInWithGoogle(idToken: string): Promise<unknown | null> {
-    return this.signInAt('/api/auth/google/', { id_token: idToken })
+  /** As `signIn`, with the ID token Google sent back and the nonce of that trip. Only an account linked to Google signs in. */
+  signInWithGoogle(idToken: string, nonce: string): Promise<unknown | null> {
+    return this.signInAt('/api/auth/google/', { id_token: idToken, nonce })
   }
 
   private async signInAt(path: string, credentials: object): Promise<unknown | null> {

@@ -388,5 +388,6 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 
 class GoogleSignInSerializer(serializers.Serializer):
-    id_token = serializers.CharField(write_only=True, help_text="From the Google sign-in on the phone")
+    id_token = serializers.CharField(write_only=True, help_text="From the Google sign-in on the phone or Google's page in the browser")
+    nonce = serializers.CharField(required=False, allow_blank=True, write_only=True, help_text="The random value the browser sent to Google; required with `X-Fletchr-Client: web`, checked against the token")
     invite_code = serializers.CharField(required=False, allow_blank=True, help_text="Only to register: an invite or claim code")

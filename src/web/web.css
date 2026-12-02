@@ -27,17 +27,35 @@
   flex-direction: column;
   gap: 14px;
 }
-/* Google's button (an iframe it draws); empty when the server offers no Google sign-in. */
-.web-google {
+/* Sign in with Google: colours and sizes of Google's branding guidelines (developers.google.com/identity/branding-guidelines). */
+.web-google-button {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1f1f1f;
+  font: 500 14px/20px Roboto, system-ui, sans-serif;
+  cursor: pointer;
 }
-.web-google:empty {
-  display: none;
+.web-google-button:hover:not(:disabled) {
+  background: #f2f2f2;
 }
-/* Google's button page is light only: with the same scheme the iframe stays transparent in dark mode (else a white frame). */
-.web-google iframe {
-  color-scheme: light;
+.web-google-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+[data-bs-theme='dark'] .web-google-button {
+  border-color: #8e918f;
+  background: #131314;
+  color: #e3e3e3;
+}
+[data-bs-theme='dark'] .web-google-button:hover:not(:disabled) {
+  background: #1f1f20;
 }
 .web-card h1 {
   font-size: 1.6rem;

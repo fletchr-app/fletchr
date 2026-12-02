@@ -57,21 +57,21 @@ test('a refused sign-in returns the error body', async () => {
   assert.equal(session.state.signedIn, false)
 })
 
-test('Google sign-in sends the ID token as the browser and keeps the access token', async () => {
+test('Google sign-in sends the ID token and the nonce as the browser and keeps the access token', async () => {
   const { session, seen } = harness((path) => (path === '/api/auth/google/' ? json(200, { access: token(5) }) : json(401)))
   await session.start()
-  assert.equal(await session.signInWithGoogle('id-token'), null)
+  assert.equal(await session.signInWithGoogle('id-token', 'n-1'), null)
   assert.equal(session.state.signedIn, true)
   const call = seen.find((s) => s.path === '/api/auth/google/')!
   assert.equal(call.client, 'web') // so the server puts the refresh token into the cookie
-  assert.deepEqual(JSON.parse(call.body), { id_token: 'id-token' })
+  assert.deepEqual(JSON.parse(call.body), { id_token: 'id-token', nonce: 'n-1' })
 })
 
 test('a refused Google sign-in returns the error body', async () => {
   const refusal = { code: 'no_account', detail: 'No account' }
   const { session } = harness((path) => (path === '/api/auth/google/' ? json(403, refusal) : json(401)))
   await session.start()
-  assert.deepEqual(await session.signInWithGoogle('id-token'), refusal)
+  assert.deepEqual(await session.signInWithGoogle('id-token', 'n-1'), refusal)
   assert.equal(session.state.signedIn, false)
 })
 

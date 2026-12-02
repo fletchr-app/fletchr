@@ -150,22 +150,10 @@ def test_the_api_gets_no_page_policy(client):
     assert "Content-Security-Policy" not in response
 
 
-def test_without_google_sign_in_the_page_loads_nothing_from_google(built, client):
-    with override_settings(GOOGLE_CLIENT_IDS=[]):
-        response = client.get("/web/sign-in")
-    assert "accounts.google.com" not in response["Content-Security-Policy"] and "frame-src" not in response["Content-Security-Policy"]
-    assert response["Referrer-Policy"] == "same-origin"
-    assert response.get("Cross-Origin-Opener-Policy") != "same-origin-allow-popups"
-
-
-def test_with_google_sign_in_the_page_may_load_its_button(built, client):
+def test_google_sign_in_leaves_the_page_headers_strict(built, client):
+    # The browser goes to Google's page and back: no script, frame or popup of Google's on our pages (specs/plans/2026-12-02-web-google-signin.md).
     with override_settings(GOOGLE_CLIENT_IDS=["web-client.apps.googleusercontent.com"]):
         response = client.get("/web/sign-in")
-    policy = response["Content-Security-Policy"]
-    assert "script-src 'self' https://accounts.google.com/gsi/client;" in policy
-    assert "connect-src 'self' https://accounts.google.com/gsi/;" in policy
-    assert "frame-src https://accounts.google.com/gsi/;" in policy
-    assert "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style;" in policy
-    assert "frame-ancestors 'none'" in policy and "unsafe-eval" not in policy
-    assert response["Referrer-Policy"] == "strict-origin-when-cross-origin"
-    assert response["Cross-Origin-Opener-Policy"] == "same-origin-allow-popups"
+    assert "google" not in response["Content-Security-Policy"] and "script-src 'self';" in response["Content-Security-Policy"]
+    assert response["Referrer-Policy"] == "same-origin"
+    assert response.get("Cross-Origin-Opener-Policy") != "same-origin-allow-popups"

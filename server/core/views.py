@@ -110,6 +110,10 @@ class GoogleSignInView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "social"
 
+    def nonce_required(self, request) -> bool:
+        """The browser's sign-in must send the nonce (core/web.py); the phone's plugin sends none."""
+        return False
+
     @extend_schema(request=GoogleSignInSerializer, responses={200: RegisterResponseSerializer, 201: RegisterResponseSerializer})
     def post(self, request):
         if not social.enabled(social.GOOGLE):
@@ -117,8 +121,11 @@ class GoogleSignInView(APIView):
         serializer = GoogleSignInSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        nonce = data.get("nonce") or None
         try:
-            user, created = social.sign_in(social.GOOGLE, social.verify_google(data["id_token"]), data.get("invite_code", "").strip())
+            if nonce is None and self.nonce_required(request):
+                raise social.SocialError("invalid_token", gettext("Google sign-in failed. Please try again."), 401)
+            user, created = social.sign_in(social.GOOGLE, social.verify_google(data["id_token"], nonce), data.get("invite_code", "").strip())
         except social.SocialError as e:
             return Response({"code": e.code, "detail": e.message}, status=e.status)
         refresh = RefreshToken.for_user(user)

@@ -39,8 +39,9 @@ def enabled(provider=GOOGLE) -> bool:
     return bool(settings.GOOGLE_CLIENT_IDS) if provider == GOOGLE else False
 
 
-def verify_google(id_token) -> Claims:
-    """Check signature, expiry, issuer and audience of a Google ID token (the library fetches and caches Google's public certificates)."""
+def verify_google(id_token, nonce=None) -> Claims:
+    """Check signature, expiry, issuer and audience of a Google ID token (the library fetches and caches Google's public certificates).
+    With `nonce` (the browser's sign-in) the token must carry the same value: a token caught on the way cannot be used again."""
     from google.auth.transport import requests
     from google.oauth2 import id_token as google_id_token
 
@@ -53,6 +54,9 @@ def verify_google(id_token) -> Claims:
         logger.exception("Google ID token could not be checked")
         raise SocialError("invalid_token", gettext("Google sign-in failed. Please try again."), 401)
     if not info.get("sub"):
+        raise SocialError("invalid_token", gettext("Google sign-in failed. Please try again."), 401)
+    if nonce is not None and info.get("nonce") != nonce:
+        logger.info("Google ID token refused: wrong nonce")
         raise SocialError("invalid_token", gettext("Google sign-in failed. Please try again."), 401)
     return Claims(sub=info["sub"], email=info.get("email", ""), email_verified=bool(info.get("email_verified")), name=info.get("name", ""))
 

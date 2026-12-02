@@ -120,7 +120,8 @@ export interface paths {
         put?: never;
         /**
          * @description Sign in with a Google ID token. With an invite or claim code it registers a new account instead (never without one).
-         *     With the header `X-Fletchr-Client: web` the refresh token is set as an HttpOnly cookie instead of being in the answer.
+         *     With the header `X-Fletchr-Client: web` the nonce is required and the refresh token is set as an HttpOnly cookie instead
+         *     of being in the answer.
          */
         post: operations["auth_google_create"];
         delete?: never;
@@ -3155,8 +3156,10 @@ export interface components {
             sent: components["schemas"]["Person"][];
         };
         GoogleSignInRequest: {
-            /** @description From the Google sign-in on the phone */
+            /** @description From the Google sign-in on the phone or Google's page in the browser */
             id_token: string;
+            /** @description The random value the browser sent to Google; required with `X-Fletchr-Client: web`, checked against the token */
+            nonce?: string;
             /** @description Only to register: an invite or claim code */
             invite_code?: string;
         };
