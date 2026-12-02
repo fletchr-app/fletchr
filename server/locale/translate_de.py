@@ -48,6 +48,7 @@ DE = {
     "Only team admins can change roles": "Nur Team-Admins können Rollen ändern",
     "A team needs at least one admin": "Ein Team braucht mindestens einen Admin",
     "Only team admins can remove members": "Nur Team-Admins können Mitglieder entfernen",
+    "An archer without an account is not removed but deleted, with their sessions": "Ein Schütze ohne Konto wird nicht entfernt, sondern mit seinen Einheiten gelöscht",
     "Only team admins can manage invites": "Nur Team-Admins können Einladungen verwalten",
     "Only coaches can manage the archers of a team": "Nur Trainer können die Schützen eines Teams verwalten",
     "Only coaches can choose this: archers' sessions are always visible to their coaches": "Nur Trainer können das wählen: Die Trainings von Schützen sind für ihre Trainer immer sichtbar",

@@ -43,3 +43,4 @@ Implementation plans, checklist-style. Files are named `YYYY-MM-DD-topic.md`. Ne
 - [2026-12-01-achievements.md](2026-12-01-achievements.md): automatic achievements from logged sessions (look first, then server and app), after the coach badges. **implemented**
 - [2026-12-01-web-team-stats.md](2026-12-01-web-team-stats.md): team statistics in the browser, arrows per week, averages with the ranking switch, archer page, `GET /api/teams/<id>/stats/` (#206). **implemented**
 - [2026-12-01-checklist-pdf.md](2026-12-01-checklist-pdf.md): the club's PDF on a checklist template, upload in the browser and the app, opened in the phone's viewer and kept offline (#178 stage 3, #209). **implemented**
+- [2026-12-02-web-members.md](2026-12-02-web-members.md): members, roles, invites and archers without an account (typed or pasted as a list) in the browser; a profile is deleted, not removed (#205). **implemented**

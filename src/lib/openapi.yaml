@@ -7444,9 +7444,27 @@ components:
             $ref: '#/components/schemas/HeldBadge'
           readOnly: true
           description: Badges their coaches awarded them, oldest first
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Only for an archer without an account (the coaches keep it),
+            else null
+        dominant_hand:
+          type: string
+          readOnly: true
+          description: Only for an archer without an account, else empty
+        dominant_eye:
+          type: string
+          readOnly: true
+          description: Only for an archer without an account, else empty
       required:
       - avatar_url
       - badges
+      - date_of_birth
+      - dominant_eye
+      - dominant_hand
       - email
       - joined_at
       - managed

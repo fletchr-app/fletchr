@@ -274,3 +274,11 @@ button.web-link-button:disabled {
 .web-starters {
   max-width: 40rem;
 }
+/* A further part of a page under its table (members: adding archers, invites). */
+.web-section {
+  margin-top: 32px;
+}
+.web-section h2 {
+  font-size: 1.15rem;
+  margin: 0 0 4px;
+}

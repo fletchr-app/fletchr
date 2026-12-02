@@ -4,6 +4,9 @@
 
 export const SITE = 'https://fletchr.de';
 
+/** The official server: its codes, and only its codes, open through a link on SITE. */
+export const OFFICIAL_HOST = 'app.fletchr.de';
+
 export type AppLink = { kind: 'join' | 'reset'; code: string };
 
 /** What a link asks for, with the code upper-case, or null when the address is not one of ours. */

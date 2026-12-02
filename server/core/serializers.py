@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.utils.translation import gettext
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -182,10 +184,37 @@ class MemberSerializer(serializers.ModelSerializer):
 
     avatar_url = serializers.SerializerMethodField(help_text="Empty if there is no picture or the viewer may not see it; opens for an hour")
     badges = serializers.SerializerMethodField(help_text="Badges their coaches awarded them, oldest first")
+    date_of_birth = serializers.SerializerMethodField(help_text="Only for an archer without an account (the coaches keep it), else null")
+    dominant_hand = serializers.SerializerMethodField(help_text="Only for an archer without an account, else empty")
+    dominant_eye = serializers.SerializerMethodField(help_text="Only for an archer without an account, else empty")
 
     class Meta:
         model = TeamMember
-        fields = ["user_id", "name", "email", "managed", "role", "also_shoots", "joined_at", "avatar_url", "badges"]
+        fields = [
+            "user_id",
+            "name",
+            "email",
+            "managed",
+            "role",
+            "also_shoots",
+            "joined_at",
+            "avatar_url",
+            "badges",
+            "date_of_birth",
+            "dominant_hand",
+            "dominant_eye",
+        ]
+
+    # A profile without an account is seen by the coaches of its team only (members_visible_to), who keep these details.
+    # Of anybody else they are private and stay out.
+    def get_date_of_birth(self, member) -> date | None:
+        return member.user.profile.date_of_birth if member.user.is_managed else None
+
+    def get_dominant_hand(self, member) -> str:
+        return member.user.profile.dominant_hand if member.user.is_managed else ""
+
+    def get_dominant_eye(self, member) -> str:
+        return member.user.profile.dominant_eye if member.user.is_managed else ""
 
     def _relations(self):
         request = self.context["request"]
