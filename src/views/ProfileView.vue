@@ -14,6 +14,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useUnits } from '@/composables/useUnits'
 import { emptyForm, suggestedBowTypes, toBody, toForm, type Details } from '@/lib/archer-details'
 import { errorMessage } from '@/lib/errors'
+import { drawLengthUnit } from '@/lib/units'
 
 // Who you are as an archer: name, dominant hand and eye, date of birth, and the details for competitions (#228).
 // Coaches of your teams see the name, hand, eye and age, and the details for competitions.
@@ -108,7 +109,9 @@ async function save() {
       <ChipGroup v-model="eye" :label="$t('account.eye')" :options="SIDES" />
       <FormField v-model="birth" :label="$t('account.birth')" type="date" />
       <div class="faint">{{ $t('account.birthHint') }}</div>
-      <CompetitionDetails v-model="details" :units="units" :hint="$t('competition.hintOwn')" />
+      <FormField v-model="details.drawLength" :label="$t('competition.drawLength', { unit: drawLengthUnit(units) })" inputmode="decimal" />
+      <div class="faint">{{ $t('competition.drawLengthHint') }}</div>
+      <CompetitionDetails v-model="details" :hint="$t('competition.hintOwn')" />
       <ErrorText :message="error" />
       <div v-if="done" class="fw-semibold">{{ $t('account.saved') }}</div>
       <AppButton :busy="busy" @click="save">{{ $t('account.saveProfile') }}</AppButton>

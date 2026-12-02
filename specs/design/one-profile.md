@@ -15,7 +15,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 - **Sessions** follow their own level, as now (decided 2026-11-29): a coach sees everything from `coaches` up with all fields; team, friends and strangers what `readable_by` gives them, without notes, ratings, goals, weather.
 - **Equipment** gets its own setting in Settings, "Wer sieht meine Ausrüstung", on the usual scale (decided 2026-11-29). Default `coaches`, which is today's behavior (decided). It also governs the equipment on shared session pages (decided), which today is always empty for non-coaches **[fact]** `SharedSessionSerializer.PRIVATE_EMPTY`.
 - **Photos and videos**: those in sessions the viewer may read (decided 2026-11-29: "they have a visibility"). Photos and videos in no session only for the owner and coaches, since their wider levels act as `coaches` **[fact]** `useClipVisibility.ts`. The consent rule for minors stays.
-- **Coach only**: statistics, evaluations, coach notes, the profile line (hand, eye, age), the consent line, the archer menu (details, for an archer with an account their details for competitions read only, video consent, new session for the archer, profiles without an account) (decided 2026-11-29).
+- **Coach only**: statistics, evaluations, coach notes, the profile line (hand, eye, age), the consent line, the details for competitions (#228; also for yourself), the archer menu (details, video consent, new session for the archer, profiles without an account) (decided 2026-11-29).
 - **Du in the same rebuild** (decided 2026-11-29). Du already uses the same component **[fact]** `YouView` → `ArcherProfile` with `useOwnProfile`; it keeps its device-first data and gets the new session cards.
 
 ## The page

@@ -9,6 +9,7 @@ import { emptyForm, toBody, toForm, type Details } from '@/lib/archer-details'
 import { findAssociation, NEEDS_WORDS } from '@/lib/associations'
 import { formatCode } from '@/lib/codes'
 import { roleChangeWarning, sortMembers, TEAM_ROLES, type TeamRole } from '@/lib/team-admin'
+import { drawLengthUnit } from '@/lib/units'
 
 import AddArchers from '../AddArchers.vue'
 import InvitesPanel from '../InvitesPanel.vue'
@@ -235,13 +236,21 @@ watch(
                 <IonSelect v-model="draft.eye" :label="t('account.eye')" label-placement="stacked" fill="outline" interface="popover" class="web-side-select">
                   <IonSelectOption v-for="s in SIDES" :key="s" :value="s">{{ s ? t(`account.${s}`) : t('account.notSet') }}</IonSelectOption>
                 </IonSelect>
+                <IonInput
+                  v-model="draftDetails.drawLength"
+                  :label="t('competition.drawLength', { unit: drawLengthUnit(units) })"
+                  label-placement="stacked"
+                  fill="outline"
+                  inputmode="decimal"
+                  class="web-draw-length"
+                />
                 <div class="d-flex gap-2">
                   <IonButton type="submit" :disabled="saving">{{ t('common.save') }}</IonButton>
                   <IonButton fill="outline" :disabled="saving" @click="editing = null">{{ t('common.cancel') }}</IonButton>
                 </div>
               </form>
               <p class="web-muted small mt-2 mb-0">{{ t('archer.birthHint') }}</p>
-              <CompetitionDetails v-model="draftDetails" class="web-competition mt-3" :units="units" :hint="t('competition.hintCoach')" />
+              <CompetitionDetails v-model="draftDetails" class="web-competition mt-3" :hint="t('competition.hintCoach')" />
               <IonButton class="mt-3" :disabled="saving" @click="save(m)">{{ t('common.save') }}</IonButton>
             </td>
           </tr>
@@ -270,6 +279,9 @@ watch(
 }
 .web-competition-cell {
   min-width: 150px;
+}
+.web-draw-length {
+  width: 140px;
 }
 .web-competition {
   max-width: 520px;

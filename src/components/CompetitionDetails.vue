@@ -8,12 +8,12 @@ import ChipGroup from '@/components/ChipGroup.vue'
 import FormField from '@/components/FormField.vue'
 import type { DetailsForm, EditRow } from '@/lib/archer-details'
 import { choiceOrder, doubled, findAssociation, NEEDS_WORDS } from '@/lib/associations'
-import { drawLengthUnit, parseDrawLength, type Units } from '@/lib/units'
 
-// The details for competitions (#228): memberships of associations with the licence number, gender, bow types, draw length.
-// Used by the archer for themselves (Profile) and by a coach for an archer without an account (ArcherDetailsView).
-// No composables with Capacitor here: the coach tools in the browser use it too, with the units passed in.
-const props = defineProps<{ hint: string; units: Units }>()
+// The details for competitions (#228): memberships of associations with the licence number, gender, bow types. The draw length
+// is part of the same form model but stands with hand and eye, so the screens place it themselves.
+// Used by the archer for themselves (Profile), by a coach for an archer without an account (ArcherDetailsView) and in the browser
+// (no composables with Capacitor here).
+defineProps<{ hint: string }>()
 const model = defineModel<DetailsForm>({ required: true })
 const { t, locale } = useI18n()
 
@@ -25,7 +25,6 @@ const GENDERS = computed(() => [
 ])
 const choices = computed(() => choiceOrder(locale.value))
 const twice = computed(() => doubled(model.value.affiliations).length > 0)
-const drawInvalid = computed(() => Number.isNaN(parseDrawLength(model.value.drawLength, props.units)))
 
 function shortName(key: string): string {
   if (NEEDS_WORDS.includes(key)) return t(`competition.assoc.${key}`)
@@ -109,8 +108,6 @@ const stillFits = (row: EditRow) => !!row.was && row.was !== row.association && 
       </div>
     </div>
 
-    <FormField v-model="model.drawLength" :label="$t('competition.drawLength', { unit: drawLengthUnit(props.units) })" inputmode="decimal" />
-    <div v-if="drawInvalid" class="text-danger">{{ $t('competition.drawLengthInvalid') }}</div>
   </div>
 </template>
 
