@@ -1,0 +1,31 @@
+{
+ "_comment": "Archery associations an archer can belong to (specs/plans/2026-12-02-archer-details.md), shared by the server (server/core/associations.py) and the app (src/lib/associations.ts). The key stays when a name changes; a merged association needs a migration. `umbrella` is the key of the umbrella association (its own key for an umbrella). Short names of the DSB state associations from the DSB member statistic of 31.12.2025, full names from dsb.de, Landesverbände (read 2026-12-02), codes from the DSB Sportordnung. `dsb` and `other` get their words from the app's texts.",
+ "version": 1,
+ "associations": [
+  {"key": "dsb-bd", "short": "Baden", "name": "Badischer Sportschützenverband", "umbrella": "dsb"},
+  {"key": "dsb-bl", "short": "Berlin", "name": "Schützenverband Berlin-Brandenburg", "umbrella": "dsb"},
+  {"key": "dsb-br", "short": "Brandenburg", "name": "Brandenburgischer Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-by", "short": "Bayern", "name": "Bayerischer Sportschützenbund", "umbrella": "dsb"},
+  {"key": "dsb-hh", "short": "Hamburg", "name": "Schützenverband Hamburg und Umgegend", "umbrella": "dsb"},
+  {"key": "dsb-hs", "short": "Hessen", "name": "Hessischer Schützenverband", "umbrella": "dsb"},
+  {"key": "dsb-mv", "short": "Meckl.-Vorpommern", "name": "Landesschützenverband Mecklenburg-Vorpommern", "umbrella": "dsb"},
+  {"key": "dsb-nd", "short": "Norddeutschland", "name": "Norddeutscher Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-ns", "short": "Niedersachsen", "name": "Niedersächsischer Sportschützenverband", "umbrella": "dsb"},
+  {"key": "dsb-nw", "short": "Nordwest", "name": "Nordwestdeutscher Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-op", "short": "Oberpfalz", "name": "Oberpfälzer Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-pf", "short": "Pfalz", "name": "Pfälzischer Sportschützenbund", "umbrella": "dsb"},
+  {"key": "dsb-rh", "short": "Rheinland", "name": "Rheinischer Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-sa", "short": "Saar", "name": "Schützenverband Saar", "umbrella": "dsb"},
+  {"key": "dsb-sb", "short": "Südbaden", "name": "Südbadischer Sportschützenverband", "umbrella": "dsb"},
+  {"key": "dsb-sc", "short": "Sachsen", "name": "Sächsischer Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-st", "short": "Sachsen-Anhalt", "name": "Landesschützenverband Sachsen-Anhalt", "umbrella": "dsb"},
+  {"key": "dsb-th", "short": "Thüringen", "name": "Thüringer Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-wf", "short": "Westfalen", "name": "Westfälischer Schützenbund", "umbrella": "dsb"},
+  {"key": "dsb-wt", "short": "Württemberg", "name": "Württembergischer Schützenverband", "umbrella": "dsb"},
+  {"key": "dsb", "short": "DSB", "name": "Deutscher Schützenbund", "umbrella": "dsb"},
+  {"key": "dfbv", "short": "DFBV", "name": "Deutscher Feldbogen Sportverband", "umbrella": "dfbv"},
+  {"key": "dbsv", "short": "DBSV", "name": "Deutscher Bogensport-Verband 1959", "umbrella": "dbsv"},
+  {"key": "wa", "short": "World Archery", "name": "World Archery Federation", "umbrella": "wa"},
+  {"key": "other", "short": "", "name": "", "umbrella": "other"}
+ ]
+}

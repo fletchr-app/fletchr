@@ -54,6 +54,8 @@ from .serializers import (
     RegisterResponseSerializer,
     RegisterSerializer,
     TeamSerializer,
+    details_of,
+    set_affiliations,
 )
 
 logger = logging.getLogger("core")
@@ -436,7 +438,7 @@ class MemberListView(generics.ListAPIView):
         if getattr(self, "swagger_fake_view", False):
             return TeamMember.objects.none()
         team = get_my_team(self.request, self.kwargs["team_id"])
-        return access.members_visible_to(self.request.user, team).order_by("user__profile__name", "user__email")
+        return access.members_visible_to(self.request.user, team).prefetch_related("user__affiliations").order_by("user__profile__name", "user__email")
 
 
 class RosterView(generics.ListAPIView):
@@ -559,14 +561,19 @@ class ManagedArcherDetailView(APIView):
 
     @extend_schema(request=ManagedArcherSerializer, responses=MemberSerializer)
     def patch(self, request, team_id, user_id):
-        """Rename the profile, or set its dominant hand and eye and date of birth."""
+        """Rename the profile, or set its dominant hand and eye, date of birth and details for competitions."""
         team, profile = self._profile(request, team_id, user_id)
         serializer = ManagedArcherSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        changes = serializer.validated_data
-        for field, value in changes.items():
-            setattr(profile.profile, field, value)
-        profile.profile.save(update_fields=list(changes))
+        changes = dict(serializer.validated_data)
+        rows = changes.pop("affiliations", None)
+        with transaction.atomic():
+            for field, value in changes.items():
+                setattr(profile.profile, field, value)
+            if changes:
+                profile.profile.save(update_fields=list(changes))
+            if rows is not None:
+                set_affiliations(profile, rows)
         return Response(MemberSerializer(TeamMember.objects.get(team=team, user=profile), context={"request": request}).data)
 
     @extend_schema(responses={204: None})
@@ -619,6 +626,8 @@ class ArcherView(APIView):
                 **consent_data(archer.profile),
                 "avatar_allowed": archer.profile.avatar_allowed,
                 "avatar_url": avatar_url(request, archer.pk) if access.can_see_avatar(request.user, archer) else "",
+                # Only the archer and the coaches of their teams; a friend who sees the training does not.
+                "details": details_of(archer) if team is not None or archer.pk == request.user.pk else None,
             }
         )
 

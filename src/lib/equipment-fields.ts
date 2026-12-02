@@ -11,7 +11,7 @@ export const BOW_FIELDS: FieldSpec[] = [
   { key: 'type', label: 'Type', kind: 'choice', options: ['recurve', 'compound', 'barebow', 'longbow', 'traditional'] },
   { key: 'riser', label: 'Riser', kind: 'text' },
   { key: 'limbs', label: 'Limbs', kind: 'text' },
-  { key: 'draw_weight', label: 'Draw weight', kind: 'decimal', unit: 'lb' },
+  { key: 'draw_weight', label: 'Draw weight on the fingers', kind: 'decimal', unit: 'lb' },
   { key: 'draw_length', label: 'Draw length', kind: 'decimal', unit: 'in' },
   { key: 'brace_height', label: 'Brace height', kind: 'decimal', unit: 'mm' },
   { key: 'tiller', label: 'Tiller (top minus bottom)', kind: 'decimal', unit: 'mm' },

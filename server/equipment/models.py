@@ -35,7 +35,7 @@ class BowFields(models.Model):
     type = models.CharField(max_length=12, choices=Type.choices)
     riser = text()
     limbs = text()
-    draw_weight = measure(5, 1, "Draw weight in lb")
+    draw_weight = measure(5, 1, "Draw weight on the fingers in lb")
     draw_length = measure(4, 1, "Draw length in inches")
     brace_height = measure(5, 1, "Brace height in mm")
     tiller = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True, help_text="Tiller in mm (top minus bottom)")

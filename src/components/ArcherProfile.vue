@@ -13,6 +13,7 @@ import ArcherEquipmentSummary from '@/components/ArcherEquipmentSummary.vue'
 import ArcherEvaluations from '@/components/ArcherEvaluations.vue'
 import ArcherPhotos from '@/components/ArcherPhotos.vue'
 import ArcherStatsSummary from '@/components/ArcherStatsSummary.vue'
+import CompetitionSummary from '@/components/CompetitionSummary.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import LatestGoals from '@/components/LatestGoals.vue'
 import SectionLink from '@/components/SectionLink.vue'
@@ -177,6 +178,8 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
 
     <ArcherBadges v-if="id !== null" :archer="id" :badges="data.badges" :can-award="!own && data.canNote" @changed="data.reloadArcher()" />
     <AchievementsSummary v-if="id !== null" :groups="data.achievements" :progress="data.achievementProgress" :own="own" :to="`/archers/${id}/achievements`" />
+
+    <CompetitionSummary :details="data.details" :own="own" :to="data.detailsTo" />
 
     <ArcherEquipmentSummary
       v-if="own || data.equipmentShown"

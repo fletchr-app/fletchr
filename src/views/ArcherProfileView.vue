@@ -28,8 +28,8 @@ const newTraining = computed(() => {
 
 <template>
   <AppPage :title="data.name || $t('archer.defaultTitle')">
-    <!-- The menu has entries only for a profile without an account and for an archer under 18 (consent). -->
-    <template v-if="data.coach && (data.managed || data.consent)" #actions>
+    <!-- For a coach: the details for competitions, consent for an archer under 18, and managing a profile without an account. -->
+    <template v-if="data.coach" #actions>
       <ArcherMenu :archer="data.archer" :archer-id="id" :name="data.name" @changed="data.reloadArcher" @renamed="data.reloadArcher" @picture="avatarEditor?.choose()" @error="menuError = $event" />
     </template>
     <AvatarEditor

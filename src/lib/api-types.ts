@@ -1704,7 +1704,7 @@ export interface paths {
         delete: operations["teams_archers_destroy"];
         options?: never;
         head?: never;
-        /** @description Rename the profile, or set its dominant hand and eye and date of birth. */
+        /** @description Rename the profile, or set its dominant hand and eye, date of birth and details for competitions. */
         patch: operations["teams_archers_partial_update"];
         trace?: never;
     };
@@ -2060,6 +2060,18 @@ export interface components {
              */
             session: string | null;
         };
+        Affiliation: {
+            /** @description Key from shared/associations.json */
+            association: string;
+            /** @description Free text, as on the pass of the association */
+            licence_number?: string;
+        };
+        AffiliationRequest: {
+            /** @description Key from shared/associations.json */
+            association: string;
+            /** @description Free text, as on the pass of the association */
+            licence_number?: string;
+        };
         /**
          * @description One training of a team. `virtual` ones come from a slot and have no row yet: to link something to it, send its
          *     `id` with `slot` and `date` (see `event_slot`, `event_date`).
@@ -2114,6 +2126,8 @@ export interface components {
             avatar_allowed: boolean;
             /** @description Empty without a picture; opens for an hour */
             avatar_url: string;
+            /** @description Details for competitions; for the archer themselves and the coaches of their teams, else null */
+            details: components["schemas"]["Details"] | null;
         };
         ArcherNameRequest: {
             name: string;
@@ -2383,7 +2397,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2418,7 +2432,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2450,7 +2464,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2489,7 +2503,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2523,7 +2537,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2880,6 +2894,25 @@ export interface components {
             /** @description Evaluations about me, by coaches and by me */
             evaluations: number;
         };
+        /** @description The details as they are read by somebody else (members list, archer screen); empty for who may not see them. */
+        Details: {
+            /** @description Memberships of associations, the first is the one to show */
+            affiliations: components["schemas"]["Affiliation"][];
+            /** @description Bow types competed with */
+            bow_types: components["schemas"]["BowTypeEnum"][];
+            /**
+             * @description Empty: not given
+             *
+             *     * `male` - Male
+             *     * `female` - Female
+             */
+            gender: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description The archer's draw length in inches
+             */
+            draw_length: string | null;
+        };
         DeviceRequest: {
             /** @description The Firebase token of this phone */
             token: string;
@@ -3154,6 +3187,12 @@ export interface components {
             received: components["schemas"]["Person"][];
             sent: components["schemas"]["Person"][];
         };
+        /**
+         * @description * `male` - Male
+         *     * `female` - Female
+         * @enum {string}
+         */
+        GenderEnum: "male" | "female";
         GoogleSignInRequest: {
             /** @description From the Google sign-in on the phone */
             id_token: string;
@@ -3378,6 +3417,8 @@ export interface components {
             readonly dominant_hand: string;
             /** @description Only for an archer without an account, else empty */
             readonly dominant_eye: string;
+            /** @description Details for competitions; only for the person themselves and the coaches of the team, else null */
+            readonly details: components["schemas"]["Details"] | null;
         };
         MembershipSettings: {
             also_shoots?: boolean;
@@ -3578,7 +3619,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -3633,6 +3674,15 @@ export interface components {
             dominant_eye?: components["schemas"]["HandEnum"] | components["schemas"]["BlankEnum"];
             /** Format: date */
             date_of_birth?: string | null;
+            /** @description Memberships of associations, written as a whole list */
+            affiliations?: components["schemas"]["AffiliationRequest"][];
+            bow_types?: string[];
+            gender?: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description In inches
+             */
+            draw_length?: string | null;
         };
         PatchedMeRequest: {
             profile?: components["schemas"]["ProfileRequest"];
@@ -3826,6 +3876,22 @@ export interface components {
             readonly media_used_bytes: number;
             /** @description How much they may upload; new uploads are refused above it */
             readonly media_quota_bytes: number;
+            /** @description My memberships of associations, the first is the one to show; written as a whole list */
+            affiliations?: components["schemas"]["Affiliation"][];
+            /** @description Bow types I compete with (recurve, compound, barebow, longbow, traditional) */
+            bow_types?: string[];
+            /**
+             * @description `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+             *
+             *     * `male` - Male
+             *     * `female` - Female
+             */
+            gender?: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description My draw length in inches
+             */
+            draw_length?: string | null;
         };
         ProfileRequest: {
             name?: string;
@@ -3878,6 +3944,22 @@ export interface components {
             push_friends?: boolean;
             /** @description Notify me when a coach awards me a badge */
             push_badges?: boolean;
+            /** @description My memberships of associations, the first is the one to show; written as a whole list */
+            affiliations?: components["schemas"]["AffiliationRequest"][];
+            /** @description Bow types I compete with (recurve, compound, barebow, longbow, traditional) */
+            bow_types?: string[];
+            /**
+             * @description `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+             *
+             *     * `male` - Male
+             *     * `female` - Female
+             */
+            gender?: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description My draw length in inches
+             */
+            draw_length?: string | null;
         };
         Progress: {
             /** @description Sessions with at least one arrow */

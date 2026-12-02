@@ -35,6 +35,27 @@ def can_write_sessions_of(user, owner):
     return TeamMember.objects.filter(user=owner, team__in=coached).exists()
 
 
+# What a coach may have entered on a profile without an account (ManagedArcherSerializer), taken over where the account has nothing.
+CLAIMED_FIELDS = ["dominant_hand", "dominant_eye", "date_of_birth", "bow_types", "gender", "draw_length"]
+
+
+def _take_details(profile, user):
+    """The details the coaches kept go into the account's empty fields; what the account has stays. Memberships of
+    associations the account does not have yet are added after its own."""
+    src, dst = profile.profile, user.profile
+    taken = [name for name in CLAIMED_FIELDS if getattr(src, name) not in (None, "", []) and getattr(dst, name) in (None, "", [])]
+    for name in taken:
+        setattr(dst, name, getattr(src, name))
+    if taken:
+        dst.save(update_fields=taken)
+    have = set(user.affiliations.values_list("association", flat=True))
+    rows = [a for a in profile.affiliations.all() if a.association not in have]
+    start = user.affiliations.count()
+    for i, row in enumerate(rows):
+        row.user, row.position = user, start + i
+        row.save(update_fields=["user", "position"])
+
+
 @transaction.atomic
 def claim_profile(code, user):
     """
@@ -68,6 +89,7 @@ def claim_profile(code, user):
     Tombstone.objects.filter(owner=profile).update(owner=user)
     Media.objects.filter(owner=profile).update(owner=user, updated_at=timezone.now())  # the files keep their names, which hold the old id
     Note.objects.filter(archer=profile).update(archer=user, updated_at=timezone.now())
+    _take_details(profile, user)
     team = claim.team
     if profile.profile.avatar and not user.profile.avatar:
         # The coach's picture becomes the archer's (the file keeps its name); without this the delete below would remove it.
