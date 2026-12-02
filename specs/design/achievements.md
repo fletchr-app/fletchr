@@ -4,7 +4,7 @@ Status: implemented (#213, 2026-12-01)
 Issues: #213 (achievements), #194 (coach badges, in [checklists-and-badges.md](checklists-and-badges.md))
 Date: 2026-12-01
 
-Two kinds of awards. **Badges** come from a coach ("Platzreife"), see [checklists-and-badges.md](checklists-and-badges.md). **Achievements** ("Erfolge" in German) come from Fletchr on its own, for what an archer logged: the first session, 1,000 arrows, the first X, the first tournament, 90 days of training without a long break. Nobody awards or takes back an achievement. They are there to motivate the archer, not as a tool for the coach.
+Two kinds of awards. **Badges** come from a coach ("Platzreife"), see [checklists-and-badges.md](checklists-and-badges.md). **Achievements** ("Erfolge" in German) come from Fletchr on its own, for what an archer logged: the first session, 1,000 arrows, the first X, the first competition, 90 days of training without a long break. Nobody awards or takes back an achievement. They are there to motivate the archer, not as a tool for the coach.
 
 ## Decisions (2026-12-01)
 
@@ -12,7 +12,7 @@ Two kinds of awards. **Badges** come from a coach ("Platzreife"), see [checklist
 - **Who sees them: as badges.** Whoever may open the archer's profile sees their achievements (`sees_person`, [person-profile.md](person-profile.md)). On a session they follow the session: whoever sees the session (feed, session page) sees what it earned.
 - **Computed by the server only**, which awards them when a session, an end or a volume entry is uploaded. The app does not work the rules out (decided 2026-12-01, changing the first plan): the phone does not hold all of an archer's sessions, and ends go up live during a session, so a second copy of the rules would count wrong offline. The hint comes once the uploads are done: online seconds after the last end, offline at the next sync.
 - **Retroactive, silently:** at launch every account gets the achievements its old sessions earn, dated by the session that earned them, without a hint.
-- **First version small:** counts, first hits, tournaments, streak. More achievements and higher steps later; personal bests later (they need round detection and working bests out again on a delete).
+- **First version small:** counts, first hits, competitions, streak. More achievements and higher steps later; personal bests later (they need round detection and working bests out again on a delete).
 - **Shown:** a window "New achievements" with the large marks once the server has awarded them (not while a session of the archer is open), on the session in the feed and on its page, on the profile as small marks of the reached ones, and on a page of their own with all of them (decided 2026-12-01). No push, no separate display for coaches (the coach sees them where any viewer of the session or profile does).
 - **Order:** coach badges (#194) first, achievements after.
 
@@ -25,7 +25,7 @@ Kept in the repository as data (`shared/achievements.json`, read by server and a
 | Sessions | 1, 10, 50, 100, 250 | sessions with at least one arrow (ends or volume) | shield |
 | Arrows | 1,000, 5,000, 10,000, 25,000 | every arrow: plotted, typed and volume | hexagon |
 | First hits | first gold, first 10, first X | a shot on a face of kind `wa` (not field, not blank); gold is 9 or 10 | star |
-| Tournaments | 1, 10 | sessions of type `competition` | trophy |
+| Competitions | 1, 10 | sessions of type `competition` (named "tournaments" in the code and the API; "Wettkampf" as the session type, so an archer finds how to earn it; renamed 2026-12-02, official tournaments are #173) | trophy |
 | Streak | 30, 60, 90, 180, 365 days | see below | flame |
 
 ### Streak
