@@ -101,6 +101,16 @@ class TemplateSerializer(serializers.ModelSerializer):
         return self._latest(template).created_at
 
 
+class FormStarterSerializer(serializers.Serializer):
+    """A form that ships with Fletchr, as the editor starts from it."""
+
+    key = serializers.CharField()
+    name = serializers.CharField()
+    description = serializers.CharField()
+    scale = serializers.IntegerField()
+    criteria = CriterionSerializer(many=True)
+
+
 class TemplateWriteSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150, required=False)
     scale = serializers.IntegerField(min_value=2, max_value=10, required=False, help_text="Ratings go from 1 to this; set when the form is made and not changed later, so ratings stay comparable")

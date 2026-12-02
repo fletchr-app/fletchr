@@ -168,6 +168,16 @@ def r_ranking(c, w):
     return next(r for r in res.data["rows"] if r["user_id"] == w["club"]["archer1"].pk)["arrows"]
 
 
+def r_team_stats(c, w):
+    res = c.get(f"/api/teams/{w['club']['a'].pk}/stats/", {"weeks": 52})
+    if res.status_code != 200:
+        return 0
+    row = next(r for r in res.data["rows"] if r["user_id"] == w["club"]["archer1"].pk)
+    last = row["last_session"] and row["last_session"]["id"]
+    assert last in (None, str(w["S"].pk)), "the last session of the team statistics is a private one"
+    return row["arrows"]
+
+
 def r_media_list(c, w):
     ids = [x["id"] for x in c.get("/api/media/", {"owner": w["club"]["archer1"].pk}).data]
     return {labels_of_clips(w)[i] for i in ids}
@@ -236,6 +246,7 @@ COUNT_ROUTES = {
 COACH_COUNT_ROUTES = {  # for coaches only: the owner is an archer and gets 403
     "api/teams/<int:team_id>/overview/": (r_overview, lambda viewer: arrows_and_volume_seen("coach") if viewer == "coach" else 0),
     "api/teams/<int:team_id>/ranking/": (r_ranking, lambda viewer: arrows_and_volume_seen("coach") if viewer == "coach" else 0),
+    "api/teams/<int:team_id>/stats/": (r_team_stats, lambda viewer: arrows_and_volume_seen("coach") if viewer == "coach" else 0),
 }
 # Routes that carry no training data of another person, and why. A new route lands here or in the matrix above.
 NO_TRAINING_DATA = {
@@ -251,7 +262,7 @@ NO_TRAINING_DATA = {
     "api/bows/<uuid:uid>/", "api/arrow-sets/<uuid:uid>/", "api/^bows/$", "api/^bows/(?P<pk>[^/.]+)/$", "api/^bows/(?P<pk>[^/.]+)/revisions/$",
     "api/^arrow-sets/$", "api/^arrow-sets/(?P<pk>[^/.]+)/$", "api/^arrow-sets/(?P<pk>[^/.]+)/revisions/$", "api/setups/", "api/setups/<int:pk>/",  # equipment is not part of a session's audience
     "api/slots/", "api/slots/<uuid:slot_id>/", "api/events/agenda/", "api/events/<uuid:event_id>/",  # the schedule of a team
-    "api/notes/teams/", "api/teams/<int:team_id>/evaluation-templates/", "api/evaluation-templates/<int:pk>/",
+    "api/notes/teams/", "api/teams/<int:team_id>/evaluation-templates/", "api/evaluation-templates/<int:pk>/", "api/evaluation-starters/",
     "api/^evaluations/$", "api/^evaluations/(?P<pk>[^/.]+)/$",  # evaluations do not read sessions; their clip links are tested below
     "api/notes/<uuid:uid>/",  # write only, author only: tested below
     "api/evaluations/<uuid:uid>/",  # write only, author only: evaluations/tests/test_evaluation_put.py
@@ -263,7 +274,13 @@ COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test
     "api/friends/requests/<int:request_id>/accept/",  # names and pictures, no training data: core/tests/test_friends.py
     "api/people/<int:user_id>/", "api/people/<int:user_id>/sessions/",  # profile page and public read: core/tests/test_person_profile.py
     "api/people/<int:user_id>/block/", "api/blocks/",  # blocks: core/tests/test_blocking.py
-    "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/"}
+    "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/",
+    "api/teams/<int:team_id>/checklist-templates/", "api/checklist-templates/", "api/checklist-starters/", "api/checklist-templates/<int:pk>/", "api/checklists/", "api/checklists/<uuid:uid>/",
+    "api/checklists/<uuid:uid>/entries/<str:item>/", "api/checklists/<uuid:uid>/notes/<str:section>/",
+    "api/checklist-templates/<int:pk>/pdf/", "api/checklist-documents/<uuid:document_id>/file/",  # checklists, no session data: checklists/tests/
+    "api/teams/<int:team_id>/badges/", "api/badges/<int:pk>/", "api/badges/<int:pk>/awards/<int:user_id>/", "api/people/<int:user_id>/awardable-badges/",  # badges, no session data: badges/tests/
+    "api/me/achievements/",  # your own achievements only: achievements/tests/
+    "", "web/", "web/<path:rest>"}  # the page of the coach tools, no data: core/tests/test_web.py
 
 
 def all_routes():
@@ -391,7 +408,7 @@ def test_a_coach_cannot_move_a_clip_into_a_private_session(world, club, client_f
     assert client_for(club["coach"]).put(f"/api/media/{clip.pk}/", {"session": str(world["S"].pk)}, format="multipart").status_code == 200
 
 
-def test_an_evaluation_leaves_out_a_clip_the_coach_may_not_see(world, club, client_for):
+def test_an_evaluation_leaves_out_a_clip_the_coach_may_not_see(world, club, client_for, technique_form):
     c = client_for(club["coach"])
     form = c.get(f"/api/teams/{club['a'].pk}/evaluation-templates/").data[0]
     clip = world["clips"]["cS"].pk

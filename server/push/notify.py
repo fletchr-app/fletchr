@@ -25,14 +25,15 @@ REQUEST_EVERY = timedelta(days=1)  # at most one friend request push per pair in
 
 NOTE, EVALUATION, TEAM, THUMB, COMMENT = "note", "evaluation", "team", "thumb", "comment"
 FRIEND_REQUEST, FRIEND_ACCEPTED = "friend_request", "friend_accepted"
+BADGE = "badge"
 # The Profile switch of each type, and the Android channel it shows in (the app creates the channels).
 SWITCH = {
     NOTE: "push_notes", EVALUATION: "push_evaluations", TEAM: "push_team", THUMB: "push_thumbs", COMMENT: "push_comments",
-    FRIEND_REQUEST: "push_friends", FRIEND_ACCEPTED: "push_friends",
+    FRIEND_REQUEST: "push_friends", FRIEND_ACCEPTED: "push_friends", BADGE: "push_badges",
 }
 CHANNEL = {
     NOTE: "notes", EVALUATION: "evaluations", TEAM: "team", THUMB: "thumbs", COMMENT: "comments",
-    FRIEND_REQUEST: "friends", FRIEND_ACCEPTED: "friends",
+    FRIEND_REQUEST: "friends", FRIEND_ACCEPTED: "friends", BADGE: "badges",
 }
 
 
@@ -46,6 +47,7 @@ def _texts(kind):
         COMMENT: (gettext("New comment on your session"), gettext("Tap to read the comment.")),
         FRIEND_REQUEST: (gettext("New friend request"), gettext("Tap to see it.")),
         FRIEND_ACCEPTED: (gettext("Friend request accepted"), gettext("Tap to see the profile.")),
+        BADGE: (gettext("You received a badge"), gettext("Tap to see your badges.")),
     }[kind]
 
 
@@ -159,3 +161,8 @@ def friend_asked(friendship):
 def friend_accepted(friendship):
     """A request was accepted (also by asking back): the one who asked hears of it. The data has the new friend's id."""
     notify(friendship.from_user_id, FRIEND_ACCEPTED, friend=friendship.to_user_id)
+
+
+def badge_awarded(badge, archer):
+    """A coach awarded a badge: the archer hears of it (a profile without an account has no phone). The data has the badge id."""
+    notify(archer.pk, BADGE, badge=badge.pk)

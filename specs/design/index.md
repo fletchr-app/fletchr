@@ -9,7 +9,7 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [screens.md](screens.md): archer and coach screens.
 - [arrow-plotting.md](arrow-plotting.md): end-by-end plotting on the face, built-in faces, scoring rules.
 - [statistics.md](statistics.md): what is computed and where.
-- [evaluations.md](evaluations.md): structured check-ups, default form, sharing, trends.
+- [evaluations.md](evaluations.md): structured check-ups, ready-made form (#202), sharing, trends.
 - [stack.md](stack.md): app, UI and backend stack, builds, languages.
 - [offline-sync.md](offline-sync.md): offline logging and idempotent session upload.
 - [media-and-video-player.md](media-and-video-player.md): phone-side conversion, storage, frame-by-frame player.
@@ -27,6 +27,9 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [thumbs-comments.md](thumbs-comments.md): thumbs up and comments on sessions, on the feed cards and session pages, two new push types, moderation by owner and coaches (#77). **implemented**
 - [friends.md](friends.md): find archers by name, mutual friend requests, level `friends` between team and everyone, minors only within their teams (#77). **implemented**
 - [person-profile.md](person-profile.md): profile page of a person by relation, level `everyone` on the profile (not in the feed of strangers), strangers read only (#183, #77). **implemented**
+- [achievements.md](achievements.md): automatic achievements from logged sessions (counts, first hits, tournaments, streak; on the session in the feed, on the profile and a page of their own), next to the coaches' badges. **implemented**
 - [one-profile.md](one-profile.md): one profile page for everyone (Du, coach, team, friends, strangers), sections by rights, equipment level in Settings (#77). **implemented**
 - [blocking.md](blocking.md): removing a friend, blocking both ways outside shared teams, list in Settings (#181). **implemented**
 - [speech-output.md](speech-output.md): read scores aloud while entering ends, native text-to-speech, one switch in Settings (#179). **implemented**
+- [checklists-and-badges.md](checklists-and-badges.md): club checklists ticked by coaches (sections, tick/choice/value items, PDF, offline ticking) and badges with icon and colour (#178, #194). **implemented**
+- [web-coach-tools.md](web-coach-tools.md): coach tools in the browser on app.fletchr.de, a second Vite entry, refresh token in an HttpOnly cookie, checklists (editor, assign to many, grid read only), evaluations (form editor, team table, archer history) and badges (editor, award to many, who has which, take back), team statistics, the checklist PDF, members (table, roles, invites, archers without an account typed or pasted as a list), the schedule (month with a panel, one-offs, weekly trainings, training page read only) (#196, #203, #194, #206, #209, #205, #204). **implemented**

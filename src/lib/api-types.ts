@@ -126,6 +126,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/badges/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change name, description, icon or colour. Archers who have it keep it and show the new look. */
+        put: operations["badges_update"];
+        post?: never;
+        /** @description Deletes the badge and takes it back from everyone who has it. */
+        delete: operations["badges_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/badges/{id}/awards/{user_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Award the badge. Safe to repeat: an archer who has it keeps the first award. The archer gets a push. */
+        put: operations["badges_awards_update"];
+        post?: never;
+        /** @description Take the badge back. Safe to repeat. */
+        delete: operations["badges_awards_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blocks/": {
         parameters: {
             query?: never;
@@ -213,6 +249,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checklist-documents/{document_id}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The PDF itself. A new browser tab cannot send the sign-in header, so the link carries a token (one user, one file,
+         *     an hour); the sign-in header works too (the phone downloads it to keep).
+         */
+        get: operations["checklist_documents_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist-starters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The checklists that ship with Fletchr, in the language of the request. A coach starts a new checklist from one;
+         *     nothing is saved until they save it as the team's own.
+         */
+        get: operations["checklist_starters_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The checklists of all teams the user coaches, for the copy on the phone (assigning without a connection). */
+        get: operations["checklist_templates_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist-templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checklist_templates_retrieve"];
+        /** @description Change the template. Lists assigned before keep the sections they were assigned with. */
+        put: operations["checklist_templates_update"];
+        post?: never;
+        /** @description Lists assigned from it stay, with their answers. */
+        delete: operations["checklist_templates_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist-templates/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put the club's PDF on the template, or replace it. Lists assigned before keep the file they have. */
+        post: operations["checklist_templates_pdf_create"];
+        /** @description Take the PDF off the template. Lists that have it keep it. */
+        delete: operations["checklist_templates_pdf_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklists/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The lists the user may read, newest first: their own, and those of the archers they coach. */
+        get: operations["checklists_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklists/{uid}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checklists_retrieve"];
+        /** @description Assign a template to an archer, under the uid the app made. Safe to repeat: a list that exists is answered as it is. */
+        put: operations["checklists_update"];
+        post?: never;
+        /** @description Everyone who may have a copy on the phone (the archer and the team's coaches) is told it is gone. */
+        delete: operations["checklists_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Mark the list finished, or open again. */
+        patch: operations["checklists_partial_update"];
+        trace?: never;
+    };
+    "/api/checklists/{uid}/entries/{item}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Tick an item or give its answer; not done and no value takes the answer back. An item that is a field of the
+         *     profile writes the profile. Safe to repeat.
+         */
+        put: operations["checklists_entries_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklists/{uid}/notes/{section}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The remarks and what to work on of a section. Empty texts remove them. */
+        put: operations["checklists_notes_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/claims/redeem/": {
         parameters: {
             query?: never;
@@ -280,6 +482,27 @@ export interface paths {
         post?: never;
         /** @description Remove this phone. Only the caller's own; a token that is unknown or someone else's is answered the same. */
         delete: operations["devices_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation-starters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The forms that ship with Fletchr, in the language of the request. A coach starts a new form from one; nothing is
+         *     saved until they save it as the team's own. The criteria come with their keys, so the team's copy reads in the
+         *     language of each member as long as a text is unchanged.
+         */
+        get: operations["evaluation_starters_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -576,7 +799,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Photos, videos, notes and evaluations you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
+        /** @description Photos, videos, notes, evaluations and checklists you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
         get: operations["gone_list"];
         put?: never;
         post?: never;
@@ -633,6 +856,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["me_partial_update"];
+        trace?: never;
+    };
+    "/api/me/achievements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Your achievements with the sessions that reached them, and where you stand towards the next ones. Someone else's
+         *     achievements are in their profile (`/api/people/<id>/`).
+         */
+        get: operations["me_achievements_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/me/avatar/": {
@@ -1007,6 +1250,23 @@ export interface paths {
          *     anyone who shows their name to everyone). Otherwise 404. Their sessions: `/api/people/<id>/sessions/`.
          */
         get: operations["people_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{user_id}/awardable-badges/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The badges you may award to this archer, with who has them: those of the teams you coach them in. */
+        get: operations["people_awardable_badges_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1480,6 +1740,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/badges/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The badges of a team, with who has them. Every member reads them. */
+        get: operations["teams_badges_list"];
+        put?: never;
+        post: operations["teams_badges_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/checklist-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The checklists of a team that coaches assign. Coaches only: archers read the lists assigned to them. */
+        get: operations["teams_checklist_templates_list"];
+        put?: never;
+        post: operations["teams_checklist_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/evaluation-templates/": {
         parameters: {
             query?: never;
@@ -1487,7 +1781,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The forms of a team, newest version of each. Every member can read them (an archer fills in a self-assessment). */
+        /**
+         * @description The forms of a team, newest version of each. Every member can read them (an archer fills in a self-assessment).
+         *     A new team has none: a coach makes one, empty or from a form that ships with Fletchr.
+         */
         get: operations["teams_evaluation_templates_list"];
         put?: never;
         post: operations["teams_evaluation_templates_create"];
@@ -1638,6 +1935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description For coaches (the browser's coach tools): the arrows of each archer week by week and their latest session; with the
+         *     team's ranking switch also the average per arrow on one face and distance week by week.
+         */
+        get: operations["teams_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/token/": {
         parameters: {
             query?: never;
@@ -1648,8 +1965,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Takes a set of user credentials and returns an access and refresh JSON web
-         *     token pair to prove the authentication of those credentials.
+         * @description Sign in with email and password. With the header `X-Fletchr-Client: web` the refresh token is set as an HttpOnly
+         *     cookie instead of being in the answer.
          */
         post: operations["token_create"];
         delete?: never;
@@ -1668,8 +1985,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Takes a token and blacklists it. Must be used with the
-         *     `rest_framework_simplejwt.token_blacklist` app installed.
+         * @description Revoke a refresh token (sign out). With the header `X-Fletchr-Client: web` the cookie's token, and the cookie is
+         *     cleared.
          */
         post: operations["token_blacklist_create"];
         delete?: never;
@@ -1687,7 +2004,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description simplejwt crashes (500) when the account behind a refresh token has been deleted: refuse it (401) instead. */
+        /**
+         * @description A new access token (and a new refresh token, the old one is revoked). With the header `X-Fletchr-Client: web` the
+         *     refresh token is read from and written to the cookie; the body is ignored. 401 when the account no longer exists.
+         */
         post: operations["token_refresh_create"];
         delete?: never;
         options?: never;
@@ -1722,6 +2042,20 @@ export interface components {
         AccountBlocked: {
             detail: string;
             teams: components["schemas"]["BlockingTeam"][];
+        };
+        Achievement: {
+            /** @description An achievement of shared/achievements.json, e.g. `arrows_1000` */
+            key: string;
+            /**
+             * Format: date-time
+             * @description The start of the session that reached it
+             */
+            reached_at: string;
+            /**
+             * Format: uuid
+             * @description The session that reached it; null when it was deleted or the list is someone else's
+             */
+            session: string | null;
         };
         /**
          * @description One training of a team. `virtual` ones come from a slot and have no row yet: to link something to it, send its
@@ -1793,6 +2127,8 @@ export interface components {
             arrows_7d: number;
             /** @description Empty if there is no picture or the viewer may not see it; opens for an hour */
             avatar_url: string;
+            /** @description Badges their coaches awarded them, oldest first */
+            badges: components["schemas"]["HeldBadge"][];
         };
         ArrowOffset: {
             /** @description The number on the arrow */
@@ -1992,6 +2328,27 @@ export interface components {
              * @description A JPEG of about 256 px, at most 512 KB
              */
             file: string;
+        };
+        Badge: {
+            readonly id: number;
+            team: number;
+            name: string;
+            description?: string;
+            /** @description An icon of shared/badges.json */
+            icon: string;
+            /** @description A colour of shared/badges.json */
+            color: string;
+            /** @description The archers who have it */
+            readonly holders: number[];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        BadgeWriteRequest: {
+            name: string;
+            /** @default  */
+            description: string;
+            icon: string;
+            color: string;
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -2196,6 +2553,200 @@ export interface components {
          * @enum {string}
          */
         BowTypeEnum: "recurve" | "compound" | "barebow" | "longbow" | "traditional";
+        /** @description A list with its answers. An item that is a profile field shows the profile's value, also when it was set elsewhere. */
+        Checklist: {
+            /** Format: uuid */
+            readonly uid: string;
+            team: number;
+            archer: number;
+            readonly archer_name: string;
+            template?: number | null;
+            name: string;
+            description?: string;
+            /** @description The template's PDF when the list was assigned, or null */
+            readonly pdf: components["schemas"]["ChecklistDocument"] | null;
+            readonly sections: components["schemas"]["ChecklistSectionView"][];
+            readonly entries: components["schemas"]["ChecklistEntry"][];
+            readonly notes: components["schemas"]["ChecklistNote"][];
+            assigned_by?: number | null;
+            readonly assigned_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /**
+             * Format: date-time
+             * @description Set by a coach, also before every item is ticked
+             */
+            finished_at?: string | null;
+            /** @description Items answered */
+            readonly done: number;
+            /** @description Items in the list */
+            readonly total: number;
+        };
+        ChecklistAssignRequest: {
+            template: number;
+            archer: number;
+        };
+        ChecklistDocument: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description The file name as uploaded */
+            name: string;
+            /**
+             * Format: int64
+             * @description Bytes
+             */
+            size: number;
+            /** @description Opens for an hour; the file route also takes the sign-in header */
+            readonly url: string;
+        };
+        ChecklistDocumentUploadRequest: {
+            /**
+             * Format: binary
+             * @description A PDF, at most 10 MB
+             */
+            file: string;
+        };
+        ChecklistEntry: {
+            item: string;
+            done?: boolean;
+            value?: string;
+            ticked_by?: number | null;
+            readonly ticked_by_name: string;
+            /** Format: date-time */
+            ticked_at: string;
+        };
+        ChecklistEntryWriteRequest: {
+            /** @default false */
+            done: boolean;
+            /** @default  */
+            value: string;
+            /**
+             * Format: date-time
+             * @description When the coach ticked it on the phone; now when left out
+             */
+            ticked_at?: string;
+        };
+        ChecklistItem: {
+            /** @description Made by the server for a new item; stays the same afterwards */
+            key?: string;
+            title: string;
+            /** @default  */
+            description: string;
+            /** @default tick */
+            kind: components["schemas"]["Kind569Enum"];
+            /** @description The choices of a `choice` item */
+            options?: string[];
+            /**
+             * @description A `choice` item that is this field of the archer's profile
+             *
+             *     * `dominant_eye` - dominant_eye
+             *     * `dominant_hand` - dominant_hand
+             */
+            field?: components["schemas"]["FieldEnum"];
+        };
+        ChecklistItemRequest: {
+            /** @description Made by the server for a new item; stays the same afterwards */
+            key?: string;
+            title: string;
+            /** @default  */
+            description: string;
+            /** @default tick */
+            kind: components["schemas"]["Kind569Enum"];
+            /** @description The choices of a `choice` item */
+            options?: string[];
+            /**
+             * @description A `choice` item that is this field of the archer's profile
+             *
+             *     * `dominant_eye` - dominant_eye
+             *     * `dominant_hand` - dominant_hand
+             */
+            field?: components["schemas"]["FieldEnum"];
+        };
+        /** @description An item as the server sends it: always with its key. */
+        ChecklistItemView: {
+            key: string;
+            title: string;
+            description: string;
+            kind: components["schemas"]["Kind569Enum"];
+            options?: string[];
+            field?: components["schemas"]["FieldEnum"];
+        };
+        ChecklistNote: {
+            section: string;
+            remarks?: string;
+            work_on?: string;
+            updated_by?: number | null;
+            readonly updated_by_name: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ChecklistNoteWriteRequest: {
+            /** @default  */
+            remarks: string;
+            /** @default  */
+            work_on: string;
+        };
+        ChecklistSection: {
+            key?: string;
+            title: string;
+            /**
+             * @description Shown above the items, e.g. reference values
+             * @default
+             */
+            text: string;
+            items?: components["schemas"]["ChecklistItem"][];
+        };
+        ChecklistSectionRequest: {
+            key?: string;
+            title: string;
+            /**
+             * @description Shown above the items, e.g. reference values
+             * @default
+             */
+            text: string;
+            items?: components["schemas"]["ChecklistItemRequest"][];
+        };
+        ChecklistSectionView: {
+            key: string;
+            title: string;
+            text: string;
+            items: components["schemas"]["ChecklistItemView"][];
+        };
+        /**
+         * @description A checklist that ships with Fletchr, as the editor starts from it: sections and items without keys (the team's copy
+         *     gets its own).
+         */
+        ChecklistStarter: {
+            key: string;
+            name: string;
+            description: string;
+            sections: components["schemas"]["ChecklistSection"][];
+        };
+        ChecklistTemplate: {
+            readonly id: number;
+            team: number;
+            name: string;
+            description?: string;
+            /** @description The team's badge offered when a list is complete, or null */
+            badge?: number | null;
+            /** @description The club's PDF, or null */
+            readonly pdf: components["schemas"]["ChecklistDocument"] | null;
+            readonly sections: components["schemas"]["ChecklistSectionView"][];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ChecklistTemplateWriteRequest: {
+            name: string;
+            /** @default  */
+            description: string;
+            sections: components["schemas"]["ChecklistSectionRequest"][];
+            /** @description A badge of the same team, or null; left out keeps it */
+            badge?: number | null;
+        };
         ClaimCode: {
             readonly code: string;
             /** Format: date-time */
@@ -2233,6 +2784,25 @@ export interface components {
         CommentRequest: {
             /** @description Plain text, at most 1000 characters */
             text: string;
+        };
+        Criterion: {
+            /** @description Stays the same through the versions; made from the label for a new criterion */
+            key?: string;
+            label: string;
+            /** @default  */
+            group: string;
+            /** @default  */
+            description: string;
+            /**
+             * @description What the lowest rating looks like
+             * @default
+             */
+            low: string;
+            /**
+             * @description What the highest rating looks like
+             * @default
+             */
+            high: string;
         };
         CriterionRequest: {
             /** @description Stays the same through the versions; made from the label for a new criterion */
@@ -2559,6 +3129,22 @@ export interface components {
             readonly ends: components["schemas"]["End"][];
             readonly volume_arrows: number;
             readonly social: components["schemas"]["Social"];
+            /** @description Achievements this session reached (keys of shared/achievements.json) */
+            readonly achievements: string[];
+        };
+        /**
+         * @description * `dominant_eye` - dominant_eye
+         *     * `dominant_hand` - dominant_hand
+         * @enum {string}
+         */
+        FieldEnum: "dominant_eye" | "dominant_hand";
+        /** @description A form that ships with Fletchr, as the editor starts from it. */
+        FormStarter: {
+            key: string;
+            name: string;
+            description: string;
+            scale: number;
+            criteria: components["schemas"]["Criterion"][];
         };
         Friends: {
             friends: components["schemas"]["Person"][];
@@ -2584,6 +3170,19 @@ export interface components {
             /** @description Whether the server can send push notifications */
             push: boolean;
         };
+        /** @description A badge as it shows next to an archer: on the profile, in the roster. */
+        HeldBadge: {
+            /** @description The badge */
+            id: number;
+            name: string;
+            description: string;
+            icon: string;
+            color: string;
+            team_name: string;
+            /** Format: date-time */
+            awarded_at: string;
+            awarded_by_name: string;
+        };
         Invite: {
             readonly id: number;
             readonly code: string;
@@ -2600,6 +3199,13 @@ export interface components {
             /** @default archer */
             role: components["schemas"]["RoleEnum"];
         };
+        /**
+         * @description * `tick` - tick
+         *     * `choice` - choice
+         *     * `value` - value
+         * @enum {string}
+         */
+        Kind569Enum: "tick" | "choice" | "value";
         /**
          * @description * `training` - Training
          *     * `competition` - Competition
@@ -2756,6 +3362,17 @@ export interface components {
             readonly joined_at: string;
             /** @description Empty if there is no picture or the viewer may not see it; opens for an hour */
             readonly avatar_url: string;
+            /** @description Badges their coaches awarded them, oldest first */
+            readonly badges: components["schemas"]["HeldBadge"][];
+            /**
+             * Format: date
+             * @description Only for an archer without an account (the coaches keep it), else null
+             */
+            readonly date_of_birth: string | null;
+            /** @description Only for an archer without an account, else empty */
+            readonly dominant_hand: string;
+            /** @description Only for an archer without an account, else empty */
+            readonly dominant_eye: string;
         };
         MembershipSettings: {
             also_shoots?: boolean;
@@ -2882,6 +3499,11 @@ export interface components {
         NoteVisibilityEnum: "private" | "coach_only" | "shared";
         /** @enum {unknown} */
         NullEnum: null;
+        OwnAchievements: {
+            /** @description Oldest first */
+            achievements: components["schemas"]["Achievement"][];
+            progress: components["schemas"]["Progress"];
+        };
         /** @description Thumbs up and comments of a session, as a card shows them. */
         OwnSocial: {
             thumbs: number;
@@ -2974,6 +3596,9 @@ export interface components {
             stabilisers?: string;
             release_tab?: string;
             notes?: string;
+        };
+        PatchedChecklistFinishRequest: {
+            finished?: boolean;
         };
         PatchedEvaluationRequest: {
             /** @description Only needed in several teams */
@@ -3114,6 +3739,10 @@ export interface components {
             blocked: boolean;
             /** @description You may block them: an account other than yours */
             can_block: boolean;
+            /** @description Badges their coaches awarded them, oldest first */
+            badges: components["schemas"]["HeldBadge"][];
+            /** @description Achievements Fletchr awarded them, oldest first; the session ids only on your own */
+            achievements: components["schemas"]["Achievement"][];
         };
         Positions: {
             owner: number;
@@ -3180,6 +3809,8 @@ export interface components {
             push_comments?: boolean;
             /** @description Notify me when somebody sends me a friend request or accepts mine */
             push_friends?: boolean;
+            /** @description Notify me when a coach awards me a badge */
+            push_badges?: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
             readonly video_allowed: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
@@ -3240,6 +3871,23 @@ export interface components {
             push_comments?: boolean;
             /** @description Notify me when somebody sends me a friend request or accepts mine */
             push_friends?: boolean;
+            /** @description Notify me when a coach awards me a badge */
+            push_badges?: boolean;
+        };
+        Progress: {
+            /** @description Sessions with at least one arrow */
+            sessions: number;
+            arrows: number;
+            tournaments: number;
+            /** @description Days from the first to the last session of the running streak; 0 when there is none */
+            streak_days: number;
+            /** Format: date-time */
+            streak_since: string | null;
+            /**
+             * Format: date-time
+             * @description The next session keeps the streak when it starts within `streak_gap_hours` of this
+             */
+            streak_last: string | null;
         };
         Ranking: {
             days: number;
@@ -3319,6 +3967,8 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             /** @description Empty if there is no picture or the viewer may not see it; opens for an hour */
             readonly avatar_url: string;
+            /** @description Badges their coaches awarded them, oldest first */
+            readonly badges: components["schemas"]["HeldBadge"][];
         };
         Score: {
             criterion: string;
@@ -3412,6 +4062,8 @@ export interface components {
             readonly updated_at: string;
             readonly ends: components["schemas"]["End"][];
             readonly volume_entries: components["schemas"]["VolumeEntry"][];
+            /** @description Achievements this session reached (keys of shared/achievements.json) */
+            readonly achievements: string[];
         };
         SessionPoint: {
             /** Format: uuid */
@@ -3748,6 +4400,48 @@ export interface components {
         TeamNameRequest: {
             name: string;
         };
+        TeamStats: {
+            /** @description The Mondays of the period, oldest first */
+            weeks: string[];
+            tz: string;
+            /** @description The team's ranking switch: without it there are no averages */
+            ranking: boolean;
+            face: string | null;
+            distance_m: string | null;
+            /** @description Points of the best ring of the chosen face */
+            max_value: number | null;
+            /** @description Faces and distances to pick from, most arrows first; empty when the ranking is off */
+            choices: components["schemas"]["RankingChoice"][];
+            /** @description By name */
+            rows: components["schemas"]["TeamStatsRow"][];
+        };
+        TeamStatsRow: {
+            user_id: number;
+            name: string;
+            managed: boolean;
+            /** @description Their latest session the viewer may see, any time */
+            last_session: components["schemas"]["TeamStatsSession"] | null;
+            /** @description All arrows in the period, scored or not */
+            arrows: number;
+            /** @description Arrows per week, in the order of `weeks` */
+            weeks: number[];
+            /** @description Scored arrows on the chosen face and distance; null when the ranking is off */
+            scored_arrows: number | null;
+            /**
+             * Format: double
+             * @description Average points per arrow in the period on the chosen face and distance; null without scored arrows or when the ranking is off
+             */
+            average: number | null;
+            /** @description The average per week (null in a week without scored arrows); null when the ranking is off */
+            averages: (number | null)[] | null;
+        };
+        TeamStatsSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            started_at: string;
+            type: string;
+        };
         /** @description The form with its newest version. */
         Template: {
             readonly id: number;
@@ -3807,7 +4501,7 @@ export interface components {
             kind: components["schemas"]["TombstoneKindEnum"];
             /**
              * Format: uuid
-             * @description The id of a photo or video, the uid of a note or an evaluation
+             * @description The id of a photo or video, the uid of a note, an evaluation or a checklist
              */
             uid: string;
             /** Format: date-time */
@@ -3817,9 +4511,10 @@ export interface components {
          * @description * `media` - Media
          *     * `note` - Note
          *     * `evaluation` - Evaluation
+         *     * `checklist` - Checklist
          * @enum {string}
          */
-        TombstoneKindEnum: "media" | "note" | "evaluation";
+        TombstoneKindEnum: "media" | "note" | "evaluation" | "checklist";
         /**
          * @description * `metric` - Metric
          *     * `imperial` - Imperial
@@ -4176,6 +4871,104 @@ export interface operations {
             };
         };
     };
+    badges_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BadgeWriteRequest"];
+                "multipart/form-data": components["schemas"]["BadgeWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
+                };
+            };
+        };
+    };
+    badges_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    badges_awards_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
+                };
+            };
+        };
+    };
+    badges_awards_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     blocks_list: {
         parameters: {
             query?: never;
@@ -4401,6 +5194,375 @@ export interface operations {
             };
         };
     };
+    checklist_documents_file_retrieve: {
+        parameters: {
+            query?: {
+                /** @description From `url`; not needed with the sign-in header */
+                token?: string;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    checklist_starters_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistStarter"][];
+                };
+            };
+        };
+    };
+    checklist_templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"][];
+                };
+            };
+        };
+    };
+    checklist_templates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    checklist_templates_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistTemplateWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    checklist_templates_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checklist_templates_pdf_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ChecklistDocumentUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    checklist_templates_pdf_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    checklists_list: {
+        parameters: {
+            query?: {
+                /** @description Lists of this archer */
+                archer?: number;
+                /** @description Lists assigned from this template (the team grid) */
+                template?: number;
+                /** @description Lists changed after this time (the copy on the phone) */
+                updated_after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"][];
+                };
+            };
+        };
+    };
+    checklists_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistAssignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistAssignRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistAssignRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checklists_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChecklistFinishRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChecklistFinishRequest"];
+                "multipart/form-data": components["schemas"]["PatchedChecklistFinishRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_entries_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChecklistEntryWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistEntryWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistEntryWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    checklists_notes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChecklistNoteWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistNoteWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistNoteWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
     claims_redeem_create: {
         parameters: {
             query?: never;
@@ -4520,6 +5682,25 @@ export interface operations {
             };
         };
     };
+    evaluation_starters_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormStarter"][];
+                };
+            };
+        };
+    };
     evaluation_templates_retrieve: {
         parameters: {
             query?: never;
@@ -4608,6 +5789,8 @@ export interface operations {
                  */
                 kind?: "coach" | "self";
                 team?: number;
+                /** @description Made with this form, in any version */
+                template?: number;
                 /** @description Changed after this time */
                 updated_after?: string;
             };
@@ -5083,8 +6266,9 @@ export interface operations {
                  * @description * `media` - Media
                  *     * `note` - Note
                  *     * `evaluation` - Evaluation
+                 *     * `checklist` - Checklist
                  */
-                kind?: "evaluation" | "media" | "note";
+                kind?: "checklist" | "evaluation" | "media" | "note";
                 /** @description Deleted after this time */
                 updated_after?: string;
             };
@@ -5188,6 +6372,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_achievements_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAchievements"];
                 };
             };
         };
@@ -5891,6 +7094,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonProfile"];
+                };
+            };
+        };
+    };
+    people_awardable_badges_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"][];
                 };
             };
         };
@@ -6864,6 +8088,102 @@ export interface operations {
             };
         };
     };
+    teams_badges_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"][];
+                };
+            };
+        };
+    };
+    teams_badges_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BadgeWriteRequest"];
+                "multipart/form-data": components["schemas"]["BadgeWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"];
+                };
+            };
+        };
+    };
+    teams_checklist_templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"][];
+                };
+            };
+        };
+    };
+    teams_checklist_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistTemplateWriteRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistTemplateWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
     teams_evaluation_templates_list: {
         parameters: {
             query?: never;
@@ -7164,6 +8484,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RosterMember"][];
+                };
+            };
+        };
+    };
+    teams_stats_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Distance for the averages; needed with face */
+                distance_m?: number;
+                /** @description Slug of the face for the averages; default: the one shot most */
+                face?: string;
+                /** @description IANA time zone that decides which day a session falls on; default UTC */
+                tz?: string;
+                /** @description How many weeks up to the current one, 1 to 52; default 12 */
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamStats"];
                 };
             };
         };

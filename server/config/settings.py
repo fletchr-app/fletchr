@@ -69,12 +69,16 @@ INSTALLED_APPS = [
     "training",
     "notes",
     "evaluations",
+    "checklists",
+    "badges",
+    "achievements",
     "privacy",
     "push",
     "media",
 ]
 
 MIDDLEWARE = [
+    "core.web.WebHeadersMiddleware",  # first, so it also sees the answers of WhiteNoise
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -163,6 +167,13 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# The coach tools in the browser (`npm run build-web` writes WEB_ROOT/web/). WhiteNoise serves the files at /web/...;
+# core/web.py answers web.html for every other path there. The Docker image has them in /app/webroot.
+WEB_ROOT = Path(os.environ.get("DJANGO_WEB_ROOT", BASE_DIR.parent / "dist-web"))
+WHITENOISE_ROOT = WEB_ROOT if WEB_ROOT.is_dir() else None
+# Vite puts a hash in the names of scripts and styles: those never change and may be cached for ever.
+WHITENOISE_IMMUTABLE_FILE_TEST = r"^/web/assets/.+-[0-9A-Za-z_-]{8}\.\w+$"
+
 MEDIA_ROOT = DATA_DIR / "media"
 
 # Photos and videos (specs/design/media-and-video-player.md). The phone converts them before the upload, so these limits only
@@ -190,6 +201,8 @@ MEDIA_LINK_SECONDS = 60 * 60
 # The bucket stays private: the server checks the right to see a file and then redirects to a link that expires after
 # MEDIA_S3_LINK_SECONDS. DJANGO_S3_ENDPOINT is the hoster's address, e.g. https://s3.eu-central-4.ionoscloud.com.
 S3_BUCKET = os.environ.get("DJANGO_S3_BUCKET", "")
+# Also read by the page policy of the browser tools: their <img> and <video> follow the redirect into the bucket.
+S3_ENDPOINT = os.environ.get("DJANGO_S3_ENDPOINT", "")
 MEDIA_S3_LINK_SECONDS = 5 * 60
 if S3_BUCKET:
     STORAGES = {
@@ -283,7 +296,7 @@ MIN_APP_VERSION = "0.1.0"
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Fletchr API",
-    "VERSION": "0.33.0",
+    "VERSION": "0.34.0",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "HandEnum": "core.models.Profile.Hand",

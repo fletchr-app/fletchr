@@ -55,7 +55,9 @@ const remove = () =>
     <ChipGroup v-model="role" :label="$t('teams.role')" :options="roleOptions" />
     <div v-if="warning" style="opacity: 0.8">{{ $t(warning) }}</div>
     <AppButton v-if="warning" @click="changeRole">{{ $t('teams.changeTo', { name: member.name || member.email, role: $t(`roles.${role}`) }) }}</AppButton>
-    <AppButton v-if="!isMe" secondary @click="confirmRemove ? remove() : (confirmRemove = true)">
+    <!-- A profile without an account is deleted from the archer's menu; removed, nobody could see it any more (the server refuses). -->
+    <div v-if="member.managed" style="opacity: 0.8">{{ $t('teams.deleteInstead') }}</div>
+    <AppButton v-else-if="!isMe" secondary @click="confirmRemove ? remove() : (confirmRemove = true)">
       {{ confirmRemove ? $t('teams.removeConfirm') : $t('teams.remove') }}
     </AppButton>
     <ErrorText :message="error" />

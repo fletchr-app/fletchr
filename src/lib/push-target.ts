@@ -42,6 +42,8 @@ export function pushTarget(data: PushData, context: PushContext): string | null 
       return '/friends';
     case 'friend_accepted':
       return friend ? `/archers/${friend}` : '/friends';
+    case 'badge':
+      return '/you';
     default:
       return null;
   }

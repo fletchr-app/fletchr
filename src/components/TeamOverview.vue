@@ -1,21 +1,24 @@
 <script setup lang="ts">
-import { IonButton, IonChip, IonIcon, IonItem, IonLabel, IonList, IonPopover } from '@ionic/vue'
-import { ellipsisVertical } from 'ionicons/icons'
+import { IonChip, IonIcon, IonItem, IonLabel, IonList } from '@ionic/vue'
+import { add } from 'ionicons/icons'
 import { computed, ref } from 'vue'
 
 import AddArcher from '@/components/AddArcher.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
+import BadgeStrip from '@/components/BadgeStrip.vue'
 
 import ErrorText from '@/components/ErrorText.vue'
 import { sessionTypeKey } from '@/lib/log-model'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
+import { useScheduleCache } from '@/composables/useScheduleCache'
 import type { components } from '@/lib/api-types'
 
 const REFRESH_MS = 10000
 
 const props = defineProps<{ team: components['schemas']['Team'] }>()
 const { api } = useAuth()
+
 const addArcher = ref<InstanceType<typeof AddArcher> | null>(null)
 const { data, error, reload } = useRemote(
   async () => (await api.GET('/api/teams/{team_id}/overview/', { params: { path: { team_id: props.team.id } } })).data ?? null,
@@ -26,24 +29,26 @@ const { data, error, reload } = useRemote(
 const onlyIdle = ref(false)
 const idle = computed(() => (data.value ?? []).filter((a) => a.arrows_7d === 0).length)
 const shown = computed(() => (onlyIdle.value ? (data.value ?? []).filter((a) => a.arrows_7d === 0) : (data.value ?? [])))
+// Without a connection the archers from the copy of the roster (names only), so a coach at the range still reaches their
+// profiles and checklists.
+const cache = useScheduleCache()
+const saved = computed(() => (data.value ? [] : (cache.state.value.rosters[String(props.team.id)] ?? []).filter((m) => m.role === 'archer')))
 </script>
 
 <template>
   <div class="d-flex flex-column gap-2">
     <div class="d-flex align-items-center justify-content-between">
-      <h2 class="h5 m-0 flex-grow-1">{{ team.name }}</h2>
-      <IonButton class="m-0 team-menu" :id="`team-menu-${team.id}`" fill="clear" :aria-label="$t('teams.menu')"><IonIcon slot="icon-only" :icon="ellipsisVertical" /></IonButton>
+      <h2 class="h5 m-0">{{ $t('teams.archersTitle') }}</h2>
+      <button type="button" class="section-icon" :aria-label="$t('teams.addArcher')" @click="addArcher?.ask()"><IonIcon :icon="add" /></button>
     </div>
-    <IonPopover :trigger="`team-menu-${team.id}`" dismiss-on-select>
-      <IonList lines="none">
-        <IonItem button :detail="false" :router-link="`/team/${team.id}`">{{ team.my_role === 'admin' ? $t('teams.manage') : $t('teams.members') }}</IonItem>
-        <IonItem button :detail="false" :router-link="`/team/${team.id}/agenda`">{{ $t('schedule.agenda') }}</IonItem>
-        <IonItem v-if="team.show_ranking" button :detail="false" :router-link="`/team/${team.id}/ranking`">{{ $t('ranking.title') }}</IonItem>
-        <IonItem button :detail="false" @click="addArcher?.ask()">{{ $t('teams.addArcher') }}</IonItem>
-      </IonList>
-    </IonPopover>
     <AddArcher ref="addArcher" :team-id="team.id" @added="reload" />
-    <ErrorText :message="error" />
+    <ErrorText v-if="!saved.length" :message="error" />
+    <IonList v-if="saved.length" inset>
+      <IonItem v-for="m in saved" :key="m.user_id" :router-link="`/archers/${m.user_id}?name=${encodeURIComponent(m.name)}`" detail lines="full">
+        <AppAvatar slot="start" :name="m.name" />
+        <IonLabel class="ion-text-wrap">{{ m.name }}</IonLabel>
+      </IonItem>
+    </IonList>
     <div v-if="data?.length === 0">{{ $t('teams.noArchers') }}</div>
     <div v-if="idle > 0 || onlyIdle" class="d-flex">
       <IonChip class="m-0 chip" :outline="!onlyIdle" :class="{ selected: onlyIdle }" @click="onlyIdle = !onlyIdle">{{ $t('teams.notTrained', { n: idle }) }}</IonChip>
@@ -58,7 +63,7 @@ const shown = computed(() => (onlyIdle.value ? (data.value ?? []).filter((a) => 
       >
         <AppAvatar slot="start" :name="archer.name" :url="archer.avatar_url" />
         <IonLabel class="ion-text-wrap">
-          <h3>{{ archer.name }}{{ archer.role !== 'archer' ? ` (${$t('teams.coachSuffix')})` : '' }}{{ archer.managed ? ` (${$t('teams.noAccount')})` : '' }}{{ archer.last_session?.live ? `  ● ${$t('teams.shootingNow')}` : '' }}</h3>
+          <h3>{{ archer.name }}{{ archer.role !== 'archer' ? ` (${$t('teams.coachSuffix')})` : '' }}{{ archer.managed ? ` (${$t('teams.noAccount')})` : '' }}{{ archer.last_session?.live ? `  ● ${$t('teams.shootingNow')}` : '' }}<BadgeStrip :badges="archer.badges" /></h3>
           <p>
             {{ archer.last_session ? $t('teams.lastSession', { date: new Date(archer.last_session.started_at).toLocaleDateString(), type: $t(sessionTypeKey(archer.last_session.type)) }) : $t('teams.noSessions') }} ·
             {{ $t('teams.arrows7d', { n: archer.arrows_7d }, archer.arrows_7d) }}{{ archer.arrows_7d === 0 ? ` · ${$t('teams.idleMark')}` : '' }}
@@ -70,8 +75,16 @@ const shown = computed(() => (onlyIdle.value ? (data.value ?? []).filter((a) => 
 </template>
 
 <style scoped>
-/* The global rule for buttons side by side (main.css) would stretch it across the row. */
-.team-menu {
-  flex: none !important;
+.section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  margin-right: -6px;
+  font-size: 22px;
+  color: var(--ion-color-primary);
+  background: none;
+  border: none;
 }
 </style>

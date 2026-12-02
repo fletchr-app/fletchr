@@ -26,8 +26,10 @@ vi.mock('@/composables/useEvaluationLibrary', () => ({
   useEvaluationLibrary: () => ({ list: async (query: unknown) => (await GET('/api/evaluations/', { params: { query } })).data ?? null }),
 }))
 vi.mock('@/composables/useTeams', () => ({ useTeams: () => ({ teams: ref([]), loaded: ref(false), load: async () => {} }) }))
+vi.mock('@/composables/useScheduleCache', () => ({ useScheduleCache: () => ({ writableTeams: async () => [] }) }))
 vi.mock('@/composables/useTrainingVisibility', () => ({ useTrainingVisibility: () => ({ visibility: ref('me') }) }))
 vi.mock('@/composables/useArcherSessions', () => ({ useArcherSessions: () => ({ rows: ref([]), error: ref(null), loading: ref(false) }) }))
+vi.mock('@/composables/useAchievements', () => ({ useAchievements: () => ({ list: ref([]), progress: ref(null), bySession: ref({}), refresh: async () => {} }) }))
 vi.mock('@/lib/local-store', () => ({ localStore: { get: async () => null, set: async () => {} } }))
 vi.mock('@/lib/media-files', () => ({ loadThumbnail: async () => new Blob(['x']) }))
 

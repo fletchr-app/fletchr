@@ -5,6 +5,7 @@ services:
       context: ../server
       additional_contexts:
         shared: ../shared
+        app: ..
     restart: unless-stopped
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in deploy/.env}

@@ -1,8 +1,13 @@
+from datetime import date
+
 from django.utils.translation import gettext
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+
+from badges.serializers import HeldBadgeSerializer, held_by
 
 from .friends import is_minor
 from . import access, audience
@@ -29,7 +34,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Profile
-        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes"]
+        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes"]
         extra_kwargs = {
             "training_visibility": {"help_text": "Who sees a new session unless the session says otherwise, on the scale `me` to `everyone`"},
             "equipment_visibility": {"help_text": "Who sees my bows and arrows and the equipment on my shared sessions, on the scale `me` to `everyone`; coaches always"},
@@ -40,6 +45,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "push_thumbs": {"help_text": "Notify me when somebody gives one of my sessions a thumbs up"},
             "push_comments": {"help_text": "Notify me when somebody comments on one of my sessions"},
             "push_friends": {"help_text": "Notify me when somebody sends me a friend request or accepts mine"},
+            "push_badges": {"help_text": "Notify me when a coach awards me a badge"},
         }
 
     def validate_name(self, value):
@@ -177,10 +183,38 @@ class MemberSerializer(serializers.ModelSerializer):
     managed = serializers.BooleanField(source="user.is_managed", read_only=True, help_text="A profile kept by a coach, without an account")
 
     avatar_url = serializers.SerializerMethodField(help_text="Empty if there is no picture or the viewer may not see it; opens for an hour")
+    badges = serializers.SerializerMethodField(help_text="Badges their coaches awarded them, oldest first")
+    date_of_birth = serializers.SerializerMethodField(help_text="Only for an archer without an account (the coaches keep it), else null")
+    dominant_hand = serializers.SerializerMethodField(help_text="Only for an archer without an account, else empty")
+    dominant_eye = serializers.SerializerMethodField(help_text="Only for an archer without an account, else empty")
 
     class Meta:
         model = TeamMember
-        fields = ["user_id", "name", "email", "managed", "role", "also_shoots", "joined_at", "avatar_url"]
+        fields = [
+            "user_id",
+            "name",
+            "email",
+            "managed",
+            "role",
+            "also_shoots",
+            "joined_at",
+            "avatar_url",
+            "badges",
+            "date_of_birth",
+            "dominant_hand",
+            "dominant_eye",
+        ]
+
+    # A profile without an account is seen by the coaches of its team only (members_visible_to), who keep these details.
+    # Of anybody else they are private and stay out.
+    def get_date_of_birth(self, member) -> date | None:
+        return member.user.profile.date_of_birth if member.user.is_managed else None
+
+    def get_dominant_hand(self, member) -> str:
+        return member.user.profile.dominant_hand if member.user.is_managed else ""
+
+    def get_dominant_eye(self, member) -> str:
+        return member.user.profile.dominant_eye if member.user.is_managed else ""
 
     def _relations(self):
         request = self.context["request"]
@@ -195,6 +229,14 @@ class MemberSerializer(serializers.ModelSerializer):
         if not access.sees_person(self._relations().get(member.user_id), profile, member.user.is_managed):
             return ""
         return avatar_url(request, member.user_id)
+
+    @extend_schema_field(HeldBadgeSerializer(many=True))
+    def get_badges(self, member):
+        """Read once for the whole list: the members shown are the ones whose name the viewer sees."""
+        if "_badges" not in self.context:
+            listed = self.parent.instance if isinstance(self.parent, serializers.ListSerializer) else [member]
+            self.context["_badges"] = held_by(m.user_id for m in listed)
+        return self.context["_badges"].get(member.user_id, [])
 
     def get_email(self, obj) -> str:
         """Only for the viewer themselves and for the coaches and admins of the team: archers see no addresses."""
@@ -216,7 +258,7 @@ class RosterMemberSerializer(MemberSerializer):
 
     class Meta:
         model = TeamMember
-        fields = ["user_id", "name", "role", "avatar_url"]
+        fields = ["user_id", "name", "role", "avatar_url", "badges"]
 
     def get_name(self, member) -> str:
         return member.user.profile.name

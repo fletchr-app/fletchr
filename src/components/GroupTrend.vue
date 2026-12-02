@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n'
 
 import ChipGroup from '@/components/ChipGroup.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
-import { useUnits } from '@/composables/useUnits'
 import type { components } from '@/lib/api-types'
 import { niceTicks } from '@/lib/chart'
 import { type CentreWords, describeCentre } from '@/lib/group'
+import { formatDistance as distanceIn, formatLength as lengthIn, type Units } from '@/lib/units'
 
 type Group = components['schemas']['ScoreStats']
 
@@ -21,7 +21,6 @@ const MAX_POINTS = 30
 type Metric = 'spread' | 'x' | 'y'
 
 const { t, locale } = useI18n()
-const { units, formatLength, formatDistance } = useUnits()
 const date = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y!, m! - 1, d).toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
@@ -29,8 +28,11 @@ const date = (iso: string) => {
 const words = computed<CentreWords>(() => ({ left: t('plots.left'), right: t('plots.right'), low: t('plots.low'), high: t('plots.high'), middle: t('plots.middle') }))
 
 // How the group of one face at one distance changed: its spread (the arrows get closer together or not) and where its
-// centre sits left/right and low/high (the sight drifts). One point per session, only for arrows with a position.
-const props = defineProps<{ group: Group }>()
+// centre sits left/right and low/high (the sight drifts). One point per session, only for arrows with a position. The units
+// come from outside, so the browser's coach tools can use it too.
+const props = defineProps<{ group: Group; units: Units }>()
+const formatLength = (cm: number) => lengthIn(cm, props.units)
+const formatDistance = (metres: number | string) => distanceIn(metres, props.units)
 
 const box = ref<HTMLElement | null>(null)
 const width = useElementWidth(box)
@@ -68,7 +70,7 @@ const showDot = (i: number) => points.value.length <= 12 || i === selected.value
 const valueText = (v: number) => (metric.value === 'spread' ? formatLength(v) : `${v > 0 ? '+' : ''}${formatLength(v)}`)
 
 const latestCentre = computed(() =>
-  latest.value ? describeCentre({ n: latest.value.plotted, cx: latest.value.centre_x!, cy: latest.value.centre_y!, meanRadius: latest.value.spread! }, props.group.radius_cm, words.value, units.value) : '',
+  latest.value ? describeCentre({ n: latest.value.plotted, cx: latest.value.centre_x!, cy: latest.value.centre_y!, meanRadius: latest.value.spread! }, props.group.radius_cm, words.value, props.units) : '',
 )
 const metrics = computed(() => [
   { value: 'spread', label: t('stats.metricSpread') },

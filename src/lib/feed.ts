@@ -30,6 +30,7 @@ export function feedRow(s: FeedSession): SessionRow {
     face: cardFace({ ends }),
     person: { name: s.owner_name, avatarUrl: s.owner_avatar_url, id: s.owner },
     social: s.social,
+    achievements: s.achievements,
   };
 }
 

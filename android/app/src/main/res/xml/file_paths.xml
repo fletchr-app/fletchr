@@ -2,4 +2,6 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
+    <!-- The PDF of a checklist, opened in the phone's viewer (src/lib/checklist-pdf.ts). -->
+    <files-path name="checklist_pdf" path="checklist-pdf/" />
 </paths>

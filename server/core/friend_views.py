@@ -11,6 +11,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from achievements.serializers import AchievementSerializer, listed
+from badges.serializers import HeldBadgeSerializer, held_by
 from push import notify
 
 from . import friends
@@ -36,6 +38,8 @@ class PersonProfileSerializer(PersonSerializer):
     equipment = serializers.BooleanField(help_text="Their equipment level reaches you (or you coach them, or it is you): the page shows bows and arrows")
     blocked = serializers.BooleanField(help_text="You blocked them. Seen only inside a shared team: outside, a block hides the page")
     can_block = serializers.BooleanField(help_text="You may block them: an account other than yours")
+    badges = HeldBadgeSerializer(many=True, help_text="Badges their coaches awarded them, oldest first")
+    achievements = AchievementSerializer(many=True, help_text="Achievements Fletchr awarded them, oldest first; the session ids only on your own")
 
 
 class BlockedSerializer(serializers.Serializer):
@@ -96,6 +100,8 @@ class PersonView(APIView):
             "equipment": can_see_equipment(request.user, person),
             "blocked": Block.objects.filter(blocker=request.user, blocked=person).exists(),
             "can_block": not me and not person.is_managed,
+            "badges": held_by([person.pk]).get(person.pk, []),
+            "achievements": listed(person.pk, sessions=me),
         })
 
 

@@ -3,6 +3,9 @@
 from django.db.models import Q
 from django.utils import timezone
 
+from achievements.models import Achievement
+from badges.models import BadgeAward
+from checklists.models import Checklist
 from core.models import Block, Friendship, TeamMember, display_name
 from evaluations.defaults import localize
 from evaluations.models import Evaluation
@@ -106,6 +109,36 @@ def _evaluations(**filters):
     return Evaluation.objects.filter(**filters).select_related("team", "author__profile", "archer__profile", "template_version").prefetch_related("scores").order_by("date", "id")
 
 
+def _checklist(c):
+    entries = {e.item: e for e in c.entries.all()}
+    notes = {n.section: n for n in c.notes.all()}
+    return {
+        "name": c.name,
+        "team": c.team.name,
+        "assigned_by": display_name(c.assigned_by) if c.assigned_by else "Former coach",
+        "assigned_at": c.created_at,
+        "finished_at": c.finished_at,
+        "sections": [
+            {
+                "title": s["title"],
+                "remarks": notes[s["key"]].remarks if s["key"] in notes else "",
+                "work_on": notes[s["key"]].work_on if s["key"] in notes else "",
+                "items": [
+                    {
+                        "title": i["title"],
+                        "done": entries[i["key"]].done if i["key"] in entries else False,
+                        "value": entries[i["key"]].value if i["key"] in entries else "",
+                        "ticked_by": display_name(entries[i["key"]].ticked_by) if i["key"] in entries and entries[i["key"]].ticked_by else None,
+                        "ticked_at": entries[i["key"]].ticked_at if i["key"] in entries else None,
+                    }
+                    for i in s["items"]
+                ],
+            }
+            for s in c.sections
+        ],
+    }
+
+
 def export_user_data(user) -> dict:
     sessions = (
         TrainingSession.objects.filter(owner=user)
@@ -137,6 +170,7 @@ def export_user_data(user) -> dict:
             "push_thumbs": profile.push_thumbs,
             "push_comments": profile.push_comments,
             "push_friends": profile.push_friends,
+            "push_badges": profile.push_badges,
             "avatar": media_zip.AVATAR_NAME if profile.avatar else None,  # the name in the zip of the files
             "avatar_updated_at": profile.avatar_updated_at,
             "video_consent_at": profile.video_consent_at,
@@ -172,6 +206,27 @@ def export_user_data(user) -> dict:
         # Evaluations about the user, the coach-only ones included (data about this person), and those the user wrote about others.
         "evaluations_about_me": [_evaluation(e) for e in _evaluations(archer=user)],
         "evaluations_i_wrote": [_evaluation(e) for e in _evaluations(author=user).exclude(archer=user)],
+        # Checklists the coaches keep about the user, with every answer (#178).
+        "checklists": [
+            _checklist(c)
+            for c in Checklist.objects.filter(archer=user).select_related("team", "assigned_by__profile").prefetch_related("entries__ticked_by__profile", "notes").order_by("created_at")
+        ],
+        # Badges the coaches awarded the user (#194).
+        "badges": [
+            {
+                "name": a.badge.name,
+                "description": a.badge.description,
+                "team": a.badge.team.name,
+                "awarded_by": display_name(a.awarded_by) if a.awarded_by else "Former coach",
+                "awarded_at": a.awarded_at,
+            }
+            for a in BadgeAward.objects.filter(archer=user).select_related("badge__team", "awarded_by__profile")
+        ],
+        # Achievements Fletchr awarded for the user's sessions (#213).
+        "achievements": [
+            {"key": a.key, "reached_at": a.reached_at, "session": a.session_id}
+            for a in Achievement.objects.filter(user=user)
+        ],
         "notes_about_me": [
             _note(n, author=display_name(n.author) if n.author else "Former coach") for n in about
         ],

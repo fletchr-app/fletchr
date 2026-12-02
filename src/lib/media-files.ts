@@ -10,7 +10,7 @@ const path = (id: string, part: 'file' | 'thumb', folder = FOLDER) => `${folder}
 // Photos and clips that went up, kept to open without a connection (media-keep.ts). Apart from the queue, so clearing the one never touches the other.
 const KEPT = 'media-kept';
 
-function toBase64(blob: Blob): Promise<string> {
+export function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');

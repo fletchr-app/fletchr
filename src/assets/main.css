@@ -80,6 +80,54 @@ h2.h4,
   --chart-series: #3987e5;
   --chart-series-2: #e8913a;
 }
+/* Badges (shared/badges.json): a white icon on these, so each is dark enough for white in both themes. */
+:root {
+  --badge-blue: #2a78d6;
+  --badge-green: #2e8540;
+  --badge-gold: #b07d0a;
+  --badge-orange: #c2610f;
+  --badge-red: #c0392b;
+  --badge-purple: #7b4fc4;
+  --badge-teal: #13837a;
+  --badge-gray: #6b6a65;
+}
+[data-bs-theme='dark'] {
+  --badge-blue: #3577c8;
+  --badge-green: #3a8a4b;
+  --badge-gold: #a9790e;
+  --badge-orange: #c46a1c;
+  --badge-red: #c2473a;
+  --badge-purple: #8059c2;
+  --badge-teal: #1d8a80;
+  --badge-gray: #6e6d68;
+}
+/* Achievement marks (AchievementMark.vue), by step: bronze, silver, gold, sapphire, ruby; grey not yet reached. Each has its own
+   rim, so the same colours work in both themes. */
+:root {
+  --achievement-tier-1-dark: #6e3f1c;
+  --achievement-tier-1-base: #c47f45;
+  --achievement-tier-1-light: #ebc196;
+  --achievement-tier-2-dark: #4e5661;
+  --achievement-tier-2-base: #a9b2bd;
+  --achievement-tier-2-light: #e3e7ec;
+  --achievement-tier-3-dark: #755407;
+  --achievement-tier-3-base: #e2aa22;
+  --achievement-tier-3-light: #f8dc84;
+  --achievement-tier-4-dark: #1b3770;
+  --achievement-tier-4-base: #4a7dd4;
+  --achievement-tier-4-light: #b7ccf2;
+  --achievement-tier-5-dark: #701827;
+  --achievement-tier-5-base: #cf4359;
+  --achievement-tier-5-light: #f3b6c0;
+  --achievement-locked-dark: #8a8a8a;
+  --achievement-locked-base: #c4c4c4;
+  --achievement-locked-light: #e2e2e2;
+}
+[data-bs-theme='dark'] {
+  --achievement-locked-dark: #5a5a5a;
+  --achievement-locked-base: #7a7a7a;
+  --achievement-locked-light: #969696;
+}
 .chart-card {
   background-color: var(--chart-surface);
   border: 1px solid var(--chart-border);
@@ -154,7 +202,8 @@ h2.h4,
 .row > .col-6 { flex: 1 1 0; min-width: 0; }
 
 /* The details of the connection banner are plain text with blank lines between the parts. */
-.connection-details .alert-message { white-space: pre-line; }
+.connection-details .alert-message,
+.pre-line-alert .alert-message { white-space: pre-line; }
 
 /* Buttons side by side share the row. */
 .d-flex:not(.flex-column) > ion-button { flex: 1 1 0; min-width: 0; }

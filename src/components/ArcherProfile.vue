@@ -6,6 +6,9 @@ import { useRouter } from 'vue-router'
 
 import AppAvatar from '@/components/AppAvatar.vue'
 import AppButton from '@/components/AppButton.vue'
+import AchievementsSummary from '@/components/AchievementsSummary.vue'
+import ArcherBadges from '@/components/ArcherBadges.vue'
+import ArcherChecklists from '@/components/ArcherChecklists.vue'
 import ArcherEquipmentSummary from '@/components/ArcherEquipmentSummary.vue'
 import ArcherEvaluations from '@/components/ArcherEvaluations.vue'
 import ArcherPhotos from '@/components/ArcherPhotos.vue'
@@ -172,6 +175,9 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
     <div v-if="data.consent" class="muted">{{ data.consent }}</div>
     <ErrorText :message="archerMenuError ?? null" />
 
+    <ArcherBadges v-if="id !== null" :archer="id" :badges="data.badges" :can-award="!own && data.canNote" @changed="data.reloadArcher()" />
+    <AchievementsSummary v-if="id !== null" :groups="data.achievements" :progress="data.achievementProgress" :own="own" :to="`/archers/${id}/achievements`" />
+
     <ArcherEquipmentSummary
       v-if="own || data.equipmentShown"
       :bow="data.bow"
@@ -214,6 +220,8 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
       />
       <LatestGoals v-if="own && id !== null" :user-id="id" :evaluations="data.evaluations" />
     </template>
+
+    <ArcherChecklists v-if="id !== null && (own || coach)" :archer="id" :archer-name="data.name" :can-assign="!own && data.canNote" />
 
     <ArcherStatsSummary v-if="coach" :volume="data.volume" :error="data.statsError" :to="links.statsArrow ? where.stats : undefined" />
     <ArcherPhotos v-if="coach || data.tiles.length" :tiles="data.tiles" :loaded="data.tilesLoaded" :error="data.tilesError" :to="coach && links.photosArrow ? where.photos : undefined" :add="coach ? where.photosAdd : undefined" />

@@ -36,3 +36,12 @@ Implementation plans, checklist-style. Files are named `YYYY-MM-DD-topic.md`. Ne
 - [2026-11-29-person-profile.md](2026-11-29-person-profile.md): `/api/people/<id>/` and its sessions, `TrainingSession.objects.public()`, level `everyone`, profile page and links (#183). **implemented**
 - [2026-11-29-one-profile.md](2026-11-29-one-profile.md): `usePersonProfile`, `Profile.equipment_visibility`, session card on the profile, `PersonView` removed. **implemented**
 - [2026-11-29-blocking.md](2026-11-29-blocking.md): `Block`, `shut_out`, removing friends, block routes, profile buttons and Settings list (#181). **implemented**
+- [2026-11-30-checklists-and-badges.md](2026-11-30-checklists-and-badges.md): checklist templates and lists, offline ticking, PDF on the template, badges, in four stages (#178, #194). **implemented**
+- [2026-11-30-web-coach-tools.md](2026-11-30-web-coach-tools.md): second Vite entry, cookie sign-in, shell and hosting, then checklist editor, assign to many and grid in the browser (#196). **implemented**
+- [2026-12-01-web-evaluations.md](2026-12-01-web-evaluations.md): evaluation form editor, team table and archer history in the browser, `template` filter on evaluations (#203). **implemented**
+- [2026-12-01-ready-made-templates.md](2026-12-01-ready-made-templates.md): ready-made beginners' course and shooting technique form for new checklists and forms, app and browser (#202). **implemented**, no-form hint not checked on a phone
+- [2026-12-01-achievements.md](2026-12-01-achievements.md): automatic achievements from logged sessions (look first, then server and app), after the coach badges. **implemented**
+- [2026-12-01-web-team-stats.md](2026-12-01-web-team-stats.md): team statistics in the browser, arrows per week, averages with the ranking switch, archer page, `GET /api/teams/<id>/stats/` (#206). **implemented**
+- [2026-12-01-checklist-pdf.md](2026-12-01-checklist-pdf.md): the club's PDF on a checklist template, upload in the browser and the app, opened in the phone's viewer and kept offline (#178 stage 3, #209). **implemented**
+- [2026-12-02-web-members.md](2026-12-02-web-members.md): members, roles, invites and archers without an account (typed or pasted as a list) in the browser; a profile is deleted, not removed (#205). **implemented**
+- [2026-12-02-web-schedule.md](2026-12-02-web-schedule.md): the schedule in the browser: month view with a panel, one-offs, weekly trainings with "change from", a read-only training page; photos from S3 in the page policy (#204). **implemented**

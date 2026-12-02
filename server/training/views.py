@@ -15,6 +15,9 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from achievements.rules import award
+from achievements.serializers import by_session
+from badges.serializers import held_by
 from core import access
 from core.access import archers_visible_to, can_see_equipment, is_coach_in, openable_person
 from core.claims import can_write_sessions_of
@@ -31,7 +34,9 @@ from .arrow_stats import compute_arrow_stats
 from .ranking import compute_ranking
 from .social import social_for
 from .stats import compute_stats, spot_radius_cm
+from .team_stats import compute_team_stats, first_week
 from .serializers import (
+    TeamStatsSerializer,
     ArcherOverviewSerializer,
     ArrowStatsGroupSerializer,
     PositionsSerializer,
@@ -149,8 +154,9 @@ class FeedView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
-        social = social_for(request.user, [s.pk for s in page])
-        serializer = self.get_serializer(page, many=True, context={**self.get_serializer_context(), "social": social})
+        ids = [s.pk for s in page]
+        context = {**self.get_serializer_context(), "social": social_for(request.user, ids), "achievements": by_session(ids)}
+        serializer = self.get_serializer(page, many=True, context=context)
         return self.get_paginated_response(serializer.data)
 
 
@@ -243,6 +249,7 @@ class SessionDetailView(APIView):
         with transaction.atomic():
             session = serializer.save(**({} if existing else {"id": session_id, "owner": owner, "opened_by": request.user}))
             merged = merge_if_possible(session, viewer=request.user) if times_changed else session
+        award(merged.owner_id)  # the type (tournaments) and the start (streak) count
         session = (
             TrainingSession.objects.select_related("owner__profile", "opened_by__profile", "setup__bow_revision", "setup__arrow_set_revision", "event__team")
             .prefetch_related("ends__shots", "volume_entries")
@@ -310,6 +317,7 @@ class EndView(APIView):
             touch(session)
             if first:
                 merge_if_possible(session)
+        award(session.owner_id)
         end = End.objects.prefetch_related("shots").get(pk=end.pk)
         return Response(EndSerializer(end).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
@@ -339,6 +347,7 @@ class VolumeEntryView(APIView):
             touch(session)
             if first:
                 merge_if_possible(session)
+        award(session.owner_id)
         return Response(VolumeEntrySerializer(entry).data, status=status.HTTP_200_OK if existing else status.HTTP_201_CREATED)
 
     @extend_schema(responses={204: None})
@@ -393,6 +402,7 @@ class TeamOverviewView(APIView):
             VolumeEntry.objects.filter(session__in=sessions).values_list("session_id", flat=True)
         )
         relations = access.relations_of(request.user)
+        badges = held_by(m.user_id for m in members)
 
         def picture(m):
             profile = m.user.profile
@@ -411,6 +421,7 @@ class TeamOverviewView(APIView):
                     "managed": m.user.is_managed,
                     "arrows_7d": m.arrows_7d,
                     "avatar_url": picture(m),
+                    "badges": badges.get(m.user_id, []),
                     "last_session": s
                     and {
                         "id": s.pk, "started_at": s.started_at, "ended_at": s.ended_at, "updated_at": s.updated_at,
@@ -572,6 +583,66 @@ class TeamRankingView(APIView):
         volume = VolumeEntry.objects.filter(session__in=sessions, session__started_at__gte=since).values_list("session__owner_id", "arrow_count")
         result = compute_ranking(listed, list(shots), list(volume), face, distance)
         return Response(RankingSerializer({"days": days, **result}).data)
+
+
+class TeamStatsView(APIView):
+    """For coaches (the browser's coach tools): the arrows of each archer week by week and their latest session; with the
+    team's ranking switch also the average per arrow on one face and distance week by week."""
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("weeks", int, description="How many weeks up to the current one, 1 to 52; default 12"),
+            OpenApiParameter("tz", str, description="IANA time zone that decides which day a session falls on; default UTC"),
+            OpenApiParameter("face", str, description="Slug of the face for the averages; default: the one shot most"),
+            OpenApiParameter("distance_m", float, description="Distance for the averages; needed with face"),
+        ],
+        responses=TeamStatsSerializer,
+    )
+    def get(self, request, team_id):
+        team = Team.objects.filter(pk=team_id, memberships__user=request.user).first()
+        if team is None:
+            raise NotFound()
+        if not is_coach_in(request.user, team):
+            raise PermissionDenied(gettext("Only coaches can see the team overview"))
+        params = request.query_params
+        try:
+            weeks = int(params.get("weeks", 12))
+            distance = Decimal(params["distance_m"]).quantize(Decimal("0.1")) if "distance_m" in params else None
+        except (ValueError, ArithmeticError):
+            raise ValidationError(gettext("weeks and distance_m must be numbers"))
+        if not 1 <= weeks <= 52:
+            raise ValidationError({"weeks": gettext("Between 1 and 52")})
+        try:
+            tz = ZoneInfo(params.get("tz", "UTC"))
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValidationError({"tz": gettext("Unknown time zone")})
+        face = params.get("face")
+        if (face is None) != (distance is None):
+            raise ValidationError(gettext("Give face and distance_m together"))
+        if face is not None and get_face(face) is None:
+            raise ValidationError({"face": gettext("Unknown target face")})
+
+        now = timezone.now()
+        since = datetime.combine(first_week(now, tz, weeks), time.min, tz)
+        members = (
+            TeamMember.objects.filter(team=team)
+            .filter(Q(role=Role.ARCHER) | Q(role__in=COACH_ROLES, also_shoots=True))
+            .select_related("user__profile")
+        )
+        listed = [(m.user_id, display_name(m.user), m.user.is_managed) for m in members]
+        owners = [m[0] for m in listed]
+        sessions = TrainingSession.objects.visible_to(request.user).filter(owner_id__in=owners)
+        latest = members.annotate(last_id=Subquery(sessions.filter(owner=OuterRef("user")).order_by("-started_at").values("id")[:1]))
+        found = TrainingSession.objects.in_bulk([m.last_id for m in latest if m.last_id])
+        last = {s.owner_id: (s.pk, s.started_at, s.type) for s in found.values()}
+        shots = Shot.objects.filter(end__session__in=sessions, end__session__started_at__gte=since).values_list(
+            "end__session__owner_id", "end__session__started_at", "end__face", "end__distance_m", "value", "is_miss"
+        )
+        volume = VolumeEntry.objects.filter(session__in=sessions, session__started_at__gte=since).values_list(
+            "session__owner_id", "session__started_at", "arrow_count"
+        )
+        result = compute_team_stats(listed, last, list(shots), list(volume), now, tz, weeks, face, distance, team.show_ranking)
+        return Response(TeamStatsSerializer({"tz": str(tz), "ranking": team.show_ranking, **result}).data)
 
 
 class ArrowStatsView(APIView):

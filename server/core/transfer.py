@@ -44,6 +44,16 @@ HANDLERS: dict[str, object] = {
     "evaluations.TemplateVersion.created_by": MOVE,
     "evaluations.Evaluation.archer": MOVE,
     "evaluations.Evaluation.author": MOVE,
+    "checklists.ChecklistTemplate.created_by": MOVE,
+    "checklists.Checklist.archer": MOVE,
+    "checklists.Checklist.assigned_by": MOVE,
+    "checklists.ChecklistEntry.ticked_by": MOVE,
+    "checklists.ChecklistNote.updated_by": MOVE,
+    "checklists.ChecklistDocument.uploaded_by": MOVE,
+    "badges.Badge.created_by": MOVE,
+    "badges.BadgeAward.archer": SPECIAL,  # one per badge and archer: see _badges
+    "badges.BadgeAward.awarded_by": MOVE,
+    "achievements.Achievement.user": SPECIAL,  # worked out again from the sessions: see _achievements
     "media.Media.owner": MOVE,
     "media.Media.uploaded_by": MOVE,
     "training.Comment.author": MOVE,
@@ -66,7 +76,7 @@ HANDLERS: dict[str, object] = {
 }
 
 # Profile fields: copied from the source (the source wins), or left alone. A field in neither list fails the guard test.
-COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "video_consent_at", "video_consent_by"]
+COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "video_consent_at", "video_consent_by"]
 SKIP_FIELDS = ["id", "user", "avatar", "avatar_updated_at", "media_quota_mb"]  # an admin sets the quota of the account, it does not move with the data; the avatar is a file: see FILE_FIELDS
 
 # Every FileField of the project and what happens to its file.
@@ -74,6 +84,7 @@ FILE_FIELDS = {
     "core.Profile.avatar": "copied to the target under a new name, the source file is deleted after the commit",
     "media.Media.file": "stays where it is (its name holds the old id, which does not matter for serving)",
     "media.Media.thumbnail": "stays where it is",
+    "checklists.ChecklistDocument.file": "stays where it is (its name holds the team and the document, not a user)",
 }
 
 
@@ -115,6 +126,8 @@ class Report:
 
 def _data_of(user):
     """Rows of the user's own recordings; a fresh account made through an invite has none."""
+    from badges.models import BadgeAward
+    from checklists.models import Checklist
     from equipment.models import ArrowSet, Bow, Setup
     from evaluations.models import Evaluation
     from media.models import Media
@@ -129,6 +142,8 @@ def _data_of(user):
         "photos and videos": Media.objects.filter(owner=user).count(),
         "notes about them": Note.objects.filter(archer=user).count(),
         "evaluations about them": Evaluation.objects.filter(archer=user).count(),
+        "checklists": Checklist.objects.filter(archer=user).count(),
+        "badges": BadgeAward.objects.filter(archer=user).count(),
     }
 
 
@@ -206,6 +221,28 @@ def _thumbs(source, target, report):
         report.moved["training.Thumb.user"] = count
 
 
+def _badges(source, target, report):
+    """A badge the target has already is kept once (the target's award); the others move."""
+    from badges.models import BadgeAward
+
+    BadgeAward.objects.filter(archer=source, badge__in=BadgeAward.objects.filter(archer=target).values("badge")).delete()
+    count = BadgeAward.objects.filter(archer=source).update(archer=target)
+    if count:
+        report.moved["badges.BadgeAward.archer"] = count
+
+
+def _achievements(source, target, report):
+    """Achievements follow the sessions: the source's go, and the target's are worked out again once the sessions have
+    moved (dated by the sessions that reach them, so nothing changes for a target without sessions of its own)."""
+    from achievements.models import Achievement
+    from achievements.rules import award
+
+    Achievement.objects.filter(user=source).delete()
+    count = len(award(target.pk))
+    if count:
+        report.moved["achievements.Achievement.user"] = count
+
+
 def _friendships(source, target, report):
     """A friendship between the two accounts goes; one with a person the target has a friendship or request with
     already is kept once (the target's, accepted if either was); the others move."""
@@ -258,6 +295,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         _memberships(source, target, report)
         _profile(source, target, report, dry_run)
         _thumbs(source, target, report)
+        _badges(source, target, report)
         _friendships(source, target, report)
         _blocks(source, target, report)
         for key, relation in relations():
@@ -268,6 +306,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
             count = model.objects.filter(**{name: source}).update(**{name: target})
             if count:
                 report.moved[key] = count
+        _achievements(source, target, report)
         source.is_active = False
         source.set_unusable_password()
         source.save(update_fields=["is_active", "password"])

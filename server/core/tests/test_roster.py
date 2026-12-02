@@ -6,7 +6,7 @@ from core.models import Profile, Role, TeamMember, User
 from core.tests.test_avatar import born, put
 
 SETTINGS = ("team", "coaches", "me")
-KEYS = {"user_id", "name", "role", "avatar_url"}
+KEYS = {"user_id", "name", "role", "avatar_url", "badges"}
 
 
 @pytest.fixture
@@ -115,7 +115,7 @@ def _jpeg():
     return upload()["file"]
 
 
-def test_the_roster_has_exactly_four_keys_and_no_email(api, club):
+def test_the_roster_has_exactly_these_keys_and_no_email(api, club):
     res = roster(api, club, "archer1")
     assert res.status_code == 200 and res.data
     for row in res.data:

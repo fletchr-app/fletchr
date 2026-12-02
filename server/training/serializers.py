@@ -6,6 +6,8 @@ from math import hypot, isfinite
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from badges.serializers import HeldBadgeSerializer
+
 from core.models import display_name
 from equipment.models import ArrowSetRevision, BowRevision, Setup
 from targets.catalogue import get_face
@@ -298,14 +300,18 @@ class SessionSerializer(EventInfoSerializerMixin, serializers.ModelSerializer):
     setup_info = serializers.SerializerMethodField()
     ends = EndSerializer(many=True, read_only=True)
     volume_entries = VolumeEntrySerializer(many=True, read_only=True)
+    achievements = serializers.SerializerMethodField(help_text="Achievements this session reached (keys of shared/achievements.json)")
 
     class Meta:
         model = TrainingSession
         fields = [
             "id", "owner", "owner_name", "opened_by", "opened_by_name", "started_at", "ended_at", "type", "environment", "location", "title", "description", "weather",
             "visibility", "setup", "setup_info", "physical_rating", "mental_rating", "goals", "notes", "event", "event_info", "created_at", "updated_at",
-            "ends", "volume_entries",
+            "ends", "volume_entries", "achievements",
         ]
+
+    def get_achievements(self, session) -> list[str]:
+        return list(session.achievements.values_list("key", flat=True))
 
     def get_owner_name(self, session) -> str:
         return owner_name(session)
@@ -390,13 +396,17 @@ class FeedSessionSerializer(EventInfoSerializerMixin, serializers.ModelSerialize
     ends = EndSerializer(many=True, read_only=True)
     volume_arrows = serializers.IntegerField(read_only=True)
     social = serializers.SerializerMethodField()
+    achievements = serializers.SerializerMethodField(help_text="Achievements this session reached (keys of shared/achievements.json)")
 
     class Meta:
         model = TrainingSession
         fields = [
             "id", "owner", "owner_name", "owner_avatar_url", "started_at", "ended_at", "type", "location", "title", "description",
-            "visibility", "event", "event_info", "ends", "volume_arrows", "social",
+            "visibility", "event", "event_info", "ends", "volume_arrows", "social", "achievements",
         ]
+
+    def get_achievements(self, session) -> list[str]:
+        return self.context["achievements"].get(session.pk, [])
 
     @extend_schema_field(SocialSerializer)
     def get_social(self, session):
@@ -455,6 +465,7 @@ class ArcherOverviewSerializer(serializers.Serializer):
     last_session = LastSessionSerializer(allow_null=True)
     arrows_7d = serializers.IntegerField(help_text="Arrows shot in sessions started in the last 7 days")
     avatar_url = serializers.CharField(help_text="Empty if there is no picture or the viewer may not see it; opens for an hour")
+    badges = HeldBadgeSerializer(many=True, help_text="Badges their coaches awarded them, oldest first")
 
 
 
@@ -553,6 +564,37 @@ class RankingSerializer(serializers.Serializer):
     max_value = serializers.IntegerField(allow_null=True, help_text="Points of the best ring of the chosen face")
     choices = RankingChoiceSerializer(many=True, help_text="Faces and distances to pick from, most arrows first")
     rows = RankingRowSerializer(many=True, help_text="Most arrows first")
+
+
+class TeamStatsSessionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    started_at = serializers.DateTimeField()
+    type = serializers.CharField()
+
+
+class TeamStatsRowSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+    name = serializers.CharField()
+    managed = serializers.BooleanField()
+    last_session = TeamStatsSessionSerializer(allow_null=True, help_text="Their latest session the viewer may see, any time")
+    arrows = serializers.IntegerField(help_text="All arrows in the period, scored or not")
+    weeks = serializers.ListField(child=serializers.IntegerField(), help_text="Arrows per week, in the order of `weeks`")
+    scored_arrows = serializers.IntegerField(allow_null=True, help_text="Scored arrows on the chosen face and distance; null when the ranking is off")
+    average = serializers.FloatField(allow_null=True, help_text="Average points per arrow in the period on the chosen face and distance; null without scored arrows or when the ranking is off")
+    averages = serializers.ListField(
+        child=serializers.FloatField(allow_null=True), allow_null=True, help_text="The average per week (null in a week without scored arrows); null when the ranking is off"
+    )
+
+
+class TeamStatsSerializer(serializers.Serializer):
+    weeks = serializers.ListField(child=serializers.DateField(), help_text="The Mondays of the period, oldest first")
+    tz = serializers.CharField()
+    ranking = serializers.BooleanField(help_text="The team's ranking switch: without it there are no averages")
+    face = serializers.CharField(allow_null=True)
+    distance_m = serializers.CharField(allow_null=True)
+    max_value = serializers.IntegerField(allow_null=True, help_text="Points of the best ring of the chosen face")
+    choices = RankingChoiceSerializer(many=True, help_text="Faces and distances to pick from, most arrows first; empty when the ranking is off")
+    rows = TeamStatsRowSerializer(many=True, help_text="By name")
 
 
 class ArrowOffsetSerializer(serializers.Serializer):
