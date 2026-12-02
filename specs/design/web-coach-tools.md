@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template; members, invites and roles; schedule)
-Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF), #205 (members), #204 (schedule); builds on #178 (checklists)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template; members, invites and roles; schedule; Google sign-in)
+Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF), #205 (members), #204 (schedule), #223 (Google sign-in); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -41,12 +41,13 @@ Why: in the browser localStorage is readable by any script on the page, so one X
 - **CSRF**: `SameSite=Strict` keeps the cookie off requests started by other sites. In addition the cookie is read only when `X-Fletchr-Client: web` is set; another site cannot send a custom header to this host without passing CORS, which allows only the phone app's origin.
 - **Server**: three small subclasses of the simplejwt views (`TokenObtainPairView`, `SafeTokenRefreshView`, `TokenBlacklistView`); without the header they behave exactly as today. Tests for both modes. No change to the rights: the browser calls the same API with the same access token.
 - **Remaining risk**: while the tab is open, a script injected through XSS can still make requests as the coach. Hence the CSP below.
-- **Google sign-in** is not offered in the browser for now (it uses the native plugin). A coach with a Google account and no password cannot sign in to the browser (accounts.md: such an account cannot set a password). See Open.
+- **Google sign-in** (#223, plan [2026-12-02-web-google-signin.md](../plans/2026-12-02-web-google-signin.md)): where the server offers it, the sign-in page shows Google's button (Google Identity Services, `src/web/google.ts`; the native plugin of the phone cannot be used here). The ID token goes to `POST /api/auth/google/` with the header, and the refresh token goes into the cookie as for email. The web client ID comes from `GET /api/health/` (`google_client_id`, the first of `DJANGO_GOOGLE_CLIENT_IDS`), because the bundle is built without `VITE_` values. Sign-in only: a Google account without a Fletchr account is sent to the app to register. Google's script is loaded only on the sign-in page and only then, so Google sees the visitor's address only there.
 
 ## Content Security Policy
 
 Django sends for every answer under `/web/`: `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 
+- **With Google sign-in on** (`DJANGO_GOOGLE_CLIENT_IDS` set) the policy adds Google's sources from its guide: `script-src https://accounts.google.com/gsi/client`, `connect-src` and `frame-src https://accounts.google.com/gsi/`, `style-src https://accounts.google.com/gsi/style`. Google's script then runs on a page that holds the access token: accepted for the sign-in. In addition `Cross-Origin-Opener-Policy: same-origin-allow-popups` (Django sends `same-origin`, and the button's popup could not report back) and `Referrer-Policy: strict-origin-when-cross-origin` instead of `same-origin` (Google's recommendation for loading its script; other sites see the origin, never a path). Without Google sign-in all three stay as they were.
 - `style-src 'unsafe-inline'` because Ionic's components set inline styles (kept; not tried without).
 - No `unsafe-eval`: checked on the dev stack, sign-in, the shell, an Ionic alert and the texts (vue-i18n 11) run without a CSP report in the console.
 - **Media from S3** (#204, the training page shows photos and videos): with `DJANGO_S3_BUCKET` set the media routes answer a redirect into the bucket, and the policy checks the target of a redirect too. `img-src` and `media-src` then also allow the origin of `DJANGO_S3_ENDPOINT` and its subdomains (the bucket may be addressed as `bucket.endpoint`). Tested with pytest; not tried against IONOS from a browser yet, because the dev stack stores locally.
@@ -147,5 +148,4 @@ Plan: [2026-12-02-web-schedule.md](../plans/2026-12-02-web-schedule.md). The sch
 
 ## Open
 
-- Google sign-in in the browser: Google Identity Services with the existing web client ID, the origin `https://app.fletchr.de` added in the Google project; the server already verifies an `id_token`. Proposed as a follow-up once a coach needs it.
 - `stack.md` says no public web app is planned; this doc is the narrow exception and is linked from there.

@@ -5,6 +5,7 @@ import pytest
 
 from core import social
 from core.models import ClaimCode, Invite, Role, SocialIdentity, Team, TeamMember, User
+from core.web import COOKIE, COOKIE_PATH
 
 URL = "/api/auth/google/"
 PASSWORD = "correct-horse-battery"
@@ -230,3 +231,22 @@ def test_a_full_server_refuses_a_new_google_account(settings, client_for, token_
     res = sign_in(client_for, token_of(email="new@gmail.test"), invite.code)
     assert res.status_code == 403 and res.data["code"] == "server_full"
     assert not User.objects.filter(email="new@gmail.test").exists() and not SocialIdentity.objects.exists()
+
+
+def test_the_browser_gets_the_refresh_token_as_a_cookie_only(client_for, token_of, make_user):
+    SocialIdentity.objects.create(user=make_user("me@x.test"), provider="google", subject="sub-1")
+    res = client_for().post(URL, {"id_token": token_of("sub-1")}, format="json", HTTP_X_FLETCHR_CLIENT="web")
+    assert res.status_code == 200 and res.data["access"] and "refresh" not in res.data
+    cookie = res.cookies[COOKIE]
+    assert cookie.value and cookie["httponly"] and cookie["samesite"] == "Strict" and cookie["path"] == COOKIE_PATH
+
+
+def test_the_phone_gets_no_cookie(client_for, token_of, make_user):
+    SocialIdentity.objects.create(user=make_user("me@x.test"), provider="google", subject="sub-1")
+    res = sign_in(client_for, token_of("sub-1"))
+    assert res.data["refresh"] and COOKIE not in res.cookies
+
+
+def test_a_refused_browser_sign_in_sets_no_cookie(client_for, token_of):
+    res = client_for().post(URL, {"id_token": token_of("sub-9")}, format="json", HTTP_X_FLETCHR_CLIENT="web")
+    assert res.status_code == 403 and res.data["code"] == "no_account" and COOKIE not in res.cookies

@@ -20,6 +20,13 @@ def test_health_says_the_server_version(client_for):
     assert client_for().get("/api/health/").data["version"] == settings.SPECTACULAR_SETTINGS["VERSION"]
 
 
+def test_health_hands_the_browser_the_google_web_client_id(client_for, settings):
+    settings.GOOGLE_CLIENT_IDS = ["web-client.apps.googleusercontent.com", "other.apps.googleusercontent.com"]
+    assert client_for().get("/api/health/").data["google_client_id"] == "web-client.apps.googleusercontent.com"
+    settings.GOOGLE_CLIENT_IDS = []
+    assert client_for().get("/api/health/").data["google_client_id"] == ""
+
+
 def test_register_with_invite_joins_team_with_invite_role(client_for, club, invite):
     invite.role = Role.COACH
     invite.save()

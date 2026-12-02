@@ -27,6 +27,18 @@
   flex-direction: column;
   gap: 14px;
 }
+/* Google's button (an iframe it draws); empty when the server offers no Google sign-in. */
+.web-google {
+  display: flex;
+  justify-content: center;
+}
+.web-google:empty {
+  display: none;
+}
+/* Google's button page is light only: with the same scheme the iframe stays transparent in dark mode (else a white frame). */
+.web-google iframe {
+  color-scheme: light;
+}
 .web-card h1 {
   font-size: 1.6rem;
   margin: 0;
