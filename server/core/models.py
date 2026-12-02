@@ -5,7 +5,9 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
+from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.db.models import Value
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -87,6 +89,10 @@ class Profile(models.Model):
         METRIC = "metric"
         IMPERIAL = "imperial"
 
+    class Gender(models.TextChoices):
+        MALE = "male"
+        FEMALE = "female"
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     name = models.CharField(max_length=150, blank=True)
     dominant_hand = models.CharField(max_length=5, choices=Hand.choices, blank=True)
@@ -115,6 +121,13 @@ class Profile(models.Model):
     push_comments = models.BooleanField(default=True)
     push_friends = models.BooleanField(default=True)
     push_badges = models.BooleanField(default=True)
+    # Details for competitions (#228), seen by the person and the coaches of their teams only, whatever `visibility` says.
+    # Their memberships of associations are `Affiliation` rows.
+    bow_types = models.JSONField(default=list, db_default=Value([], output_field=models.JSONField()), blank=True, help_text="Bow types competed with (equipment.Bow types), no doubles")
+    gender = models.CharField(max_length=6, choices=Gender.choices, blank=True, db_default="")
+    draw_length = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)], help_text="The archer's draw length in inches"
+    )
 
     def __str__(self):
         return display_name(self.user)
@@ -141,6 +154,22 @@ class Profile(models.Model):
     def avatar_allowed(self) -> bool:
         """A picture shows a face, so for an archer under 18 it waits for the consent on record (until the legal review, #63, says otherwise)."""
         return self.video_allowed
+
+
+class Affiliation(models.Model):
+    """A person's membership of an association (#228), with their licence number there. A person may be in several;
+    the first by `position` is the one lists show. Seen like the details on `Profile`: the person and their coaches."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="affiliations")
+    position = models.PositiveSmallIntegerField(default=0)
+    association = models.CharField(max_length=20, help_text="Key from shared/associations.json")
+    licence_number = models.CharField(max_length=30, blank=True)
+
+    class Meta:
+        ordering = ["position", "pk"]
+
+    def __str__(self):
+        return f"{self.association} {self.licence_number}".strip()
 
 
 @receiver(post_delete, sender=Profile)

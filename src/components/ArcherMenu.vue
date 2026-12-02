@@ -18,7 +18,8 @@ import { untilDate } from '@/lib/team-admin'
 type Archer = components['schemas']['Archer']
 
 // The right of the app bar of an archer: a menu (a new training and an evaluation are the plus of their sections). A coach can rename, link and delete
-// the profile of an archer without an account; for an archer under 18 the menu records the parents' consent to video.
+// the profile of an archer without an account; for an archer under 18 the menu records the parents' consent to video. For an archer with an
+// account it opens their details for competitions, read only.
 const props = defineProps<{ archer: Archer | null; archerId: number; name: string }>()
 const emit = defineEmits<{ changed: []; renamed: []; picture: []; error: [message: string | null] }>()
 
@@ -131,6 +132,7 @@ async function askDelete() {
   <IonPopover :trigger="`archer-menu-${archerId}`" dismiss-on-select>
     <IonList lines="none">
       <IonItem v-if="archer?.managed" button :detail="false" :router-link="`/training/new?for=${archerId}&name=${nameQuery}&open=1&managed=1`">{{ $t('archer.openSession') }}</IonItem>
+      <IonItem v-if="archer && !archer.managed && archer.details" button :detail="false" :router-link="`/archers/${archerId}/details`">{{ $t('competition.menu') }}</IonItem>
       <IonItem v-if="underage" button :detail="false" @click="changeConsent">{{ consentGiven ? $t('consent.withdraw') : $t('consent.record') }}</IonItem>
       <template v-if="managed">
         <IonItem v-if="archer?.avatar_allowed" button :detail="false" @click="emit('picture')">{{ archer.avatar_url ? $t('avatar.change') : $t('avatar.add') }}</IonItem>

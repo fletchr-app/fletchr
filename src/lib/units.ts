@@ -27,6 +27,26 @@ export function parseDistance(text: string, units: Units): number | null {
   return Math.round(metres * 10) / 10;
 }
 
+export const drawLengthUnit = (units: Units) => (units === 'imperial' ? 'in' : 'cm');
+
+/** The archer's draw length (stored in inches) as it is put into a text field: cm with one decimal, inches with up to two
+ * (27.25 in stays); empty for none. */
+export function drawLengthField(inches: number | string | null | undefined, units: Units): string {
+  if (inches === null || inches === undefined || inches === '') return '';
+  if (units === 'imperial') return String(Math.round(Number(inches) * 100) / 100);
+  return String(Math.round(Number(inches) * CM_PER_INCH * 10) / 10);
+}
+
+/** What was typed, in inches with two decimals, as the server stores it (so 71.5 cm comes back as 71.5); null for an empty field, NaN when it is not a positive number. */
+export function parseDrawLength(text: string, units: Units): number | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const typed = Number(trimmed.replace(',', '.'));
+  if (!(typed > 0)) return NaN;
+  const inches = units === 'imperial' ? typed : typed / CM_PER_INCH;
+  return Math.round(inches * 100) / 100;
+}
+
 /** A length in cm as it is shown: "3.8 cm" or "1.5 in". */
 export function formatLength(cm: number, units: Units): string {
   return units === 'imperial' ? `${(cm / CM_PER_INCH).toFixed(1)} in` : `${cm.toFixed(1)} cm`;

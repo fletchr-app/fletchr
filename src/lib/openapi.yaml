@@ -3834,8 +3834,8 @@ paths:
   /api/teams/{team_id}/archers/{user_id}/:
     patch:
       operationId: teams_archers_partial_update
-      description: Rename the profile, or set its dominant hand and eye and date of
-        birth.
+      description: Rename the profile, or set its dominant hand and eye, date of birth
+        and details for competitions.
       parameters:
       - in: path
         name: team_id
@@ -4614,6 +4614,33 @@ components:
       - key
       - reached_at
       - session
+    Affiliation:
+      type: object
+      properties:
+        association:
+          type: string
+          description: Key from shared/associations.json
+          maxLength: 20
+        licence_number:
+          type: string
+          description: Free text, as on the pass of the association
+          maxLength: 30
+      required:
+      - association
+    AffiliationRequest:
+      type: object
+      properties:
+        association:
+          type: string
+          minLength: 1
+          description: Key from shared/associations.json
+          maxLength: 20
+        licence_number:
+          type: string
+          description: Free text, as on the pass of the association
+          maxLength: 30
+      required:
+      - association
     AgendaItem:
       type: object
       description: |-
@@ -4717,11 +4744,18 @@ components:
         avatar_url:
           type: string
           description: Empty without a picture; opens for an hour
+        details:
+          allOf:
+          - $ref: '#/components/schemas/Details'
+          nullable: true
+          description: Details for competitions; for the archer themselves and the
+            coaches of their teams, else null
       required:
       - age
       - avatar_allowed
       - avatar_url
       - date_of_birth
+      - details
       - dominant_eye
       - dominant_hand
       - id
@@ -5323,7 +5357,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5393,7 +5427,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5451,7 +5485,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5524,7 +5558,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5592,7 +5626,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -6373,6 +6407,41 @@ components:
       - notes_about_me
       - sessions
       - shots
+    Details:
+      type: object
+      description: The details as they are read by somebody else (members list, archer
+        screen); empty for who may not see them.
+      properties:
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Affiliation'
+          description: Memberships of associations, the first is the one to show
+        bow_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/BowTypeEnum'
+          description: Bow types competed with
+        gender:
+          description: |-
+            Empty: not given
+
+            * `male` - Male
+            * `female` - Female
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: The archer's draw length in inches
+      required:
+      - affiliations
+      - bow_types
+      - draw_length
+      - gender
     DeviceRequest:
       type: object
       properties:
@@ -6991,6 +7060,14 @@ components:
       - friends
       - received
       - sent
+    GenderEnum:
+      enum:
+      - male
+      - female
+      type: string
+      description: |-
+        * `male` - Male
+        * `female` - Female
     GoogleSignInRequest:
       type: object
       properties:
@@ -7465,10 +7542,18 @@ components:
           type: string
           readOnly: true
           description: Only for an archer without an account, else empty
+        details:
+          allOf:
+          - $ref: '#/components/schemas/Details'
+          nullable: true
+          readOnly: true
+          description: Details for competitions; only for the person themselves and
+            the coaches of the team, else null
       required:
       - avatar_url
       - badges
       - date_of_birth
+      - details
       - dominant_eye
       - dominant_hand
       - email
@@ -7885,7 +7970,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -7978,6 +8063,26 @@ components:
           type: string
           format: date
           nullable: true
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AffiliationRequest'
+          description: Memberships of associations, written as a whole list
+        bow_types:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        gender:
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: In inches
     PatchedMeRequest:
       type: object
       properties:
@@ -8315,6 +8420,33 @@ components:
           type: integer
           readOnly: true
           description: How much they may upload; new uploads are refused above it
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Affiliation'
+          description: My memberships of associations, the first is the one to show;
+            written as a whole list
+        bow_types:
+          type: array
+          items:
+            type: string
+          description: Bow types I compete with (recurve, compound, barebow, longbow,
+            traditional)
+        gender:
+          description: |-
+            `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+
+            * `male` - Male
+            * `female` - Female
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: My draw length in inches
       required:
       - avatar_allowed
       - avatar_url
@@ -8396,6 +8528,34 @@ components:
         push_badges:
           type: boolean
           description: Notify me when a coach awards me a badge
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AffiliationRequest'
+          description: My memberships of associations, the first is the one to show;
+            written as a whole list
+        bow_types:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Bow types I compete with (recurve, compound, barebow, longbow,
+            traditional)
+        gender:
+          description: |-
+            `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+
+            * `male` - Male
+            * `female` - Female
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: My draw length in inches
     Progress:
       type: object
       properties:

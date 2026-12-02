@@ -3,7 +3,10 @@ import { alertController, IonButton, IonInput, IonSelect, IonSelectOption } from
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import CompetitionDetails from '@/components/CompetitionDetails.vue'
 import type { components } from '@/lib/api-types'
+import { emptyForm, toBody, toForm, type Details } from '@/lib/archer-details'
+import { findAssociation, NEEDS_WORDS } from '@/lib/associations'
 import { formatCode } from '@/lib/codes'
 import { roleChangeWarning, sortMembers, TEAM_ROLES, type TeamRole } from '@/lib/team-admin'
 
@@ -12,6 +15,7 @@ import InvitesPanel from '../InvitesPanel.vue'
 import { confirm } from '../confirm'
 import { load } from '../load'
 import { codeText, copy } from '../share-text'
+import { unitsOf } from '../units'
 import { useWebAuth } from '../useWebAuth'
 
 type Member = components['schemas']['Member']
@@ -40,6 +44,7 @@ async function loadMembers() {
 const teamNames = computed(() => members.value?.map((m) => m.name).filter(Boolean) ?? [])
 const label = (m: Member) => m.name || m.email
 const isMe = (m: Member) => m.user_id === me.value?.id
+const units = computed(() => unitsOf(me.value))
 
 /** Run a write; on failure show the server's message. True when it went through. */
 async function write(call: () => Promise<{ response: Response; error?: unknown }>, failed: string): Promise<boolean> {
@@ -102,15 +107,19 @@ async function showCode(m: Member) {
 // One profile without an account at a time is edited, in a row below its own.
 const editing = ref<number | null>(null)
 const draft = ref({ name: '', birth: '', hand: '' as Side, eye: '' as Side })
+const draftDetails = ref(emptyForm())
 const saving = ref(false)
 function edit(m: Member) {
   editing.value = m.user_id
   draft.value = { name: m.name, birth: m.date_of_birth ?? '', hand: (m.dominant_hand ?? '') as Side, eye: (m.dominant_eye ?? '') as Side }
+  draftDetails.value = m.details ? toForm(m.details as Details, units.value) : emptyForm()
 }
 async function save(m: Member) {
   if (!draft.value.name.trim()) return void (error.value = t('webMembers.nameNeeded'))
+  const sent = toBody(draftDetails.value, units.value)
+  if ('problem' in sent) return void (error.value = t(sent.problem))
   saving.value = true
-  const body = { name: draft.value.name.trim(), date_of_birth: draft.value.birth || null, dominant_hand: draft.value.hand, dominant_eye: draft.value.eye }
+  const body = { name: draft.value.name.trim(), date_of_birth: draft.value.birth || null, dominant_hand: draft.value.hand, dominant_eye: draft.value.eye, ...sent.body }
   const path = { team_id: props.team, user_id: m.user_id }
   const ok = await write(() => api.PATCH('/api/teams/{team_id}/archers/{user_id}/', { params: { path }, body }), t('webMembers.notSaved'))
   saving.value = false
@@ -131,6 +140,20 @@ function details(m: Member): string {
   return parts.filter(Boolean).join(' · ')
 }
 const SIDES: Side[] = ['', 'right', 'left']
+
+// The details for competitions (#228): the first association with its licence number ("+1" for more, all as a tooltip), the bow types.
+function shortName(key: string): string {
+  return NEEDS_WORDS.includes(key) ? t(`competition.assoc.${key}`) : (findAssociation(key)?.short ?? key)
+}
+function association(m: Member): { text: string; title: string } {
+  const rows = m.details?.affiliations ?? []
+  if (!rows.length) return { text: '', title: '' }
+  const first = rows[0]
+  const more = rows.length > 1 ? ` +${rows.length - 1}` : ''
+  const title = rows.map((r) => [findAssociation(r.association)?.name || shortName(r.association), r.licence_number].filter(Boolean).join(', ')).join('\n')
+  return { text: `${shortName(first.association)}${first.licence_number ? ` · ${first.licence_number}` : ''}${more}`, title }
+}
+const bowTypes = (m: Member) => (m.details?.bow_types ?? []).map((b) => t(`equipment.bowType.${b}`)).join(', ')
 
 // Another team in the sidebar reuses this page.
 watch(
@@ -153,13 +176,15 @@ watch(
   <div v-if="error" class="text-danger mb-2" role="alert">{{ error }}</div>
   <p v-if="!members && !error" class="web-muted">{{ t('common.loading') }}</p>
   <template v-if="members">
-    <table :key="version" class="web-table web-members">
+    <div class="web-scroll-x">
+      <table :key="version" class="web-table web-members">
       <thead>
         <tr>
           <th>{{ t('account.name') }}</th>
           <th>{{ t('teams.role') }}</th>
           <th>{{ t('webMembers.accountColumn') }}</th>
           <th>{{ t('webMembers.detailsColumn') }}</th>
+          <th>{{ t('competition.column') }}</th>
           <th>{{ t('webMembers.joinedColumn') }}</th>
           <th></th>
         </tr>
@@ -182,6 +207,10 @@ watch(
             </td>
             <td :class="{ 'web-muted': m.managed }">{{ m.managed ? t('teams.noAccount') : m.email }}</td>
             <td class="small web-details">{{ details(m) }}</td>
+            <td class="small web-competition-cell">
+              <div v-if="association(m).text" :title="association(m).title">{{ association(m).text }}</div>
+              <div v-if="bowTypes(m)" class="web-muted">{{ bowTypes(m) }}</div>
+            </td>
             <td class="text-nowrap">{{ date(m.joined_at) }}</td>
             <td class="text-end text-nowrap">
               <template v-if="m.managed">
@@ -193,7 +222,7 @@ watch(
             </td>
           </tr>
           <tr v-if="editing === m.user_id" class="web-edit-row">
-            <td colspan="6">
+            <td colspan="7">
               <form class="d-flex flex-wrap align-items-end gap-3" @submit.prevent="save(m)" @keydown.esc="editing = null">
                 <IonInput v-model="draft.name" :label="t('account.name')" label-placement="stacked" fill="outline" :maxlength="150" class="web-edit-name" />
                 <label class="d-flex flex-column small">
@@ -212,11 +241,14 @@ watch(
                 </div>
               </form>
               <p class="web-muted small mt-2 mb-0">{{ t('archer.birthHint') }}</p>
+              <CompetitionDetails v-model="draftDetails" class="web-competition mt-3" :units="units" :hint="t('competition.hintCoach')" />
+              <IonButton class="mt-3" :disabled="saving" @click="save(m)">{{ t('common.save') }}</IonButton>
             </td>
           </tr>
         </template>
       </tbody>
-    </table>
+      </table>
+    </div>
     <AddArchers :team="team" :team-names="teamNames" @added="loadMembers" />
     <InvitesPanel v-if="isAdmin" :key="team" :team="team" :team-name="thisTeam?.name ?? ''" />
     <p v-else class="web-muted small mt-4">{{ t('webMembers.adminsOnly') }}</p>
@@ -235,6 +267,12 @@ watch(
 }
 .web-details {
   min-width: 170px;
+}
+.web-competition-cell {
+  min-width: 150px;
+}
+.web-competition {
+  max-width: 520px;
 }
 .web-edit-name {
   width: 220px;
