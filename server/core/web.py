@@ -5,6 +5,9 @@ JSON, so a script on the page can never read it. Without the header they work as
 
 The page: the web build lies under WEB_ROOT/web/ (WhiteNoise serves its files); every other path under /web/ answers web.html,
 so links into the single-page app work. Every answer under /web/ carries a strict Content Security Policy.
+
+Google sign-in (where the server offers it): Google Identity Services renders the button from accounts.google.com/gsi/, so the
+policy allows that path, the opener policy lets its popup talk back, and other sites may see our origin as the referrer.
 """
 
 from urllib.parse import urlsplit
@@ -14,11 +17,13 @@ from django.http import HttpResponse, HttpResponseNotFound
 from rest_framework import status
 from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView
 
-from .views import SafeTokenRefreshView
+from . import social
+from .views import GoogleSignInView, SafeTokenRefreshView
 
 COOKIE = "fletchr_refresh"
 COOKIE_PATH = "/api/token/"
 CLIENT_HEADER = "HTTP_X_FLETCHR_CLIENT"
+GSI = "https://accounts.google.com/gsi/"
 
 def bucket_sources() -> str:
     """Where photos and videos come from besides this server: with an S3 bucket the media routes redirect into it, and the
@@ -33,14 +38,17 @@ def bucket_sources() -> str:
 
 def content_security_policy() -> str:
     media = "'self'" + bucket_sources()
+    # The sources of Google's guide (developers.google.com/identity/gsi/web/guides/get-google-api-clientid), only with sign-in on.
+    google = social.enabled(social.GOOGLE)
     return "; ".join([
         "default-src 'self'",
-        "script-src 'self'",
-        "connect-src 'self'",
+        "script-src 'self'" + (f" {GSI}client" if google else ""),
+        "connect-src 'self'" + (f" {GSI}" if google else ""),
+        *([f"frame-src {GSI}"] if google else []),
         f"img-src {media} data: blob:",
         f"media-src {media}",
         # Ionic's components set inline styles.
-        "style-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'" + (f" {GSI}style" if google else ""),
         "font-src 'self'",
         "object-src 'none'",
         "frame-ancestors 'none'",
@@ -72,7 +80,8 @@ def clear_refresh_cookie(response):
 
 def move_refresh_to_cookie(request, response):
     """For the web: the new refresh token goes into the cookie and out of the JSON."""
-    if is_web(request) and response.status_code == status.HTTP_200_OK and "refresh" in response.data:
+    ok = response.status_code in (status.HTTP_200_OK, status.HTTP_201_CREATED)
+    if is_web(request) and ok and isinstance(response.data, dict) and "refresh" in response.data:
         set_refresh_cookie(request, response, response.data.pop("refresh"))
     return response
 
@@ -125,6 +134,15 @@ class WebTokenBlacklistView(CookieRefreshMixin, TokenBlacklistView):
         return response
 
 
+class WebGoogleSignInView(GoogleSignInView):
+    """Sign in with a Google ID token. With an invite or claim code it registers a new account instead (never without one).
+    With the header `X-Fletchr-Client: web` the refresh token is set as an HttpOnly cookie instead of being in the answer."""
+
+    # Not by overriding `post`: that would drop the schema `GoogleSignInView.post` declares with @extend_schema.
+    def finalize_response(self, request, response, *args, **kwargs):
+        return super().finalize_response(request, move_refresh_to_cookie(request, response), *args, **kwargs)
+
+
 def web_app(request, rest=""):
     """web.html for every path under /web/ that is not a file of the build."""
     page = settings.WEB_ROOT / "web" / "web.html"
@@ -148,6 +166,10 @@ class WebHeadersMiddleware:
         if request.path.startswith("/web/"):
             response["Content-Security-Policy"] = content_security_policy()
             response["X-Frame-Options"] = "DENY"
-            response["Referrer-Policy"] = "same-origin"
+            google = social.enabled(social.GOOGLE)
+            # Google's script is a cross-origin request and its button opens a popup that reports back to this page.
+            response["Referrer-Policy"] = "strict-origin-when-cross-origin" if google else "same-origin"
+            if google:
+                response["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
             response["X-Content-Type-Options"] = "nosniff"
         return response

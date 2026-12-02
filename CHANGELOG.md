@@ -4,6 +4,12 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.35.0 (2026-12-02)
+
+- **Coach tools in the browser: sign in with Google** (#223): where the server offers Google sign-in, the browser's sign-in page shows Google's button, so coaches whose account was made with Google (and has no password) can use the browser tools. Sign-in only: a Google account without a Fletchr account is sent to the app to register. Server: `POST /api/auth/google/` keeps the refresh token in the HttpOnly cookie with `X-Fletchr-Client: web`, as the other token routes do; `GET /api/health/` says `google_client_id`; with Google sign-in on, the pages under `/web/` allow Google's sign-in script and popup (policy, opener policy, referrer policy). The Google project needs the browser's origins (accounts.md). Self-hosted servers: no change.
+
+- **Coach tools in the browser: text can be selected** (#225): names, dates and table contents can be selected and copied with the mouse again. The phone app keeps its behaviour.
+
 ## 0.34.0 (2026-12-02)
 
 - **Coach tools in the browser: schedule** (#204): a "Schedule" area per team. The month with every training written in its day (competitions and camps coloured, cancelled ones struck through, a camp on each of its days). A click on a training opens it on the right: open its page, move it, cancel it or take that back; a one-off is changed in full or deleted. A click on a free spot of a day adds a competition, camp or extra training there. The weekly trainings as a table with a form; when later trainings are in use, new times apply "from this day" as in the app. The training page shows who took part and the notes, photos and videos of it, read only. Server: the page policy of the browser tools allows photos and videos from the S3 bucket when one is set.

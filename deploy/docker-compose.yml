@@ -23,6 +23,7 @@ services:
       DJANGO_MAX_ACCOUNTS: ${DJANGO_MAX_ACCOUNTS:-0}
       DJANGO_MAX_TEAM_MEMBERS: ${DJANGO_MAX_TEAM_MEMBERS:-0}
       DJANGO_FCM_CREDENTIALS: ${DJANGO_FCM_CREDENTIALS:-}
+      DJANGO_GOOGLE_CLIENT_IDS: ${DJANGO_GOOGLE_CLIENT_IDS:-}
     volumes:
       - ./data/django:/data
       # The push key (deploy/.env.example). Create deploy/secrets/ yourself first, or Docker makes it owned by root.

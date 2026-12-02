@@ -1001,7 +1001,8 @@ export default {
   web: {
     title: 'Fletchr for coaches',
     forgot: 'Forgot your password? Reset it in the app.',
-    google: 'Signed up with Google? Google sign-in is not available in the browser yet.',
+    googleNoAccount: 'There is no account for this Google sign-in. Register in the app with your invite code first.',
+    googleUnavailable: 'Google sign-in could not be loaded. An ad or tracking blocker in the browser may stop it.',
     signOut: 'Sign out',
     signOutMessage: 'Sign out in this browser?',
     teams: 'Teams',

@@ -62,8 +62,17 @@ export class WebSession {
   }
 
   /** Null when signed in; otherwise the server's error body. Throws when the server cannot be reached. */
-  async signIn(email: string, password: string): Promise<unknown | null> {
-    const response = await this.post('/api/token/', { email, password })
+  signIn(email: string, password: string): Promise<unknown | null> {
+    return this.signInAt('/api/token/', { email, password })
+  }
+
+  /** As `signIn`, with the ID token Google Identity Services hands the page. Only an account linked to Google signs in. */
+  signInWithGoogle(idToken: string): Promise<unknown | null> {
+    return this.signInAt('/api/auth/google/', { id_token: idToken })
+  }
+
+  private async signInAt(path: string, credentials: object): Promise<unknown | null> {
+    const response = await this.post(path, credentials)
     const body = (await response.json().catch(() => ({}))) as { access?: string }
     if (!response.ok || !body.access) return body
     this.access = body.access

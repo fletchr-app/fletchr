@@ -59,12 +59,17 @@ from .serializers import (
 logger = logging.getLogger("core")
 
 
-@extend_schema(responses=inline_serializer("Health", {"status": serializers.CharField(), "version": serializers.CharField(), "min_app_version": serializers.CharField(), "push": serializers.BooleanField(help_text="Whether the server can send push notifications")}))
+def google_web_client_id() -> str:
+    """The first of DJANGO_GOOGLE_CLIENT_IDS is the web client (the phone's plugin asks for a token for it as well)."""
+    return settings.GOOGLE_CLIENT_IDS[0] if settings.GOOGLE_CLIENT_IDS else ""
+
+
+@extend_schema(responses=inline_serializer("Health", {"status": serializers.CharField(), "version": serializers.CharField(), "min_app_version": serializers.CharField(), "push": serializers.BooleanField(help_text="Whether the server can send push notifications"), "google_client_id": serializers.CharField(help_text="The Google web client ID for sign-in in the browser; empty when this server offers no Google sign-in")}))
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
     return Response(
-        {"status": "ok", "version": settings.SPECTACULAR_SETTINGS["VERSION"], "min_app_version": settings.MIN_APP_VERSION, "push": fcm.available()}
+        {"status": "ok", "version": settings.SPECTACULAR_SETTINGS["VERSION"], "min_app_version": settings.MIN_APP_VERSION, "push": fcm.available(), "google_client_id": google_web_client_id()}
     )
 
 
