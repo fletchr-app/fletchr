@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:47+0100\n"
+"POT-Creation-Date: 2026-12-02 08:46+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -38,34 +38,34 @@ msgstr "Nur Trainer können die Abzeichen eines Teams ändern"
 msgid "Only the archer's coaches in this team can award this badge"
 msgstr "Nur die Trainer des Schützen in diesem Team können dieses Abzeichen vergeben"
 
-#: checklists/serializers.py:29
+#: checklists/serializers.py:31
 msgid "An item needs a title"
 msgstr "Ein Punkt braucht einen Titel"
 
-#: checklists/serializers.py:41
+#: checklists/serializers.py:43
 #, python-format
 msgid "A choice needs between 2 and %(n)s different options"
 msgstr "Eine Auswahl braucht 2 bis %(n)s verschiedene Möglichkeiten"
 
-#: checklists/serializers.py:55
+#: checklists/serializers.py:57
 msgid "A section needs a title"
 msgstr "Ein Abschnitt braucht einen Titel"
 
-#: checklists/serializers.py:71
+#: checklists/serializers.py:73
 #, python-format
 msgid "A checklist can have %(n)s sections at most"
 msgstr "Eine Checkliste hat höchstens %(n)s Abschnitte"
 
-#: checklists/serializers.py:73
+#: checklists/serializers.py:75
 #, python-format
 msgid "A checklist can have %(n)s items at most"
 msgstr "Eine Checkliste hat höchstens %(n)s Punkte"
 
-#: checklists/serializers.py:77
+#: checklists/serializers.py:79
 msgid "The checklist changed meanwhile; open it again"
 msgstr "Die Checkliste wurde inzwischen geändert; öffne sie neu"
 
-#: checklists/serializers.py:137
+#: checklists/serializers.py:161
 msgid "A checklist needs a name"
 msgstr "Eine Checkliste braucht einen Namen"
 
@@ -337,35 +337,43 @@ msgstr "Sicherheitsregeln auf dem Platz"
 msgid "Range rules of the club"
 msgstr "Platzordnung des Vereins"
 
-#: checklists/views.py:40
+#: checklists/views.py:45
 msgid "Choose a badge of this team"
 msgstr "Wähle ein Abzeichen dieses Teams"
 
-#: checklists/views.py:51
+#: checklists/views.py:56
 msgid "Only coaches can change the checklists of a team"
 msgstr "Nur Trainer können die Checklisten eines Teams ändern"
 
-#: checklists/views.py:77
+#: checklists/views.py:82
 msgid "This checklist was deleted"
 msgstr "Diese Checkliste wurde gelöscht"
 
-#: checklists/views.py:86
+#: checklists/views.py:91
 msgid "Only the archer's coaches can change this checklist"
 msgstr "Nur die Trainer des Schützen können diese Checkliste ändern"
 
-#: checklists/views.py:181
+#: checklists/views.py:191
+msgid "The PDF may be at most 10 MB"
+msgstr "Das PDF darf höchstens 10 MB groß sein"
+
+#: checklists/views.py:193
+msgid "This is not a PDF"
+msgstr "Das ist kein PDF"
+
+#: checklists/views.py:264
 msgid "Give a number"
 msgstr "Gib eine Zahl an"
 
-#: checklists/views.py:187
+#: checklists/views.py:270
 msgid "Give a date and time"
 msgstr "Gib Datum und Uhrzeit an"
 
-#: checklists/views.py:214
+#: checklists/views.py:297
 msgid "Only the archer's coaches can assign a checklist"
 msgstr "Nur die Trainer des Schützen können eine Checkliste zuweisen"
 
-#: checklists/views.py:260
+#: checklists/views.py:343
 msgid "Choose one of the options"
 msgstr "Wähle eine der Möglichkeiten"
 
@@ -555,26 +563,26 @@ msgstr ""
 "Diese E-Mail-Adresse hat schon ein Konto. Bitte einen Admin, es mit deiner Google-Anmeldung zu "
 "verbinden."
 
-#: core/transfer.py:150
+#: core/transfer.py:152
 msgid "Source and target are the same account"
 msgstr "Quelle und Ziel sind dasselbe Konto"
 
-#: core/transfer.py:153
+#: core/transfer.py:155
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr "%(email)s ist ein Profil ohne Konto oder ein Admin der Seite"
 
-#: core/transfer.py:155
+#: core/transfer.py:157
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr "%(email)s ist deaktiviert"
 
-#: core/transfer.py:159
+#: core/transfer.py:161
 #, python-format
 msgid "%(email)s already has data (%(what)s). Only an account without data can receive one."
 msgstr "%(email)s hat schon Daten (%(what)s). Nur ein Konto ohne Daten kann eines übernehmen."
 
-#: core/transfer.py:178
+#: core/transfer.py:180
 #, python-format
 msgid "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one of them first."
 msgstr "Beide sind in %(team)s, mit verschiedenen Rollen (%(a)s und %(b)s). Ändere zuerst eine davon."

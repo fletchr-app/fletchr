@@ -12,11 +12,11 @@ const json = (status: number, body: unknown = {}) => new Response(JSON.stringify
 const ME = 5;
 
 const template: ChecklistTemplate = {
-  id: 3, team: 1, name: 'New archers', description: '', created_at: 't', updated_at: 't',
+  id: 3, team: 1, name: 'New archers', description: '', pdf: null, created_at: 't', updated_at: 't',
   sections: [{ key: 'l1', title: 'Lesson 1', text: '', items: [{ key: 'line', title: 'Line', kind: 'tick', description: '', options: [] }, { key: 'bow', title: 'Bow', kind: 'choice', description: '', options: ['RH', 'LH'] }] }],
 };
 const list = (uid: string, extra: Partial<Checklist> = {}): Checklist => ({
-  uid, team: 1, archer: 7, archer_name: 'Ann', template: 3, name: 'New archers', description: '', sections: template.sections, entries: [], notes: [],
+  uid, team: 1, archer: 7, archer_name: 'Ann', template: 3, name: 'New archers', description: '', pdf: null, sections: template.sections, entries: [], notes: [],
   assigned_by: ME, assigned_by_name: 'Me', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z', finished_at: null, done: 0, total: 2, ...extra,
 });
 

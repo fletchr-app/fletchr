@@ -4,7 +4,9 @@ import { addBeforeSignOut, useAuth } from '@/composables/useAuth';
 import { useKeyedStore } from '@/composables/useKeyedStore';
 import { useLog } from '@/composables/useLog';
 import { useOnReconnect } from '@/composables/useOnReconnect';
+import { t } from '@/i18n';
 import type { ChecklistTemplate } from '@/lib/checklist';
+import { keepChecklistPdfs, openChecklistPdf, type PdfDocument } from '@/lib/checklist-pdf';
 import { type ChecklistAction, type ChecklistsState, type ChecklistWrite, EMPTY_CHECKLISTS, type NewChecklistWrite, reduceChecklists, shownList, shownListsOf } from '@/lib/checklist-store';
 import { drainChecklists, pullChecklists, sendChecklistWrite } from '@/lib/checklist-sync';
 import { dataStore } from '@/lib/local-store';
@@ -77,6 +79,7 @@ async function pull() {
       fullPullDone = true;
       offline.value = false;
       dispatch({ type: 'pulled', ...result });
+      void keepChecklistPdfs(pdfIds(current));
     }
   } finally {
     pulling = false;
@@ -121,10 +124,23 @@ function assign(template: ChecklistTemplate, archer: number, archerName: string)
   return uid;
 }
 
+/** The PDFs the lists and templates on the phone point to. */
+const pdfIds = (s: ChecklistsState) => [...s.lists, ...s.templates].flatMap((x) => (x.pdf ? [x.pdf.id] : []));
+
+/** Open a list's or a template's PDF in the phone's viewer, fetched once and kept. Answers an error text, or null. */
+async function openPdf(doc: PdfDocument): Promise<string | null> {
+  const result = await openChecklistPdf(doc, async () => {
+    const { data } = await api.GET('/api/checklist-documents/{document_id}/file/', { params: { path: { document_id: doc.id } }, parseAs: 'blob' });
+    return (data as Blob | undefined) ?? null;
+  });
+  return result === 'opened' ? null : t(result === 'offline' ? 'checklist.pdfOffline' : 'checklist.pdfFailed');
+}
+
 /** Forget the copy on the phone, file included; writes still waiting stay. */
 async function remove() {
   const key = storageKey.value;
   const kept = current.writes;
+  void keepChecklistPdfs(null);
   if (kept.length > 0) return dispatch({ type: 'load', state: { ...EMPTY_CHECKLISTS, writes: kept } });
   keyed.hold();
   dispatch({ type: 'reset' });
@@ -165,6 +181,7 @@ export function useChecklists() {
     listsOf: (archer: number) => computed(() => shownListsOf(state.value, archer, me.value)),
     refreshList,
     refreshArcher,
+    openPdf,
     pull,
     assign,
     tick: (uid: string, item: string, done: boolean, value: string) => write({ kind: 'entry', uid, item, done, value }),

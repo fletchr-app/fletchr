@@ -3,6 +3,7 @@ import type { components } from './api-types.ts';
 
 export type Checklist = components['schemas']['Checklist'];
 export type ChecklistTemplate = components['schemas']['ChecklistTemplate'];
+export type ChecklistDocument = components['schemas']['ChecklistDocument'];
 export type ChecklistSection = components['schemas']['ChecklistSectionView'];
 export type ChecklistItem = components['schemas']['ChecklistItemView'];
 export type ChecklistEntry = components['schemas']['ChecklistEntry'];
@@ -146,4 +147,17 @@ export function gridOf(lists: Checklist[]) {
   return [...newest.values()]
     .sort((a, b) => a.archer_name.localeCompare(b.archer_name))
     .map((l) => ({ list: l, answers: entriesByItem(l) }));
+}
+
+/** The size of a PDF in MB with one decimal, at least 0.1. */
+export const megabytes = (bytes: number): number => Math.max(0.1, Math.round(bytes / 104857.6) / 10);
+
+/** A file name for the PDF on the phone: the name as uploaded without characters a file name cannot have, ending in .pdf. */
+export function pdfFileName(name: string): string {
+  const base = name
+    .replace(/\.pdf$/i, '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_')
+    .trim()
+    .slice(0, 100);
+  return `${base && !/^\.+$/.test(base) ? base : 'checklist'}.pdf`;
 }

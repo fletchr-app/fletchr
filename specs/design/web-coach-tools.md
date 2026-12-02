@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics)
-Issues: #196, #203, #194 (badges), #206 (statistics); builds on #178 (checklists)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template)
+Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -103,6 +103,13 @@ Plan: [2026-12-01-web-team-stats.md](../plans/2026-12-01-web-team-stats.md). Sta
 - **Units**: `ScoreChart` and `GroupTrend` read `useUnits`, which pulls in Capacitor through `useAuth`. The unit system is a prop there now (the phone passes `useUnits`); the browser takes the units of the coach's own profile (`/api/me/`, already read by the shell), metric before it is read.
 - **Chart**: with 5 to 20 archers a colour each cannot be told apart, so all lines are grey and the archer picked (a click on a line or on the name in the averages table) is drawn in the series colour with the name at the end.
 - Read only, nothing written. Logic in `src/lib/team-stats.ts` (tints, the chart's range and lines), pages `TeamStatsPage` and `ArcherStatsPage`, chart `TeamTrendChart.vue` (browser only).
+
+## Checklist PDF (#209, decided 2026-12-01)
+
+The club's own PDF on a checklist template (stage 3 of #178, [checklists-and-badges.md](checklists-and-badges.md#pdf)), not a PDF made from a list. Plan: [2026-12-01-checklist-pdf.md](../plans/2026-12-01-checklist-pdf.md).
+
+- **Template editor**: a "PDF" row in the left column (the shared `ChecklistPdfRow`, also in the app's editor): upload, replace, remove, at once and apart from saving, only on a saved template. The name is a link to the file in a new tab (a plain link, which no popup blocker stops); the link opens for an hour and the page fetches it again every 45 minutes.
+- No print view and no PDF from a list in the browser.
 
 ## Testing
 

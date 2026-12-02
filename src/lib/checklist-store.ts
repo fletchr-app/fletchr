@@ -127,7 +127,7 @@ function assigned(w: Extract<ChecklistWrite, { kind: 'assign' }>, me: number): C
   const t = w.template;
   return {
     uid: w.uid, team: t.team, archer: w.archer, archer_name: w.archer_name, template: t.id, name: t.name, description: t.description ?? '',
-    sections: t.sections, entries: [], notes: [], assigned_by: me, assigned_by_name: '', created_at: w.at, updated_at: w.at, finished_at: null,
+    pdf: t.pdf ?? null, sections: t.sections, entries: [], notes: [], assigned_by: me, assigned_by_name: '', created_at: w.at, updated_at: w.at, finished_at: null,
     done: 0, total: itemCount(t.sections),
   };
 }

@@ -1,6 +1,6 @@
 # Checklists and badges
 
-Status: stages 1, 2 and 4 implemented (templates and lists, ticking offline, badges); PDF planned
+Status: implemented (templates and lists, ticking offline, badges, the PDF on a template)
 Issues: #178 (checklists), #194 (badges); homework (#177) stays a separate feature
 Date: 2026-11-30
 
@@ -65,9 +65,12 @@ Following the pattern of evaluations (offline-sync.md):
 
 ## PDF
 
-- New file kind on the server for documents: PDF only, size limit **[proposed: 10 MB]**, the content checked (starts with `%PDF`), stored like photos and videos (local disk or S3, [media-and-video-player.md](media-and-video-player.md)), served only to those who may read the list.
-- The template holds the file; assigned lists point to the same file. Replacing the template's PDF changes it for new lists only (copy on assignment); the old file is kept while lists use it.
-- The archer opens it in the system's PDF viewer **[check: Capacitor `FileOpener` or `Browser` with a signed URL]**; once opened it is kept on the phone to read offline.
+Built 2026-12-01 (#209, plan [2026-12-01-checklist-pdf.md](../plans/2026-12-01-checklist-pdf.md)).
+
+- `ChecklistDocument` (team, file, name as uploaded, size): PDF only, at most 10 MB, the content checked (starts with `%PDF-`), stored like photos and videos (local disk or S3, [media-and-video-player.md](media-and-video-player.md)) under `checklists/<team>/<id>.pdf`. Read by the coaches of the team and by whoever may read a list with it (`GET /api/checklist-documents/<id>/file/`, sign-in header or a signed link for an hour, as photos).
+- The template holds the file (`POST`/`DELETE /api/checklist-templates/<id>/pdf/`, coaches of the team, at once and apart from saving the template); a list takes the template's file when assigned. Replacing or removing the template's PDF changes it for new lists only; a file goes, row and file, when no template and no list points to it any more (also after a cascade, such as an account deletion).
+- Upload and replace in the template editor, in the app and in the browser (a file field; the WebView answers it with the system file picker).
+- The archer and the coach open it from the list in the phone's PDF viewer (`@capawesome-team/capacitor-file-opener`, through the app's FileProvider, no new permission). It is fetched once with the sign-in header and kept in the app's folder (`checklist-pdf/<id>/<name>.pdf`, the viewer shows the name), so it opens offline afterwards; files no list or template on the phone uses go after a sync and at sign-out.
 - Export of the archer's data: their lists with entries and texts, and their badges; the PDF is the club's, not in the export. Deleting the archer deletes their lists and awards.
 
 ## Push

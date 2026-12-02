@@ -21,6 +21,8 @@ DE = {
     "The checklist changed meanwhile; open it again": "Die Checkliste wurde inzwischen geändert; öffne sie neu",
     "A checklist needs a name": "Eine Checkliste braucht einen Namen",
     "Only coaches can change the checklists of a team": "Nur Trainer können die Checklisten eines Teams ändern",
+    "The PDF may be at most 10 MB": "Das PDF darf höchstens 10 MB groß sein",
+    "This is not a PDF": "Das ist kein PDF",
     "Only the archer's coaches can change this checklist": "Nur die Trainer des Schützen können diese Checkliste ändern",
     "Give a number": "Gib eine Zahl an",
     "Only the archer's coaches can assign a checklist": "Nur die Trainer des Schützen können eine Checkliste zuweisen",

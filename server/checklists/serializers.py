@@ -5,7 +5,9 @@ from rest_framework import serializers
 
 from core.models import Profile, display_name
 
-from .models import Checklist, ChecklistEntry, ChecklistNote, ChecklistTemplate
+from media.files import sign_link
+
+from .models import Checklist, ChecklistDocument, ChecklistEntry, ChecklistNote, ChecklistTemplate
 
 MAX_SECTIONS = 30
 MAX_ITEMS = 200
@@ -116,12 +118,34 @@ class ChecklistSectionViewSerializer(serializers.Serializer):
     items = ChecklistItemViewSerializer(many=True)
 
 
+def document_url(request, document) -> str:
+    """A link that opens the PDF for an hour, for whoever asks (a new browser tab cannot send the sign-in header)."""
+    return request.build_absolute_uri(f"/api/checklist-documents/{document.pk}/file/?token={sign_link(document.pk, request.user.pk)}")
+
+
+class ChecklistDocumentSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField(help_text="Opens for an hour; the file route also takes the sign-in header")
+
+    class Meta:
+        model = ChecklistDocument
+        fields = ["id", "name", "size", "url"]
+
+    def get_url(self, document) -> str:
+        request = self.context.get("request")
+        return document_url(request, document) if request else ""
+
+
+class ChecklistDocumentUploadSerializer(serializers.Serializer):
+    file = serializers.FileField(help_text="A PDF, at most 10 MB")
+
+
 class ChecklistTemplateSerializer(serializers.ModelSerializer):
     sections = ChecklistSectionViewSerializer(many=True, read_only=True)
+    pdf = ChecklistDocumentSerializer(read_only=True, allow_null=True, help_text="The club's PDF, or null")
 
     class Meta:
         model = ChecklistTemplate
-        fields = ["id", "team", "name", "description", "badge", "sections", "created_at", "updated_at"]
+        fields = ["id", "team", "name", "description", "badge", "pdf", "sections", "created_at", "updated_at"]
         extra_kwargs = {"badge": {"help_text": "The team's badge offered when a list is complete, or null"}}
 
 
@@ -180,11 +204,12 @@ class ChecklistSerializer(serializers.ModelSerializer):
     assigned_by_name = serializers.SerializerMethodField()
     done = serializers.SerializerMethodField(help_text="Items answered")
     total = serializers.SerializerMethodField(help_text="Items in the list")
+    pdf = ChecklistDocumentSerializer(read_only=True, allow_null=True, help_text="The template's PDF when the list was assigned, or null")
 
     class Meta:
         model = Checklist
         fields = [
-            "uid", "team", "archer", "archer_name", "template", "name", "description", "sections", "entries", "notes",
+            "uid", "team", "archer", "archer_name", "template", "name", "description", "pdf", "sections", "entries", "notes",
             "assigned_by", "assigned_by_name", "created_at", "updated_at", "finished_at", "done", "total",
         ]
 
