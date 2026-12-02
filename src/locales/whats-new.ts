@@ -5,6 +5,27 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.34.0',
+    en: [
+      'Checklists: coaches build checklists for their team and assign them to archers. Ticking works without a connection too.',
+      "Ready-made templates: a beginners' course in six lessons and the technique form, as a start for your own checklists and forms.",
+      "A PDF on a checklist: your club's booklet or handout, opened on the phone, offline after the first time.",
+      'Badges: coaches award their own badges. They show on the profile and next to the name, with a notification.',
+      'Achievements: Fletchr awards achievements for sessions, arrows, the first gold, 10 and X, competitions and streaks.',
+      'Team page for coaches: one team on one page, switch teams at the top.',
+      'For coaches at a computer: app.fletchr.de/web has checklists, evaluations, badges, statistics, members and the schedule. Sign in with email and password.',
+    ],
+    de: [
+      'Checklisten: Coaches bauen Checklisten für ihr Team und weisen sie Schützen zu. Abhaken geht auch ohne Verbindung.',
+      'Fertige Vorlagen: ein Anfängerkurs in sechs Lektionen und der Technikbogen, als Start für eigene Checklisten und Bewertungsbögen.',
+      'PDF an der Checkliste: ein Heft oder Handout des Vereins, auf dem Handy zu öffnen, nach dem ersten Mal auch offline.',
+      'Abzeichen: Coaches vergeben eigene Abzeichen. Sie stehen auf dem Profil und neben dem Namen, mit Benachrichtigung.',
+      'Erfolge: Fletchr vergibt Erfolge für Trainings, Pfeile, die erste Gold, 10 und X, Wettkämpfe und Serien.',
+      'Team-Seite für Coaches: ein Team auf einer Seite, oben wechselst du das Team.',
+      'Für Coaches am Rechner: Unter app.fletchr.de/web gibt es Checklisten, Bewertungen, Abzeichen, Statistik, Mitglieder und den Trainingsplan. Du meldest dich mit E-Mail und Passwort an.',
+    ],
+  },
+  {
     version: '0.33.0',
     en: ['Read scores aloud: the phone says each arrow and, on confirm, the end and the total. Turn it on in Settings, Training.'],
     de: ['Ringe ansagen: Das Handy sagt jeden Pfeil an und beim Bestätigen die Passe und die Gesamtsumme. Einschalten unter Einstellungen, Training.'],

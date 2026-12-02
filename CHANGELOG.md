@@ -4,6 +4,8 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.34.0 (2026-12-02)
+
 - **Coach tools in the browser: schedule** (#204): a "Schedule" area per team. The month with every training written in its day (competitions and camps coloured, cancelled ones struck through, a camp on each of its days). A click on a training opens it on the right: open its page, move it, cancel it or take that back; a one-off is changed in full or deleted. A click on a free spot of a day adds a competition, camp or extra training there. The weekly trainings as a table with a form; when later trainings are in use, new times apply "from this day" as in the app. The training page shows who took part and the notes, photos and videos of it, read only. Server: the page policy of the browser tools allows photos and videos from the S3 bucket when one is set.
 
 - **Coach tools in the browser: members** (#205): a "Members" area per team. The members as a table; admins change roles in the row and remove members, both after a question, and manage invites (create, copy the text, cancel). Every coach adds archers without an account, one name after the other with Enter or as a pasted list (names already in the team and doubles are left out), and edits them (name, date of birth, hand, eye), makes a handover code or deletes them. An archer without an account can no longer be removed from the team, in the app either: removed, nobody could see the profile or its sessions any more; it is deleted instead. Server: the member answer carries date of birth, hand and eye of such a profile; removing one answers 409.
