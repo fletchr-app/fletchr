@@ -1935,6 +1935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team_id}/stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description For coaches (the browser's coach tools): the arrows of each archer week by week and their latest session; with the
+         *     team's ranking switch also the average per arrow on one face and distance week by week.
+         */
+        get: operations["teams_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/token/": {
         parameters: {
             query?: never;
@@ -4370,6 +4390,48 @@ export interface components {
         };
         TeamNameRequest: {
             name: string;
+        };
+        TeamStats: {
+            /** @description The Mondays of the period, oldest first */
+            weeks: string[];
+            tz: string;
+            /** @description The team's ranking switch: without it there are no averages */
+            ranking: boolean;
+            face: string | null;
+            distance_m: string | null;
+            /** @description Points of the best ring of the chosen face */
+            max_value: number | null;
+            /** @description Faces and distances to pick from, most arrows first; empty when the ranking is off */
+            choices: components["schemas"]["RankingChoice"][];
+            /** @description By name */
+            rows: components["schemas"]["TeamStatsRow"][];
+        };
+        TeamStatsRow: {
+            user_id: number;
+            name: string;
+            managed: boolean;
+            /** @description Their latest session the viewer may see, any time */
+            last_session: components["schemas"]["TeamStatsSession"] | null;
+            /** @description All arrows in the period, scored or not */
+            arrows: number;
+            /** @description Arrows per week, in the order of `weeks` */
+            weeks: number[];
+            /** @description Scored arrows on the chosen face and distance; null when the ranking is off */
+            scored_arrows: number | null;
+            /**
+             * Format: double
+             * @description Average points per arrow in the period on the chosen face and distance; null without scored arrows or when the ranking is off
+             */
+            average: number | null;
+            /** @description The average per week (null in a week without scored arrows); null when the ranking is off */
+            averages: (number | null)[] | null;
+        };
+        TeamStatsSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            started_at: string;
+            type: string;
         };
         /** @description The form with its newest version. */
         Template: {
@@ -8413,6 +8475,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RosterMember"][];
+                };
+            };
+        };
+    };
+    teams_stats_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Distance for the averages; needed with face */
+                distance_m?: number;
+                /** @description Slug of the face for the averages; default: the one shot most */
+                face?: string;
+                /** @description IANA time zone that decides which day a session falls on; default UTC */
+                tz?: string;
+                /** @description How many weeks up to the current one, 1 to 52; default 12 */
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamStats"];
                 };
             };
         };

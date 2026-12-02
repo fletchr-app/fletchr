@@ -34,7 +34,9 @@ from .arrow_stats import compute_arrow_stats
 from .ranking import compute_ranking
 from .social import social_for
 from .stats import compute_stats, spot_radius_cm
+from .team_stats import compute_team_stats, first_week
 from .serializers import (
+    TeamStatsSerializer,
     ArcherOverviewSerializer,
     ArrowStatsGroupSerializer,
     PositionsSerializer,
@@ -581,6 +583,66 @@ class TeamRankingView(APIView):
         volume = VolumeEntry.objects.filter(session__in=sessions, session__started_at__gte=since).values_list("session__owner_id", "arrow_count")
         result = compute_ranking(listed, list(shots), list(volume), face, distance)
         return Response(RankingSerializer({"days": days, **result}).data)
+
+
+class TeamStatsView(APIView):
+    """For coaches (the browser's coach tools): the arrows of each archer week by week and their latest session; with the
+    team's ranking switch also the average per arrow on one face and distance week by week."""
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("weeks", int, description="How many weeks up to the current one, 1 to 52; default 12"),
+            OpenApiParameter("tz", str, description="IANA time zone that decides which day a session falls on; default UTC"),
+            OpenApiParameter("face", str, description="Slug of the face for the averages; default: the one shot most"),
+            OpenApiParameter("distance_m", float, description="Distance for the averages; needed with face"),
+        ],
+        responses=TeamStatsSerializer,
+    )
+    def get(self, request, team_id):
+        team = Team.objects.filter(pk=team_id, memberships__user=request.user).first()
+        if team is None:
+            raise NotFound()
+        if not is_coach_in(request.user, team):
+            raise PermissionDenied(gettext("Only coaches can see the team overview"))
+        params = request.query_params
+        try:
+            weeks = int(params.get("weeks", 12))
+            distance = Decimal(params["distance_m"]).quantize(Decimal("0.1")) if "distance_m" in params else None
+        except (ValueError, ArithmeticError):
+            raise ValidationError(gettext("weeks and distance_m must be numbers"))
+        if not 1 <= weeks <= 52:
+            raise ValidationError({"weeks": gettext("Between 1 and 52")})
+        try:
+            tz = ZoneInfo(params.get("tz", "UTC"))
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValidationError({"tz": gettext("Unknown time zone")})
+        face = params.get("face")
+        if (face is None) != (distance is None):
+            raise ValidationError(gettext("Give face and distance_m together"))
+        if face is not None and get_face(face) is None:
+            raise ValidationError({"face": gettext("Unknown target face")})
+
+        now = timezone.now()
+        since = datetime.combine(first_week(now, tz, weeks), time.min, tz)
+        members = (
+            TeamMember.objects.filter(team=team)
+            .filter(Q(role=Role.ARCHER) | Q(role__in=COACH_ROLES, also_shoots=True))
+            .select_related("user__profile")
+        )
+        listed = [(m.user_id, display_name(m.user), m.user.is_managed) for m in members]
+        owners = [m[0] for m in listed]
+        sessions = TrainingSession.objects.visible_to(request.user).filter(owner_id__in=owners)
+        latest = members.annotate(last_id=Subquery(sessions.filter(owner=OuterRef("user")).order_by("-started_at").values("id")[:1]))
+        found = TrainingSession.objects.in_bulk([m.last_id for m in latest if m.last_id])
+        last = {s.owner_id: (s.pk, s.started_at, s.type) for s in found.values()}
+        shots = Shot.objects.filter(end__session__in=sessions, end__session__started_at__gte=since).values_list(
+            "end__session__owner_id", "end__session__started_at", "end__face", "end__distance_m", "value", "is_miss"
+        )
+        volume = VolumeEntry.objects.filter(session__in=sessions, session__started_at__gte=since).values_list(
+            "session__owner_id", "session__started_at", "arrow_count"
+        )
+        result = compute_team_stats(listed, last, list(shots), list(volume), now, tz, weeks, face, distance, team.show_ranking)
+        return Response(TeamStatsSerializer({"tz": str(tz), "ranking": team.show_ranking, **result}).data)
 
 
 class ArrowStatsView(APIView):

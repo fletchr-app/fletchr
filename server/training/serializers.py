@@ -566,6 +566,37 @@ class RankingSerializer(serializers.Serializer):
     rows = RankingRowSerializer(many=True, help_text="Most arrows first")
 
 
+class TeamStatsSessionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    started_at = serializers.DateTimeField()
+    type = serializers.CharField()
+
+
+class TeamStatsRowSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+    name = serializers.CharField()
+    managed = serializers.BooleanField()
+    last_session = TeamStatsSessionSerializer(allow_null=True, help_text="Their latest session the viewer may see, any time")
+    arrows = serializers.IntegerField(help_text="All arrows in the period, scored or not")
+    weeks = serializers.ListField(child=serializers.IntegerField(), help_text="Arrows per week, in the order of `weeks`")
+    scored_arrows = serializers.IntegerField(allow_null=True, help_text="Scored arrows on the chosen face and distance; null when the ranking is off")
+    average = serializers.FloatField(allow_null=True, help_text="Average points per arrow in the period on the chosen face and distance; null without scored arrows or when the ranking is off")
+    averages = serializers.ListField(
+        child=serializers.FloatField(allow_null=True), allow_null=True, help_text="The average per week (null in a week without scored arrows); null when the ranking is off"
+    )
+
+
+class TeamStatsSerializer(serializers.Serializer):
+    weeks = serializers.ListField(child=serializers.DateField(), help_text="The Mondays of the period, oldest first")
+    tz = serializers.CharField()
+    ranking = serializers.BooleanField(help_text="The team's ranking switch: without it there are no averages")
+    face = serializers.CharField(allow_null=True)
+    distance_m = serializers.CharField(allow_null=True)
+    max_value = serializers.IntegerField(allow_null=True, help_text="Points of the best ring of the chosen face")
+    choices = RankingChoiceSerializer(many=True, help_text="Faces and distances to pick from, most arrows first; empty when the ranking is off")
+    rows = TeamStatsRowSerializer(many=True, help_text="By name")
+
+
 class ArrowOffsetSerializer(serializers.Serializer):
     number = serializers.IntegerField(help_text="The number on the arrow")
     shots = serializers.IntegerField(help_text="Numbered shots of this arrow that count (in sessions with at least 6 plotted arrows)")

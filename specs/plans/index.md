@@ -41,4 +41,5 @@ Implementation plans, checklist-style. Files are named `YYYY-MM-DD-topic.md`. Ne
 - [2026-12-01-web-evaluations.md](2026-12-01-web-evaluations.md): evaluation form editor, team table and archer history in the browser, `template` filter on evaluations (#203). **implemented**
 - [2026-12-01-ready-made-templates.md](2026-12-01-ready-made-templates.md): ready-made beginners' course and shooting technique form for new checklists and forms, app and browser (#202). **implemented**, no-form hint not checked on a phone
 - [2026-12-01-achievements.md](2026-12-01-achievements.md): automatic achievements from logged sessions (look first, then server and app), after the coach badges. **implemented**
+- [2026-12-01-web-team-stats.md](2026-12-01-web-team-stats.md): team statistics in the browser, arrows per week, averages with the ranking switch, archer page, `GET /api/teams/<id>/stats/` (#206). **implemented**
 - [2026-12-01-checklist-pdf.md](2026-12-01-checklist-pdf.md): the club's PDF on a checklist template, upload in the browser and the app, opened in the phone's viewer and kept offline (#178 stage 3, #209). **implemented**

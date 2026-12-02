@@ -168,6 +168,16 @@ def r_ranking(c, w):
     return next(r for r in res.data["rows"] if r["user_id"] == w["club"]["archer1"].pk)["arrows"]
 
 
+def r_team_stats(c, w):
+    res = c.get(f"/api/teams/{w['club']['a'].pk}/stats/", {"weeks": 52})
+    if res.status_code != 200:
+        return 0
+    row = next(r for r in res.data["rows"] if r["user_id"] == w["club"]["archer1"].pk)
+    last = row["last_session"] and row["last_session"]["id"]
+    assert last in (None, str(w["S"].pk)), "the last session of the team statistics is a private one"
+    return row["arrows"]
+
+
 def r_media_list(c, w):
     ids = [x["id"] for x in c.get("/api/media/", {"owner": w["club"]["archer1"].pk}).data]
     return {labels_of_clips(w)[i] for i in ids}
@@ -236,6 +246,7 @@ COUNT_ROUTES = {
 COACH_COUNT_ROUTES = {  # for coaches only: the owner is an archer and gets 403
     "api/teams/<int:team_id>/overview/": (r_overview, lambda viewer: arrows_and_volume_seen("coach") if viewer == "coach" else 0),
     "api/teams/<int:team_id>/ranking/": (r_ranking, lambda viewer: arrows_and_volume_seen("coach") if viewer == "coach" else 0),
+    "api/teams/<int:team_id>/stats/": (r_team_stats, lambda viewer: arrows_and_volume_seen("coach") if viewer == "coach" else 0),
 }
 # Routes that carry no training data of another person, and why. A new route lands here or in the matrix above.
 NO_TRAINING_DATA = {

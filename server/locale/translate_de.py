@@ -40,6 +40,7 @@ DE = {
     "Only team admins can change the team": "Nur Team-Admins können das Team ändern",
     "The ranking is switched off for this team": "Die Rangliste ist für dieses Team ausgeschaltet",
     "days and distance_m must be numbers": "days und distance_m müssen Zahlen sein",
+    "weeks and distance_m must be numbers": "weeks und distance_m müssen Zahlen sein",
     "Give a name or show_ranking": "Gib einen Namen oder show_ranking an",
     "owner must be a number": "owner muss eine Zahl sein",
     "Between 1 and 365": "Zwischen 1 und 365",

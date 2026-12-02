@@ -41,6 +41,7 @@ async function askSignOut() {
           <RouterLink :to="{ name: 'checklists', params: { team: team.id } }" class="web-link">{{ t('web.checklists') }}</RouterLink>
           <RouterLink :to="{ name: 'evaluations', params: { team: team.id } }" class="web-link">{{ t('web.evaluations') }}</RouterLink>
           <RouterLink :to="{ name: 'badges', params: { team: team.id } }" class="web-link">{{ t('web.badges') }}</RouterLink>
+          <RouterLink :to="{ name: 'team-stats', params: { team: team.id } }" class="web-link">{{ t('webStats.title') }}</RouterLink>
         </section>
       </template>
       <div class="web-side-foot">

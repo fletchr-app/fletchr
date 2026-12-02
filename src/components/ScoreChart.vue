@@ -4,9 +4,9 @@ import { computed, ref } from 'vue'
 
 import DistributionBars from '@/components/DistributionBars.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
-import { useUnits } from '@/composables/useUnits'
 import type { components } from '@/lib/api-types'
 import { scoreDomain } from '@/lib/chart'
+import { formatDistance, type Units } from '@/lib/units'
 
 type Group = components['schemas']['ScoreStats']
 
@@ -19,7 +19,6 @@ const MAX_POINTS = 30
 const MARKERS_UP_TO = 12 // more points than this and only the touched and the latest one get a dot
 
 const { locale } = useI18n()
-const { formatDistance } = useUnits()
 const date = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y!, m! - 1, d).toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
@@ -28,8 +27,8 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 
 // How one face at one distance went: the average points per arrow in each session, as a line. A filled
 // dot is a practice session, a ring a competition. Each face and distance gets its own chart, because
-// points on different faces cannot be compared.
-const props = defineProps<{ group: Group; heatmapTo?: string }>()
+// points on different faces cannot be compared. The units come from outside, so the browser's coach tools can use it too.
+const props = defineProps<{ group: Group; units: Units; heatmapTo?: string }>()
 
 const box = ref<HTMLElement | null>(null)
 const width = useElementWidth(box)
@@ -67,7 +66,7 @@ const hitWidth = computed(() => Math.max(24, plotW.value / points.value.length))
 
 <template>
   <div class="chart-card">
-    <div class="chart-title">{{ group.face_name }} · {{ formatDistance(group.distance_m) }}</div>
+    <div class="chart-title">{{ group.face_name }} · {{ formatDistance(group.distance_m, units) }}</div>
     <div>{{ $t('stats.averageOf', { n: group.arrows, avg: group.average.toFixed(2), max: group.max_value }, group.arrows) }}</div>
     <div>
       {{
