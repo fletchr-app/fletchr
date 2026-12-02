@@ -37,6 +37,7 @@ async function askSignOut() {
       <template v-if="coachedTeams?.length">
         <section v-for="team in coachedTeams" :key="team.id" class="web-team">
           <div class="web-team-name">{{ team.name }}</div>
+          <RouterLink :to="{ name: 'schedule', params: { team: team.id } }" class="web-link">{{ t('schedule.agenda') }}</RouterLink>
           <RouterLink :to="{ name: 'checklists', params: { team: team.id } }" class="web-link">{{ t('web.checklists') }}</RouterLink>
           <RouterLink :to="{ name: 'evaluations', params: { team: team.id } }" class="web-link">{{ t('web.evaluations') }}</RouterLink>
           <RouterLink :to="{ name: 'badges', params: { team: team.id } }" class="web-link">{{ t('web.badges') }}</RouterLink>

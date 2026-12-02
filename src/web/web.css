@@ -282,3 +282,49 @@ button.web-link-button:disabled {
   font-size: 1.15rem;
   margin: 0 0 4px;
 }
+
+/* A table that may be wider than the page scrolls in its own box. */
+.web-scroll-x {
+  overflow-x: auto;
+}
+
+/* Forms with the browser's own fields (time, date, select): a label above each, rows that wrap. */
+.web-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+.web-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+}
+.web-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+}
+.web-field input,
+.web-field select {
+  padding: 8px 10px;
+  border: 1px solid var(--ion-color-medium);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ion-text-color, #000);
+  font: inherit;
+  font-size: 1rem;
+  min-height: 40px;
+}
+.web-field select option {
+  background: var(--ion-background-color, #fff);
+}
+.web-field-wide input {
+  width: 320px;
+}
+.web-field-zone {
+  width: 200px;
+}

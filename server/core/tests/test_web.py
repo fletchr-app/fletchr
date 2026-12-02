@@ -120,6 +120,20 @@ def test_every_path_under_web_is_the_app_with_a_strict_policy(built, client, pat
     assert response["X-Frame-Options"] == "DENY"
 
 
+def test_photos_come_from_this_server_only_without_a_bucket(built, client):
+    with override_settings(S3_BUCKET="", S3_ENDPOINT=""):
+        policy = client.get("/web/")["Content-Security-Policy"]
+    assert "img-src 'self' data: blob:" in policy and "media-src 'self';" in policy
+
+
+def test_with_a_bucket_photos_and_videos_may_come_from_its_endpoint(built, client):
+    with override_settings(S3_BUCKET="fletchr", S3_ENDPOINT="https://s3.example.com/"):
+        policy = client.get("/web/")["Content-Security-Policy"]
+    sources = "'self' https://s3.example.com https://*.s3.example.com"
+    assert f"img-src {sources} data: blob:" in policy and f"media-src {sources};" in policy
+    assert "connect-src 'self';" in policy and "script-src 'self';" in policy
+
+
 def test_without_a_build_the_page_says_so(tmp_path, client):
     with override_settings(WEB_ROOT=tmp_path):
         response = client.get("/web/")

@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template; members, invites and roles)
-Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF), #205 (members); builds on #178 (checklists)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template; members, invites and roles; schedule)
+Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF), #205 (members), #204 (schedule); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -45,11 +45,11 @@ Why: in the browser localStorage is readable by any script on the page, so one X
 
 ## Content Security Policy
 
-Django sends for every answer under `/web/`: `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
+Django sends for every answer under `/web/`: `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 
 - `style-src 'unsafe-inline'` because Ionic's components set inline styles (kept; not tried without).
 - No `unsafe-eval`: checked on the dev stack, sign-in, the shell, an Ionic alert and the texts (vue-i18n 11) run without a CSP report in the console.
-- Media served from S3 (media-and-video-player.md) needs the bucket in `img-src` once the browser shows photos; not in the first scope.
+- **Media from S3** (#204, the training page shows photos and videos): with `DJANGO_S3_BUCKET` set the media routes answer a redirect into the bucket, and the policy checks the target of a redirect too. `img-src` and `media-src` then also allow the origin of `DJANGO_S3_ENDPOINT` and its subdomains (the bucket may be addressed as `bucket.endpoint`). Tested with pytest; not tried against IONOS from a browser yet, because the dev stack stores locally.
 
 ## Structure in the code
 
@@ -122,6 +122,18 @@ Plan: [2026-12-02-web-members.md](../plans/2026-12-02-web-members.md). Members, 
 - **Invites** (admins): a code for a role, the text to copy (with the fletchr.de link only on the official server), cancel.
 - **Server**: the member answer carries date of birth, hand and eye of a profile without an account (only coaches see such profiles), so the table needs one request.
 
+## Schedule (#204, decided 2026-12-02)
+
+Plan: [2026-12-02-web-schedule.md](../plans/2026-12-02-web-schedule.md). The schedule itself: [schedule-and-events.md](schedule-and-events.md).
+
+- **Area "Schedule"** in the sidebar, the month first. Whole weeks, every training written in its day with time and name (competition and camp coloured, cancelled ones struck through, a camp on each of its days), in the browser's time zone (said under the grid; a training planned in another zone says so when opened). The month is in the address (`?month=`), so a reload or the way back from a training keeps it. Asks only for the days of the grid (at most six weeks, the server allows 120 days).
+- **One training** opens in a panel on the right: open its page, move it (start, end, location), cancel it after a question or take that back. A one-off is changed in full (kind, name, times, location) and can be deleted after a question; a training of a weekly slot cannot be deleted (the server says so), only cancelled. A refusal (409, e.g. cancelling a training with notes) shows the server's words in the panel.
+- **A click on a free spot of a day** (or "New event") adds a one-off there: kind, name, start and end (several days for a camp), location; in the browser's time zone.
+- **Weekly trainings**: a table (weekday, time, name, location, runs from/until, pause; ended ones dimmed) with a form under it for a new or a changed one. Changing the times of a slot whose later trainings are in use is refused (409); the form then offers "Change from this day" as the app does: a new slot from that day, the old one ending the day before.
+- **Training page**, read only: who took part (sessions, notes, photos of each, the name links to the archer's statistics), the notes this coach may read (archer, author, when, who can read it) and the photos and videos as a grid; one opens large over the page (a video in the browser's player). Writing a note and putting things into a session stay in the app.
+- No new route on the server; the writes are the app's (`scheduleApi` in `src/web/schedule-api.ts`, as `useSchedule` without the phone's caches). Only the page policy changed (above).
+- **Not now**: copying a season or a week pattern, drag and drop in the month, a week view.
+
 ## Testing
 
 - Server: pytest for the cookie mode of the three token views (sign-in sets the cookie and leaves the token out of the body, refresh rotates from the cookie, no header no cookie, blacklist clears it).
@@ -130,7 +142,7 @@ Plan: [2026-12-02-web-members.md](../plans/2026-12-02-web-members.md). Members, 
 
 ## Not now
 
-- Ticking in the grid, rating in the browser, other areas (schedule), archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
+- Ticking in the grid, rating in the browser, archers in the browser, Google sign-in in the browser, a narrow layout, drag and drop in the editor, a PWA.
 - Achievements (#213, decided 2026-12-01): no browser view. They motivate archers, nobody awards or takes one back, and a coach already sees them in the app on the profile and on the sessions.
 
 ## Open
