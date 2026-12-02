@@ -438,7 +438,7 @@ class MemberListView(generics.ListAPIView):
         if getattr(self, "swagger_fake_view", False):
             return TeamMember.objects.none()
         team = get_my_team(self.request, self.kwargs["team_id"])
-        return access.members_visible_to(self.request.user, team).prefetch_related("user__affiliations").order_by("user__profile__name", "user__email")
+        return access.members_visible_to(self.request.user, team).prefetch_related("user__affiliations__club").order_by("user__profile__name", "user__email")
 
 
 class RosterView(generics.ListAPIView):
@@ -563,7 +563,7 @@ class ManagedArcherDetailView(APIView):
     def patch(self, request, team_id, user_id):
         """Rename the profile, or set its dominant hand and eye, date of birth and details for competitions."""
         team, profile = self._profile(request, team_id, user_id)
-        serializer = ManagedArcherSerializer(data=request.data)
+        serializer = ManagedArcherSerializer(data=request.data, context={"request": request, "archer": profile})
         serializer.is_valid(raise_exception=True)
         changes = dict(serializer.validated_data)
         rows = changes.pop("affiliations", None)
@@ -627,7 +627,7 @@ class ArcherView(APIView):
                 "avatar_allowed": archer.profile.avatar_allowed,
                 "avatar_url": avatar_url(request, archer.pk) if access.can_see_avatar(request.user, archer) else "",
                 # Only the archer and the coaches of their teams; a friend who sees the training does not.
-                "details": details_of(archer) if team is not None or archer.pk == request.user.pk else None,
+                "details": details_of(archer, {"request": request}) if team is not None or archer.pk == request.user.pk else None,
             }
         )
 

@@ -18,17 +18,24 @@ export function choiceOrder(locale = 'de'): Association[] {
   return [...states, ...umbrellas, ...ASSOCIATIONS.filter((a) => a.key === 'other')];
 }
 
-export type AffiliationRow = { association: string; licence_number: string };
+/** A club as a row shows it (the server sends more; only these are needed here). */
+export type RowClub = { id: number; name: string; town: string; country: string; associations: string[]; confirmed: boolean; mine: boolean };
+export type AffiliationRow = { association: string; club: RowClub | null; licence_number: string };
+export type SentRow = { association: string; club_id: number | null; licence_number: string };
 
-/** Rows as they are sent: trimmed, rows without an association left out. */
-export function cleanRows(rows: AffiliationRow[]): AffiliationRow[] {
-  return rows.filter((r) => r.association).map((r) => ({ association: r.association, licence_number: r.licence_number.trim() }));
+/** Rows as they are sent: trimmed, rows without an association and without a club left out. */
+export function cleanRows(rows: AffiliationRow[]): SentRow[] {
+  return rows
+    .filter((r) => r.association || r.club)
+    .map((r) => ({ association: r.association, club_id: r.club?.id ?? null, licence_number: r.licence_number.trim() }));
 }
 
-/** Keys that are in more than one row (the server refuses those). */
+const rowKey = (r: AffiliationRow) => `${r.association}|${r.club?.id ?? ''}`;
+
+/** Rows that are the same association and club as an earlier one (the server refuses those), by their keys. */
 export function doubled(rows: AffiliationRow[]): string[] {
   const seen = new Set<string>();
   const twice = new Set<string>();
-  for (const r of rows) if (r.association) (seen.has(r.association) ? twice : seen).add(r.association);
+  for (const r of rows) if (r.association || r.club) (seen.has(rowKey(r)) ? twice : seen).add(rowKey(r));
   return [...twice];
 }

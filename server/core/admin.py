@@ -1,13 +1,14 @@
 from django import forms
 from django.contrib import admin, messages
+from django.db.models import Count
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 
-from . import transfer
-from .models import ClaimCode, Invite, Profile, SocialIdentity, Team, TeamMember, User
+from . import clubs, transfer
+from .models import ClaimCode, Club, Invite, Profile, SocialIdentity, Team, TeamMember, User
 
 
 class TransferForm(forms.Form):
@@ -103,3 +104,66 @@ class SocialIdentityAdmin(admin.ModelAdmin):
     list_display = ["provider", "subject", "user", "created_at"]
     search_fields = ["subject", "user__email"]
     autocomplete_fields = ["user"]
+
+
+class UnconfirmedFirst(admin.SimpleListFilter):
+    title = "confirmed"
+    parameter_name = "confirmed"
+
+    def lookups(self, request, model_admin):
+        return [("no", "Unconfirmed"), ("yes", "Confirmed")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "no":
+            return queryset.filter(confirmed=False)
+        if self.value() == "yes":
+            return queryset.filter(confirmed=True)
+        return queryset
+
+
+@admin.register(Club)
+class ClubAdmin(admin.ModelAdmin):
+    """New clubs start unconfirmed (#229): confirm them, correct the name, or merge a misspelling into the right club.
+    Rejecting is deleting: the memberships keep association and licence number. A confirmed club in use is merged, not deleted."""
+
+    list_display = ["name", "town", "country", "confirmed", "members", "created_by", "created_at"]
+    list_filter = [UnconfirmedFirst, "country"]
+    search_fields = ["name", "town"]
+    readonly_fields = ["created_by", "created_at"]
+    actions = ["confirm", "merge"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(member_count=Count("affiliations__user", distinct=True)).select_related("created_by")
+
+    def get_ordering(self, request):
+        return ["confirmed", "-created_at"]
+
+    @admin.display(description="members", ordering="member_count")
+    def members(self, club):
+        return club.member_count
+
+    @admin.action(description="Confirm the selected clubs")
+    def confirm(self, request, queryset):
+        count = queryset.update(confirmed=True)
+        self.message_user(request, f"{count} confirmed.")
+
+    @admin.action(description="Merge the selected clubs into the confirmed one among them")
+    def merge(self, request, queryset):
+        kept = [c for c in queryset if c.confirmed]
+        if len(kept) != 1 or queryset.count() < 2:
+            self.message_user(request, "Select exactly one confirmed club (the one that stays) and the clubs to merge into it.", messages.ERROR)
+            return
+        others = [c for c in queryset if not c.confirmed]
+        clubs.merge(kept[0], others)
+        self.message_user(request, f"{len(others)} merged into {kept[0]}.")
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.confirmed and obj.affiliations.exists():
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        used = queryset.filter(confirmed=True, affiliations__isnull=False).distinct()
+        if used.exists():
+            self.message_user(request, f"Not deleted, confirmed and in use (merge them instead): {', '.join(map(str, used))}.", messages.WARNING)
+        queryset.exclude(pk__in=used.values("pk")).delete()

@@ -12,9 +12,9 @@ from badges.serializers import HeldBadgeSerializer, held_by
 from equipment.models import BowFields
 
 from .friends import is_minor
-from . import access, associations, audience
+from . import access, associations, audience, clubs
 from .avatar import sign_link
-from .models import COACH_ROLES, Affiliation, ClaimCode, Invite, Profile, Role, Team, TeamMember, User
+from .models import COACH_ROLES, Affiliation, ClaimCode, Club, Invite, Profile, Role, Team, TeamMember, User
 
 
 def check_birth_date(value):
@@ -26,29 +26,95 @@ def check_birth_date(value):
 MAX_AFFILIATIONS = 10
 
 
+class ClubSerializer(serializers.ModelSerializer):
+    mine = serializers.SerializerMethodField(help_text="You made it; with `confirmed` false only you and your teammates find it")
+    associations = serializers.ListField(child=serializers.CharField(), read_only=True, help_text="Keys from shared/associations.json; may be empty")
+
+    class Meta:
+        model = Club
+        fields = ["id", "name", "country", "town", "associations", "confirmed", "mine"]
+        read_only_fields = fields
+
+    def get_mine(self, club) -> bool:
+        request = self.context.get("request")
+        return request is not None and club.created_by_id is not None and club.created_by_id == request.user.pk
+
+
+class ClubCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=150)
+    country = serializers.CharField(max_length=2, help_text="ISO 3166 code, from shared/countries.json")
+    town = serializers.CharField(max_length=100)
+    associations = serializers.ListField(child=serializers.CharField(), required=False, default=list, help_text="Keys from shared/associations.json, may be empty")
+    force = serializers.BooleanField(required=False, default=False, help_text="Make it although similar names exist (never when the same club is in the list)")
+
+    def validate_name(self, value):
+        value = " ".join(value.split())
+        if not value:
+            raise serializers.ValidationError(gettext("A club needs a name"))
+        return value
+
+    def validate_town(self, value):
+        value = " ".join(value.split())
+        if not value:
+            raise serializers.ValidationError(gettext("Enter the town of the club"))
+        return value
+
+    def validate_country(self, value):
+        value = value.upper()
+        if value not in clubs.countries():
+            raise serializers.ValidationError(gettext("Unknown country"))
+        return value
+
+    def validate_associations(self, value):
+        if any(not associations.is_known(k) for k in value):
+            raise serializers.ValidationError(gettext("Unknown association"))
+        return list(dict.fromkeys(value))
+
+
+class ClubCreateResultSerializer(serializers.Serializer):
+    club = ClubSerializer(allow_null=True, help_text="The new club; null when similar names came back first")
+    similar = ClubSerializer(many=True, help_text='Clubs with the same or a close name in that country: ask "Did you mean ...?"')
+    exists = serializers.BooleanField(help_text="The same club (name and town) is in the list: `similar` holds it, `force` does not help")
+
+
 class AffiliationSerializer(serializers.ModelSerializer):
-    association = serializers.CharField(max_length=20, help_text="Key from shared/associations.json")
+    association = serializers.CharField(max_length=20, allow_blank=True, required=False, default="", help_text="Key from shared/associations.json; empty only with a club")
+    club = ClubSerializer(read_only=True, allow_null=True)
+    club_id = serializers.IntegerField(write_only=True, required=False, allow_null=True, default=None, help_text="The club (from /api/clubs/), null for none")
 
     class Meta:
         model = Affiliation
-        fields = ["association", "licence_number"]
+        fields = ["association", "club", "club_id", "licence_number"]
         extra_kwargs = {"licence_number": {"help_text": "Free text, as on the pass of the association"}}
 
     def validate_association(self, value):
-        if not associations.is_known(value):
+        if value and not associations.is_known(value):
             raise serializers.ValidationError(gettext("Unknown association"))
         return value
 
     def validate_licence_number(self, value):
         return value.strip()
 
+    def validate(self, attrs):
+        if not attrs.get("association") and attrs.get("club_id") is None:
+            raise serializers.ValidationError(gettext("Choose an association or a club"))
+        return attrs
 
-def check_affiliations(rows):
+
+def check_affiliations(rows, writer, owner):
+    """The rows as a whole: at most MAX_AFFILIATIONS, no association and club twice, and only clubs the writer finds in
+    the search or clubs the owner's rows have already (somebody else chose them before)."""
     if len(rows) > MAX_AFFILIATIONS:
         raise serializers.ValidationError(gettext("At most %(n)s associations") % {"n": MAX_AFFILIATIONS})
-    keys = [r["association"] for r in rows]
+    keys = [(r.get("association", ""), r.get("club_id")) for r in rows]
     if len(set(keys)) != len(keys):
-        raise serializers.ValidationError(gettext("The same association is listed twice"))
+        raise serializers.ValidationError(gettext("The same association and club are listed twice"))
+    chosen = {r["club_id"] for r in rows if r.get("club_id") is not None}
+    if chosen:
+        keep = set(owner.affiliations.exclude(club=None).values_list("club_id", flat=True)) if owner is not None else set()
+        allowed = keep | set(clubs.visible_to(writer).filter(pk__in=chosen - keep).values_list("pk", flat=True))
+        if chosen - allowed:
+            raise serializers.ValidationError(gettext("Unknown club"))
     return rows
 
 
@@ -63,7 +129,10 @@ def check_bow_types(value):
 def set_affiliations(user, rows):
     """Replace the person's memberships with `rows`, in this order."""
     user.affiliations.all().delete()
-    Affiliation.objects.bulk_create(Affiliation(user=user, position=i, **row) for i, row in enumerate(rows))
+    Affiliation.objects.bulk_create(
+        Affiliation(user=user, position=i, association=row.get("association", ""), club_id=row.get("club_id"), licence_number=row.get("licence_number", ""))
+        for i, row in enumerate(rows)
+    )
 
 
 DETAIL_FIELDS = ["affiliations", "bow_types", "gender", "draw_length"]
@@ -78,15 +147,25 @@ class DetailsSerializer(serializers.Serializer):
     draw_length = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True, help_text="The archer's draw length in inches")
 
 
-def details_of(user) -> dict:
+def details_of(user, context=None) -> dict:
     """The competition details (#228) of a person, for themselves and the coaches of their teams, as DetailsSerializer writes them."""
     profile = user.profile
     return DetailsSerializer({
-        "affiliations": [{"association": a.association, "licence_number": a.licence_number} for a in user.affiliations.all()],
+        "affiliations": list(user.affiliations.all()),
         "bow_types": profile.bow_types,
         "gender": profile.gender,
         "draw_length": profile.draw_length,
-    }).data
+    }, context=context or {}).data
+
+
+def clubs_of(user, context=None) -> list:
+    """The clubs of a person in the order of their rows, once each: for whoever sees their name (#229)."""
+    seen, found = set(), []
+    for row in user.affiliations.all():
+        if row.club_id is not None and row.club_id not in seen:
+            seen.add(row.club_id)
+            found.append(row.club)
+    return ClubSerializer(found, many=True, context=context or {}).data
 
 
 def avatar_url(request, person_id) -> str:
@@ -155,7 +234,8 @@ class ProfileSerializer(serializers.ModelSerializer):
         return check_birth_date(value)
 
     def validate_affiliations(self, value):
-        return check_affiliations(value)
+        user = self.context["request"].user
+        return check_affiliations(value, user, user)
 
     def validate_bow_types(self, value):
         return check_bow_types(value)
@@ -310,7 +390,7 @@ class MemberSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if request is None or not (member.user_id == request.user.pk or self._viewer_role(member.team_id) in COACH_ROLES):
             return None
-        return details_of(member.user)
+        return details_of(member.user, self.context)
 
     def _viewer_role(self, team_id):
         roles = self.context.setdefault("_viewer_roles", {})
@@ -404,7 +484,7 @@ class ManagedArcherSerializer(serializers.Serializer):
         return check_birth_date(value)
 
     def validate_affiliations(self, value):
-        return check_affiliations(value)
+        return check_affiliations(value, self.context["request"].user, self.context.get("archer"))
 
     def validate_bow_types(self, value):
         return check_bow_types(value)

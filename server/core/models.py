@@ -156,20 +156,45 @@ class Profile(models.Model):
         return self.video_allowed
 
 
+class Club(models.Model):
+    """An archery club (#229), from a list that grows as people add to it. A new club is unconfirmed: only the person who
+    made it and their teammates find it in the search, until we confirm it in the admin (or merge it into another)."""
+
+    name = models.CharField(max_length=150)
+    country = models.CharField(max_length=2, help_text="ISO 3166 code, from shared/countries.json")
+    town = models.CharField(max_length=100)
+    associations = models.JSONField(default=list, blank=True, help_text="Keys from shared/associations.json")
+    confirmed = models.BooleanField(default=False, db_index=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "town"]
+
+    def __str__(self):
+        return f"{self.name} ({self.town})"
+
+
 class Affiliation(models.Model):
-    """A person's membership of an association (#228), with their licence number there. A person may be in several;
-    the first by `position` is the one lists show. Seen like the details on `Profile`: the person and their coaches."""
+    """A person's membership of an association (#228) and a club (#229), with their licence number there. A person may
+    be in several; the first by `position` is the one lists show. Seen like the details on `Profile`: the person and
+    their coaches; the club itself also by whoever sees the person's name."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="affiliations")
     position = models.PositiveSmallIntegerField(default=0)
-    association = models.CharField(max_length=20, help_text="Key from shared/associations.json")
+    association = models.CharField(max_length=20, blank=True, help_text="Key from shared/associations.json; empty with a club only")
+    club = models.ForeignKey(Club, on_delete=models.SET_NULL, null=True, blank=True, related_name="affiliations")
     licence_number = models.CharField(max_length=30, blank=True)
 
     class Meta:
         ordering = ["position", "pk"]
+        # Rows without a club are checked by the serializer: in SQLite every NULL is a value of its own.
+        constraints = [
+            models.UniqueConstraint(fields=["user", "association", "club"], condition=models.Q(club__isnull=False), name="one_row_per_association_and_club")
+        ]
 
     def __str__(self):
-        return f"{self.association} {self.licence_number}".strip()
+        return " ".join(str(p) for p in (self.association, self.club, self.licence_number) if p)
 
 
 @receiver(post_delete, sender=Profile)

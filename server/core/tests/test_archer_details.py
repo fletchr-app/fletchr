@@ -49,7 +49,7 @@ def test_the_archer_saves_and_reads_their_details(client_for, club):
     res = me.patch(ME, {"profile": DETAILS}, format="json")
     assert res.status_code == 200, res.data
     got = me.get(ME).data["profile"]
-    assert got["affiliations"] == [{"association": "dsb-ns", "licence_number": "12-345"}, {"association": "dfbv", "licence_number": ""}]
+    assert got["affiliations"] == [{"association": "dsb-ns", "club": None, "licence_number": "12-345"}, {"association": "dfbv", "club": None, "licence_number": ""}]
     assert (got["bow_types"], got["gender"], got["draw_length"]) == (["recurve", "longbow"], "female", "27.50")
 
 
@@ -59,7 +59,7 @@ def test_the_list_is_replaced_as_a_whole_and_other_fields_leave_it_alone(client_
     me.patch(ME, {"profile": {"units": "imperial"}}, format="json")
     assert len(me.get(ME).data["profile"]["affiliations"]) == 2
     me.patch(ME, {"profile": {"affiliations": [{"association": "wa", "licence_number": "X"}]}}, format="json")
-    assert me.get(ME).data["profile"]["affiliations"] == [{"association": "wa", "licence_number": "X"}]
+    assert me.get(ME).data["profile"]["affiliations"] == [{"association": "wa", "club": None, "licence_number": "X"}]
     me.patch(ME, {"profile": {"affiliations": []}}, format="json")
     assert not Affiliation.objects.filter(user=club["archer1"]).exists()
 
@@ -88,7 +88,7 @@ def test_wrong_details_are_refused(client_for, club, profile):
 def test_coaches_see_an_archers_details_in_the_member_list_and_on_the_archer_screen(client_for, club):
     give_details(club["archer1"])
     row = members(client_for(club["coach"]), club["a"])[club["archer1"].pk]
-    assert row["details"]["affiliations"] == [{"association": "dsb-by", "licence_number": "B1"}]
+    assert row["details"]["affiliations"] == [{"association": "dsb-by", "club": None, "licence_number": "B1"}]
     assert (row["details"]["gender"], row["details"]["draw_length"]) == ("male", "28.00")
     got = client_for(club["coach"]).get(f"/api/archers/{club['archer1'].pk}/").data
     assert got["details"]["bow_types"] == ["recurve"]
@@ -123,7 +123,7 @@ def test_a_coach_writes_the_details_of_a_profile_without_an_account(client_for, 
     coach = client_for(club["coach"])
     res = coach.patch(f"/api/teams/{club['a'].pk}/archers/{managed.pk}/", DETAILS, format="json")
     assert res.status_code == 200, res.data
-    assert res.data["details"]["affiliations"][0] == {"association": "dsb-ns", "licence_number": "12-345"}
+    assert res.data["details"]["affiliations"][0] == {"association": "dsb-ns", "club": None, "licence_number": "12-345"}
     managed.profile.refresh_from_db()
     assert (managed.profile.bow_types, managed.profile.gender, managed.profile.draw_length) == (["recurve", "longbow"], "female", Decimal("27.5"))
     res = coach.patch(f"/api/teams/{club['a'].pk}/archers/{managed.pk}/", {"bow_types": ["recurve", "recurve"]}, format="json")
@@ -175,7 +175,7 @@ def test_moving_an_account_takes_the_details_along(club, make_user):
 def test_the_export_has_the_details(client_for, club):
     give_details(club["archer1"])
     d = doc(client_for, club["archer1"])["profile"]
-    assert d["affiliations"] == [{"association": "dsb-by", "licence_number": "B1"}]
+    assert d["affiliations"] == [{"association": "dsb-by", "club": None, "licence_number": "B1"}]
     assert (d["bow_types"], d["gender"], d["draw_length"]) == (["recurve"], "male", 28.0)
 
 

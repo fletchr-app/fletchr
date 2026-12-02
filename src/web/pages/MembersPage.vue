@@ -7,6 +7,7 @@ import CompetitionDetails from '@/components/CompetitionDetails.vue'
 import type { components } from '@/lib/api-types'
 import { emptyForm, toBody, toForm, type Details } from '@/lib/archer-details'
 import { findAssociation, NEEDS_WORDS } from '@/lib/associations'
+import { clubApi, clubLabel } from '@/lib/clubs'
 import { formatCode } from '@/lib/codes'
 import { roleChangeWarning, sortMembers, TEAM_ROLES, type TeamRole } from '@/lib/team-admin'
 import { drawLengthUnit } from '@/lib/units'
@@ -28,6 +29,7 @@ type Side = '' | 'right' | 'left'
 const props = defineProps<{ team: number }>()
 const { t, locale } = useI18n()
 const { api, coachedTeams, me, reloadAccount } = useWebAuth()
+const clubs = clubApi(api)
 
 const thisTeam = computed(() => coachedTeams.value?.find((x) => x.id === props.team) ?? null)
 const isAdmin = computed(() => thisTeam.value?.my_role === 'admin')
@@ -142,17 +144,20 @@ function details(m: Member): string {
 }
 const SIDES: Side[] = ['', 'right', 'left']
 
-// The details for competitions (#228): the first association with its licence number ("+1" for more, all as a tooltip), the bow types.
+// The details for competitions (#228, the club from #229): the first row with club, association and licence number ("+1" for
+// more, all as a tooltip), the bow types.
 function shortName(key: string): string {
-  return NEEDS_WORDS.includes(key) ? t(`competition.assoc.${key}`) : (findAssociation(key)?.short ?? key)
+  return key ? (NEEDS_WORDS.includes(key) ? t(`competition.assoc.${key}`) : (findAssociation(key)?.short ?? key)) : ''
 }
 function association(m: Member): { text: string; title: string } {
   const rows = m.details?.affiliations ?? []
   if (!rows.length) return { text: '', title: '' }
   const first = rows[0]
   const more = rows.length > 1 ? ` +${rows.length - 1}` : ''
-  const title = rows.map((r) => [findAssociation(r.association)?.name || shortName(r.association), r.licence_number].filter(Boolean).join(', ')).join('\n')
-  return { text: `${shortName(first.association)}${first.licence_number ? ` · ${first.licence_number}` : ''}${more}`, title }
+  const title = rows
+    .map((r) => [r.club ? clubLabel(r.club, locale.value) : '', (r.association && findAssociation(r.association)?.name) || shortName(r.association), r.licence_number].filter(Boolean).join(', '))
+    .join('\n')
+  return { text: [first.club?.name, shortName(first.association), first.licence_number].filter(Boolean).join(' · ') + more, title }
 }
 const bowTypes = (m: Member) => (m.details?.bow_types ?? []).map((b) => t(`equipment.bowType.${b}`)).join(', ')
 
@@ -250,7 +255,7 @@ watch(
                 </div>
               </form>
               <p class="web-muted small mt-2 mb-0">{{ t('archer.birthHint') }}</p>
-              <CompetitionDetails v-model="draftDetails" class="web-competition mt-3" :hint="t('competition.hintCoach')" />
+              <CompetitionDetails v-model="draftDetails" class="web-competition mt-3" :hint="t('competition.hintCoach')" :clubs="clubs" />
               <IonButton class="mt-3" :disabled="saving" @click="save(m)">{{ t('common.save') }}</IonButton>
             </td>
           </tr>

@@ -11,6 +11,7 @@ import CompetitionDetails from '@/components/CompetitionDetails.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
+import { clubApi } from '@/lib/clubs'
 import { useUnits } from '@/composables/useUnits'
 import { emptyForm, suggestedBowTypes, toBody, toForm, type Details } from '@/lib/archer-details'
 import { errorMessage } from '@/lib/errors'
@@ -20,6 +21,7 @@ import { drawLengthUnit } from '@/lib/units'
 // Coaches of your teams see the name, hand, eye and age, and the details for competitions.
 const { t } = useI18n()
 const { api } = useAuth()
+const clubs = clubApi(api)
 const { units } = useUnits()
 
 const name = ref('')
@@ -111,7 +113,7 @@ async function save() {
       <div class="faint">{{ $t('account.birthHint') }}</div>
       <FormField v-model="details.drawLength" :label="$t('competition.drawLength', { unit: drawLengthUnit(units) })" inputmode="decimal" />
       <div class="faint">{{ $t('competition.drawLengthHint') }}</div>
-      <CompetitionDetails v-model="details" :hint="$t('competition.hintOwn')" />
+      <CompetitionDetails v-model="details" :hint="$t('competition.hintOwn')" :clubs="clubs" />
       <ErrorText :message="error" />
       <div v-if="done" class="fw-semibold">{{ $t('account.saved') }}</div>
       <AppButton :busy="busy" @click="save">{{ $t('account.saveProfile') }}</AppButton>

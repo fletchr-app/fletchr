@@ -10,6 +10,7 @@ import CompetitionDetails from '@/components/CompetitionDetails.vue'
 import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
+import { clubApi } from '@/lib/clubs'
 import { useRemote } from '@/composables/useRemote'
 import { useUnits } from '@/composables/useUnits'
 import { emptyForm, toBody, toForm, type Details } from '@/lib/archer-details'
@@ -22,6 +23,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { api } = useAuth()
+const clubs = clubApi(api)
 const { units } = useUnits()
 const id = Number(route.params.id)
 
@@ -80,7 +82,7 @@ async function save() {
         <FormField v-model="birth" :label="$t('account.birth')" type="date" />
         <div class="faint">{{ $t('archer.birthHint') }}</div>
         <FormField v-model="details.drawLength" :label="$t('competition.drawLength', { unit: drawLengthUnit(units) })" inputmode="decimal" />
-        <CompetitionDetails v-model="details" :hint="$t('competition.hintCoach')" />
+        <CompetitionDetails v-model="details" :hint="$t('competition.hintCoach')" :clubs="clubs" />
         <ErrorText :message="error" />
         <AppButton :busy="busy" @click="save">{{ $t('common.save') }}</AppButton>
       </template>

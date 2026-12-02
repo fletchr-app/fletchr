@@ -11,7 +11,24 @@ test('the choice lists the state associations by name, then the umbrellas, then 
   assert.equal(findAssociation('dsb-ns')?.short, 'Niedersachsen');
 });
 
-test('rows are trimmed, empty ones dropped, doubles found', () => {
-  assert.deepEqual(cleanRows([{ association: 'wa', licence_number: ' 7 ' }, { association: '', licence_number: 'x' }]), [{ association: 'wa', licence_number: '7' }]);
-  assert.deepEqual(doubled([{ association: 'wa', licence_number: '' }, { association: 'wa', licence_number: '1' }, { association: 'dfbv', licence_number: '' }]), ['wa']);
+const bsv = { id: 3, name: 'BSV', town: 'Göttingen', country: 'DE', associations: [], confirmed: true, mine: false };
+
+test('rows are trimmed, empty ones dropped, the club sent by its id', () => {
+  assert.deepEqual(
+    cleanRows([
+      { association: 'wa', club: null, licence_number: ' 7 ' },
+      { association: '', club: null, licence_number: 'x' },
+      { association: '', club: bsv, licence_number: '' },
+    ]),
+    [
+      { association: 'wa', club_id: null, licence_number: '7' },
+      { association: '', club_id: 3, licence_number: '' },
+    ],
+  );
+});
+
+test('the same association and club twice is a double, two clubs of one association are not', () => {
+  assert.deepEqual(doubled([{ association: 'wa', club: null, licence_number: '' }, { association: 'wa', club: null, licence_number: '1' }, { association: 'dfbv', club: null, licence_number: '' }]), ['wa|']);
+  assert.deepEqual(doubled([{ association: 'wa', club: bsv, licence_number: '' }, { association: 'wa', club: null, licence_number: '' }]), []);
+  assert.deepEqual(doubled([{ association: 'wa', club: bsv, licence_number: '' }, { association: 'wa', club: { ...bsv }, licence_number: '' }]), ['wa|3']);
 });

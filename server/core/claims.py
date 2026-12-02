@@ -40,16 +40,16 @@ CLAIMED_FIELDS = ["dominant_hand", "dominant_eye", "date_of_birth", "bow_types",
 
 
 def _take_details(profile, user):
-    """The details the coaches kept go into the account's empty fields; what the account has stays. Memberships of
-    associations the account does not have yet are added after its own."""
+    """The details the coaches kept go into the account's empty fields; what the account has stays. Memberships
+    (association and club) the account does not have yet are added after its own."""
     src, dst = profile.profile, user.profile
     taken = [name for name in CLAIMED_FIELDS if getattr(src, name) not in (None, "", []) and getattr(dst, name) in (None, "", [])]
     for name in taken:
         setattr(dst, name, getattr(src, name))
     if taken:
         dst.save(update_fields=taken)
-    have = set(user.affiliations.values_list("association", flat=True))
-    rows = [a for a in profile.affiliations.all() if a.association not in have]
+    have = set(user.affiliations.values_list("association", "club_id"))
+    rows = [a for a in profile.affiliations.all() if (a.association, a.club_id) not in have]
     start = user.affiliations.count()
     for i, row in enumerate(rows):
         row.user, row.position = user, start + i

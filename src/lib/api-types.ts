@@ -435,6 +435,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clubs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Clubs whose name or town contains `q`: confirmed clubs, and unconfirmed ones made by you or by somebody who shares
+         *     a team with you. Names that start with `q` first, then the others, close spellings last. At most 20.
+         */
+        get: operations["clubs_list"];
+        put?: never;
+        /**
+         * @description Add a club to the list. It starts unconfirmed (only you and your teammates find it) until it is confirmed on the
+         *     server. With similar names in that country and without `force` nothing is made: 200 with `similar`, so the app
+         *     can ask "Did you mean ...?". The same name in the same town is never made twice: 200 with that club in `similar`.
+         */
+        post: operations["clubs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/codes/preview/": {
         parameters: {
             query?: never;
@@ -2061,14 +2086,23 @@ export interface components {
             session: string | null;
         };
         Affiliation: {
-            /** @description Key from shared/associations.json */
+            /**
+             * @description Key from shared/associations.json; empty only with a club
+             * @default
+             */
             association: string;
+            readonly club: components["schemas"]["Club"] | null;
             /** @description Free text, as on the pass of the association */
             licence_number?: string;
         };
         AffiliationRequest: {
-            /** @description Key from shared/associations.json */
+            /**
+             * @description Key from shared/associations.json; empty only with a club
+             * @default
+             */
             association: string;
+            /** @description The club (from /api/clubs/), null for none */
+            club_id?: number | null;
             /** @description Free text, as on the pass of the association */
             licence_number?: string;
         };
@@ -2768,6 +2802,39 @@ export interface components {
             readonly code: string;
             /** Format: date-time */
             readonly expires_at: string;
+        };
+        Club: {
+            readonly id: number;
+            readonly name: string;
+            /** @description ISO 3166 code, from shared/countries.json */
+            readonly country: string;
+            readonly town: string;
+            /** @description Keys from shared/associations.json; may be empty */
+            readonly associations: string[];
+            readonly confirmed: boolean;
+            /** @description You made it; with `confirmed` false only you and your teammates find it */
+            readonly mine: boolean;
+        };
+        ClubCreateRequest: {
+            name: string;
+            /** @description ISO 3166 code, from shared/countries.json */
+            country: string;
+            town: string;
+            /** @description Keys from shared/associations.json, may be empty */
+            associations?: string[];
+            /**
+             * @description Make it although similar names exist (never when the same club is in the list)
+             * @default false
+             */
+            force: boolean;
+        };
+        ClubCreateResult: {
+            /** @description The new club; null when similar names came back first */
+            club: components["schemas"]["Club"] | null;
+            /** @description Clubs with the same or a close name in that country: ask "Did you mean ...?" */
+            similar: components["schemas"]["Club"][];
+            /** @description The same club (name and town) is in the list: `similar` holds it, `force` does not help */
+            exists: boolean;
         };
         CodePreview: {
             kind: components["schemas"]["CodePreviewKindEnum"];
@@ -3798,6 +3865,8 @@ export interface components {
             badges: components["schemas"]["HeldBadge"][];
             /** @description Achievements Fletchr awarded them, oldest first; the session ids only on your own */
             achievements: components["schemas"]["Achievement"][];
+            /** @description Their clubs, in the order of their memberships; seen by whoever sees their name */
+            clubs: components["schemas"]["Club"][];
         };
         Positions: {
             owner: number;
@@ -5671,6 +5740,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Team"];
+                };
+            };
+        };
+    };
+    clubs_list: {
+        parameters: {
+            query?: {
+                /** @description At least 2 characters of the name or the town */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Club"][];
+                };
+            };
+        };
+    };
+    clubs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClubCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClubCreateRequest"];
+                "multipart/form-data": components["schemas"]["ClubCreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubCreateResult"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubCreateResult"];
                 };
             };
         };
