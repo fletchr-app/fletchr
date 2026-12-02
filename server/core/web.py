@@ -7,6 +7,8 @@ The page: the web build lies under WEB_ROOT/web/ (WhiteNoise serves its files); 
 so links into the single-page app work. Every answer under /web/ carries a strict Content Security Policy.
 """
 
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.http import HttpResponse, HttpResponseNotFound
 from rest_framework import status
@@ -18,19 +20,33 @@ COOKIE = "fletchr_refresh"
 COOKIE_PATH = "/api/token/"
 CLIENT_HEADER = "HTTP_X_FLETCHR_CLIENT"
 
-CSP = "; ".join([
-    "default-src 'self'",
-    "script-src 'self'",
-    "connect-src 'self'",
-    "img-src 'self' data: blob:",
-    # Ionic's components set inline styles.
-    "style-src 'self' 'unsafe-inline'",
-    "font-src 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'none'",
-    "base-uri 'none'",
-    "form-action 'self'",
-])
+def bucket_sources() -> str:
+    """Where photos and videos come from besides this server: with an S3 bucket the media routes redirect into it, and the
+    policy checks the target of a redirect too. The bucket may be addressed by path or as a subdomain of the endpoint."""
+    if not settings.S3_BUCKET or not settings.S3_ENDPOINT:
+        return ""
+    parts = urlsplit(settings.S3_ENDPOINT)
+    if not parts.scheme or not parts.netloc:
+        return ""
+    return f" {parts.scheme}://{parts.netloc} {parts.scheme}://*.{parts.netloc}"
+
+
+def content_security_policy() -> str:
+    media = "'self'" + bucket_sources()
+    return "; ".join([
+        "default-src 'self'",
+        "script-src 'self'",
+        "connect-src 'self'",
+        f"img-src {media} data: blob:",
+        f"media-src {media}",
+        # Ionic's components set inline styles.
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
+        "object-src 'none'",
+        "frame-ancestors 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+    ])
 
 
 def is_web(request) -> bool:
@@ -130,7 +146,7 @@ class WebHeadersMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         if request.path.startswith("/web/"):
-            response["Content-Security-Policy"] = CSP
+            response["Content-Security-Policy"] = content_security_policy()
             response["X-Frame-Options"] = "DENY"
             response["Referrer-Policy"] = "same-origin"
             response["X-Content-Type-Options"] = "nosniff"

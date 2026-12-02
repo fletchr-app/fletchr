@@ -201,6 +201,8 @@ MEDIA_LINK_SECONDS = 60 * 60
 # The bucket stays private: the server checks the right to see a file and then redirects to a link that expires after
 # MEDIA_S3_LINK_SECONDS. DJANGO_S3_ENDPOINT is the hoster's address, e.g. https://s3.eu-central-4.ionoscloud.com.
 S3_BUCKET = os.environ.get("DJANGO_S3_BUCKET", "")
+# Also read by the page policy of the browser tools: their <img> and <video> follow the redirect into the bucket.
+S3_ENDPOINT = os.environ.get("DJANGO_S3_ENDPOINT", "")
 MEDIA_S3_LINK_SECONDS = 5 * 60
 if S3_BUCKET:
     STORAGES = {
