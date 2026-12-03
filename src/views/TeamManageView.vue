@@ -10,16 +10,18 @@ import InvitesSection from '@/components/InvitesSection.vue'
 import MembersSection from '@/components/MembersSection.vue'
 import TeamRoster from '@/components/TeamRoster.vue'
 import TeamLeaveDelete from '@/components/TeamLeaveDelete.vue'
+import TeamClubSetting from '@/components/TeamClubSetting.vue'
 import TeamRankingToggle from '@/components/TeamRankingToggle.vue'
 import TeamRename from '@/components/TeamRename.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRemote } from '@/composables/useRemote'
+import { clubLabel } from '@/lib/clubs'
 
 const REFRESH_MS = 15000
 const always = () => true
 
 // One team: its members, and for admins the invites and the team name.
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const teamId = Number(route.params.id)
 const { api, userId } = useAuth()
@@ -52,6 +54,8 @@ function reload() {
       <template v-if="team.data.value">
         <TeamRename v-if="isAdmin" :key="team.data.value.name" :team-id="teamId" :name="team.data.value.name" @changed="reload" />
         <TeamRankingToggle v-if="isAdmin" :team-id="teamId" :on="!!team.data.value.show_ranking" @changed="reload" />
+        <TeamClubSetting v-if="isAdmin" :team-id="teamId" :club="team.data.value.club ?? null" :api="api" @changed="reload" />
+        <div v-else-if="team.data.value.club">{{ $t('teamClub.title') }}: {{ clubLabel(team.data.value.club, locale) }}</div>
         <TeamRoster v-if="!isCoach" :team-id="teamId" />
         <MembersSection
           v-if="isCoach && members.data.value"

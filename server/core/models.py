@@ -175,6 +175,9 @@ class Club(models.Model):
         return f"{self.name} ({self.town})"
 
 
+MAX_AFFILIATIONS = 10  # rows per person
+
+
 class Affiliation(models.Model):
     """A person's membership of an association (#228) and a club (#229), with their licence number there. A person may
     be in several; the first by `position` is the one lists show. Seen like the details on `Profile`: the person and
@@ -232,6 +235,8 @@ class Team(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     # Off by default, so a team of young archers does not get a table that puts them in order. An admin turns it on.
     show_ranking = models.BooleanField(default=False)
+    # The club the team belongs to (#229), set by an admin. Its archers get a membership row with it (core/clubs.py).
+    club = models.ForeignKey("Club", on_delete=models.SET_NULL, null=True, blank=True, related_name="teams")
 
     def __str__(self):
         return self.name

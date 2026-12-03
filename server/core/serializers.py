@@ -14,16 +14,13 @@ from equipment.models import BowFields
 from .friends import is_minor
 from . import access, associations, audience, clubs
 from .avatar import sign_link
-from .models import COACH_ROLES, Affiliation, ClaimCode, Club, Invite, Profile, Role, Team, TeamMember, User
+from .models import COACH_ROLES, MAX_AFFILIATIONS, Affiliation, ClaimCode, Club, Invite, Profile, Role, Team, TeamMember, User, display_name
 
 
 def check_birth_date(value):
     if value is not None and (value > timezone.localdate() or value.year < 1900):
         raise serializers.ValidationError(gettext("Enter a date of birth in the past"))
     return value
-
-
-MAX_AFFILIATIONS = 10
 
 
 class ClubSerializer(serializers.ModelSerializer):
@@ -196,7 +193,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "visibility": {"help_text": "Who sees my name and picture in the team: `team`, `coaches` or `me`. `everyone` is refused for now"},
             "push_notes": {"help_text": "Notify me when a coach shares a note with me"},
             "push_evaluations": {"help_text": "Notify me when a coach shares an evaluation with me"},
-            "push_team": {"help_text": "Notify me when somebody uses an invite or claim code I made"},
+            "push_team": {"help_text": "Notify me when somebody uses an invite or claim code I made, or my team moves my membership to its new club"},
             "push_thumbs": {"help_text": "Notify me when somebody gives one of my sessions a thumbs up"},
             "push_comments": {"help_text": "Notify me when somebody comments on one of my sessions"},
             "push_friends": {"help_text": "Notify me when somebody sends me a friend request or accepts mine"},
@@ -303,10 +300,11 @@ class RedeemSerializer(serializers.Serializer):
 class TeamSerializer(serializers.ModelSerializer):
     my_role = serializers.CharField(read_only=True)
     also_shoots = serializers.BooleanField(read_only=True, help_text="Whether I share my own training with the other coaches")
+    club = ClubSerializer(read_only=True, allow_null=True, help_text="The club the team belongs to; its archers get a membership row with it")
 
     class Meta:
         model = Team
-        fields = ["id", "name", "show_ranking", "my_role", "also_shoots"]
+        fields = ["id", "name", "show_ranking", "club", "my_role", "also_shoots"]
 
 
 class TeamNameSerializer(serializers.Serializer):
@@ -322,14 +320,29 @@ class TeamNameSerializer(serializers.Serializer):
 class TeamUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150, required=False)
     show_ranking = serializers.BooleanField(required=False, help_text="Whether coaches see the table that compares the archers")
+    club_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="The team's club (from /api/clubs/), null for none. The first club gives every archer a row with it"
+    )
+    move = serializers.ListField(
+        child=serializers.IntegerField(), required=False, default=list,
+        help_text="With a new club_id: the archers (user ids from club-holders/) whose row moves from the old club to the new one",
+    )
 
     def validate_name(self, value):
         return TeamNameSerializer().validate_name(value)
 
     def validate(self, attrs):
-        if not attrs:
-            raise serializers.ValidationError(gettext("Give a name or show_ranking"))
+        if not {"name", "show_ranking", "club_id"} & attrs.keys():
+            raise serializers.ValidationError(gettext("Give a name, show_ranking or club_id"))
         return attrs
+
+
+class ClubHolderSerializer(serializers.Serializer):
+    id = serializers.IntegerField(source="user_id")
+    name = serializers.SerializerMethodField()
+
+    def get_name(self, member) -> str:
+        return display_name(member.user)
 
 
 class RoleChangeSerializer(serializers.Serializer):

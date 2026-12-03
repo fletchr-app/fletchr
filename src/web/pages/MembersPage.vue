@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import CompetitionDetails from '@/components/CompetitionDetails.vue'
+import TeamClubSetting from '@/components/TeamClubSetting.vue'
 import type { components } from '@/lib/api-types'
 import { emptyForm, toBody, toForm, type Details } from '@/lib/archer-details'
 import { findAssociation, NEEDS_WORDS } from '@/lib/associations'
@@ -161,6 +162,12 @@ function association(m: Member): { text: string; title: string } {
 }
 const bowTypes = (m: Member) => (m.details?.bow_types ?? []).map((b) => t(`equipment.bowType.${b}`)).join(', ')
 
+// The team's club changed: the team list carries it, the rows of the archers may have it now.
+async function clubChanged() {
+  await reloadAccount()
+  await loadMembers()
+}
+
 // Another team in the sidebar reuses this page.
 watch(
   () => props.team,
@@ -182,6 +189,8 @@ watch(
   <div v-if="error" class="text-danger mb-2" role="alert">{{ error }}</div>
   <p v-if="!members && !error" class="web-muted">{{ t('common.loading') }}</p>
   <template v-if="members">
+    <TeamClubSetting v-if="isAdmin" :team-id="team" :club="thisTeam?.club ?? null" :api="api" class="web-team-club mb-4" @changed="clubChanged" />
+    <p v-else-if="thisTeam?.club" class="mb-3">{{ t('teamClub.title') }}: {{ clubLabel(thisTeam.club, locale) }}</p>
     <div class="web-scroll-x">
       <table :key="version" class="web-table web-members">
       <thead>
@@ -272,6 +281,9 @@ watch(
 <style scoped>
 .web-members {
   max-width: 1200px;
+}
+.web-team-club {
+  max-width: 520px;
 }
 .web-role-cell {
   min-width: 120px;

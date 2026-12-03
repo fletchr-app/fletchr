@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib import admin, messages
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
@@ -124,7 +124,8 @@ class UnconfirmedFirst(admin.SimpleListFilter):
 @admin.register(Club)
 class ClubAdmin(admin.ModelAdmin):
     """New clubs start unconfirmed (#229): confirm them, correct the name, or merge a misspelling into the right club.
-    Rejecting is deleting: the memberships keep association and licence number. A confirmed club in use is merged, not deleted."""
+    Rejecting is deleting: the memberships keep association and licence number, teams lose their club. A confirmed club
+    in use (rows or teams) is merged, not deleted. A merge sends no notification."""
 
     list_display = ["name", "town", "country", "confirmed", "members", "created_by", "created_at"]
     list_filter = [UnconfirmedFirst, "country"]
@@ -158,12 +159,12 @@ class ClubAdmin(admin.ModelAdmin):
         self.message_user(request, f"{len(others)} merged into {kept[0]}.")
 
     def has_delete_permission(self, request, obj=None):
-        if obj is not None and obj.confirmed and obj.affiliations.exists():
+        if obj is not None and obj.confirmed and (obj.affiliations.exists() or obj.teams.exists()):
             return False
         return super().has_delete_permission(request, obj)
 
     def delete_queryset(self, request, queryset):
-        used = queryset.filter(confirmed=True, affiliations__isnull=False).distinct()
+        used = queryset.filter(Q(affiliations__isnull=False) | Q(teams__isnull=False), confirmed=True).distinct()
         if used.exists():
             self.message_user(request, f"Not deleted, confirmed and in use (merge them instead): {', '.join(map(str, used))}.", messages.WARNING)
         queryset.exclude(pk__in=used.values("pk")).delete()

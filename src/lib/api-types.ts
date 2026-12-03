@@ -1694,7 +1694,11 @@ export interface paths {
         delete: operations["teams_destroy"];
         options?: never;
         head?: never;
-        /** @description Rename the team or switch the ranking of archers on or off. Only admins. */
+        /**
+         * @description Rename the team, switch the ranking of archers on or off, or set its club. Only admins. The first club gives
+         *     every archer a row with it; a change moves the rows of the archers in `move` (see `club-holders/`), who are
+         *     notified; taking the club away changes no row.
+         */
         patch: operations["teams_partial_update"];
         trace?: never;
     };
@@ -1796,6 +1800,26 @@ export interface paths {
         get: operations["teams_checklist_templates_list"];
         put?: never;
         post: operations["teams_checklist_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/club-holders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The archers whose row would move with a change of the team's club: those with a row with the current club,
+         *     except archers in another team that still has it. Only admins.
+         */
+        get: operations["teams_club_holders_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2836,6 +2860,10 @@ export interface components {
             /** @description The same club (name and town) is in the list: `similar` holds it, `force` does not help */
             exists: boolean;
         };
+        ClubHolder: {
+            id: number;
+            readonly name: string;
+        };
         CodePreview: {
             kind: components["schemas"]["CodePreviewKindEnum"];
             team_name: string;
@@ -3808,6 +3836,10 @@ export interface components {
             name?: string;
             /** @description Whether coaches see the table that compares the archers */
             show_ranking?: boolean;
+            /** @description The team's club (from /api/clubs/), null for none. The first club gives every archer a row with it */
+            club_id?: number | null;
+            /** @description With a new club_id: the archers (user ids from club-holders/) whose row moves from the old club to the new one */
+            move?: number[];
         };
         Person: {
             id: number;
@@ -3925,7 +3957,7 @@ export interface components {
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
             push_evaluations?: boolean;
-            /** @description Notify me when somebody uses an invite or claim code I made */
+            /** @description Notify me when somebody uses an invite or claim code I made, or my team moves my membership to its new club */
             push_team?: boolean;
             /** @description Notify me when somebody gives one of my sessions a thumbs up */
             push_thumbs?: boolean;
@@ -4003,7 +4035,7 @@ export interface components {
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
             push_evaluations?: boolean;
-            /** @description Notify me when somebody uses an invite or claim code I made */
+            /** @description Notify me when somebody uses an invite or claim code I made, or my team moves my membership to its new club */
             push_team?: boolean;
             /** @description Notify me when somebody gives one of my sessions a thumbs up */
             push_thumbs?: boolean;
@@ -4549,6 +4581,8 @@ export interface components {
             readonly id: number;
             name: string;
             show_ranking?: boolean;
+            /** @description The club the team belongs to; its archers get a membership row with it */
+            readonly club: components["schemas"]["Club"] | null;
             readonly my_role: string;
             /** @description Whether I share my own training with the other coaches */
             readonly also_shoots: boolean;
@@ -8391,6 +8425,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    teams_club_holders_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubHolder"][];
                 };
             };
         };

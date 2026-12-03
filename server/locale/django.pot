@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 18:18+0100\n"
+"POT-Creation-Date: 2026-12-03 08:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -372,32 +372,32 @@ msgstr ""
 msgid "Choose one of the options"
 msgstr ""
 
-#: core/access.py:45
+#: core/access.py:47
 #, python-format
 msgid "This team has reached the limit of %(n)s members on this server."
 msgstr ""
 
-#: core/access.py:53
+#: core/access.py:55
 msgid "This server takes no new accounts at the moment."
 msgstr ""
 
-#: core/access.py:129
+#: core/access.py:131
 msgid "Invalid or expired invite code"
 msgstr ""
 
-#: core/access.py:131
+#: core/access.py:133
 msgid "You are already a member of this team"
 msgstr ""
 
-#: core/access.py:242 training/views.py:241
+#: core/access.py:245 training/views.py:241
 msgid "Only the archer can choose who sees this"
 msgstr ""
 
-#: core/access.py:244 core/serializers.py:220
+#: core/access.py:247 core/serializers.py:219
 msgid "Not available yet"
 msgstr ""
 
-#: core/access.py:246
+#: core/access.py:249
 msgid "Archers under 18 can share with their friends at most"
 msgstr ""
 
@@ -417,7 +417,7 @@ msgstr ""
 msgid "The picture is larger than 512 KB"
 msgstr ""
 
-#: core/claims.py:72 core/claims.py:75 core/resets.py:57 core/views.py:170
+#: core/claims.py:72 core/claims.py:75 core/resets.py:57 core/views.py:171
 msgid "Invalid or expired code"
 msgstr ""
 
@@ -482,56 +482,56 @@ msgstr ""
 msgid "Enter a date of birth in the past"
 msgstr ""
 
-#: core/serializers.py:52
+#: core/serializers.py:50
 msgid "A club needs a name"
 msgstr ""
 
-#: core/serializers.py:58
+#: core/serializers.py:56
 msgid "Enter the town of the club"
 msgstr ""
 
-#: core/serializers.py:64
+#: core/serializers.py:62
 msgid "Unknown country"
 msgstr ""
 
-#: core/serializers.py:69 core/serializers.py:90
+#: core/serializers.py:67 core/serializers.py:89
 msgid "Unknown association"
 msgstr ""
 
-#: core/serializers.py:98
+#: core/serializers.py:97
 msgid "Choose an association or a club"
 msgstr ""
 
-#: core/serializers.py:106
+#: core/serializers.py:105
 #, python-format
 msgid "At most %(n)s associations"
 msgstr ""
 
-#: core/serializers.py:109
+#: core/serializers.py:108
 msgid "The same association and club are listed twice"
 msgstr ""
 
-#: core/serializers.py:115
+#: core/serializers.py:114 core/views.py:439
 msgid "Unknown club"
 msgstr ""
 
-#: core/serializers.py:121
+#: core/serializers.py:120
 msgid "Unknown bow type"
 msgstr ""
 
-#: core/serializers.py:123
+#: core/serializers.py:122
 msgid "A bow type is listed twice"
 msgstr ""
 
-#: core/serializers.py:207
+#: core/serializers.py:206
 msgid "Enter your name"
 msgstr ""
 
-#: core/serializers.py:222
+#: core/serializers.py:221
 msgid "Archers under 18 cannot be found by people outside their teams"
 msgstr ""
 
-#: core/serializers.py:283
+#: core/serializers.py:282
 msgid "An account with this email already exists"
 msgstr ""
 
@@ -539,23 +539,23 @@ msgstr ""
 msgid "A team needs a name"
 msgstr ""
 
-#: core/serializers.py:329
-msgid "Give a name or show_ranking"
+#: core/serializers.py:336
+msgid "Give a name, show_ranking or club_id"
 msgstr ""
 
-#: core/serializers.py:459 core/serializers.py:478
+#: core/serializers.py:474 core/serializers.py:493
 msgid "An archer needs a name"
 msgstr ""
 
-#: core/serializers.py:535 privacy/serializers.py:17
+#: core/serializers.py:550 privacy/serializers.py:17
 msgid "Wrong password"
 msgstr ""
 
-#: core/serializers.py:545
+#: core/serializers.py:560
 msgid "Choose a different password"
 msgstr ""
 
-#: core/serializers.py:559
+#: core/serializers.py:574
 msgid "This address is not available"
 msgstr ""
 
@@ -611,70 +611,70 @@ msgid ""
 "of them first."
 msgstr ""
 
-#: core/views.py:220
+#: core/views.py:221
 msgid "No picture sent"
 msgstr ""
 
-#: core/views.py:271
+#: core/views.py:272
 msgid "This account signs in with Google and has no password."
 msgstr ""
 
-#: core/views.py:365
+#: core/views.py:366
 msgid "Creating teams is not open on this server yet. Ask its operator."
 msgstr ""
 
-#: core/views.py:369
+#: core/views.py:370
 #, python-format
 msgid "You already manage %(n)s teams"
 msgstr ""
 
-#: core/views.py:415
+#: core/views.py:419
 msgid "Only team admins can delete the team"
 msgstr ""
 
-#: core/views.py:424
+#: core/views.py:431 core/views.py:455
 msgid "Only team admins can change the team"
 msgstr ""
 
-#: core/views.py:469
+#: core/views.py:495
 msgid "Only team admins can change roles"
 msgstr ""
 
-#: core/views.py:475 core/views.py:495
+#: core/views.py:501 core/views.py:521
 msgid "A team needs at least one admin"
 msgstr ""
 
-#: core/views.py:486
+#: core/views.py:512
 msgid "Only team admins can remove members"
 msgstr ""
 
-#: core/views.py:491
+#: core/views.py:517
 msgid ""
 "An archer without an account is not removed but deleted, with their "
 "sessions"
 msgstr ""
 
-#: core/views.py:506 core/views.py:526
+#: core/views.py:532 core/views.py:552
 msgid "Only team admins can manage invites"
 msgstr ""
 
-#: core/views.py:534
+#: core/views.py:560
 msgid "Only coaches can manage the archers of a team"
 msgstr ""
 
-#: core/views.py:670
+#: core/views.py:697
 msgid ""
 "Only coaches can choose this: archers' sessions are always visible to "
 "their coaches"
 msgstr ""
 
-#: core/views.py:682
+#: core/views.py:709
 msgid ""
 "You are the only admin. Make someone else an admin first, or delete the "
 "team."
 msgstr ""
 
-#: core/views.py:694
+#: core/views.py:721
 msgid "This account no longer exists"
 msgstr ""
 
@@ -1035,68 +1035,76 @@ msgid ""
 "first."
 msgstr ""
 
-#: push/notify.py:43
+#: push/notify.py:44
 msgid "New note from your coach"
 msgstr ""
 
-#: push/notify.py:43
+#: push/notify.py:44
 msgid "Tap to read it."
 msgstr ""
 
-#: push/notify.py:44
+#: push/notify.py:45
 msgid "New evaluation"
 msgstr ""
 
-#: push/notify.py:44
+#: push/notify.py:45
 msgid "Your coach shared an evaluation with you."
 msgstr ""
 
-#: push/notify.py:45
+#: push/notify.py:46
 msgid "Someone joined your team"
 msgstr ""
 
-#: push/notify.py:45
+#: push/notify.py:46
 msgid "Tap to see your team."
 msgstr ""
 
-#: push/notify.py:46
+#: push/notify.py:47
 msgid "Thumbs up for your session"
 msgstr ""
 
-#: push/notify.py:46
+#: push/notify.py:47
 msgid "Tap to see who."
 msgstr ""
 
-#: push/notify.py:47
+#: push/notify.py:48
 msgid "New comment on your session"
 msgstr ""
 
-#: push/notify.py:47
+#: push/notify.py:48
 msgid "Tap to read the comment."
 msgstr ""
 
-#: push/notify.py:48
+#: push/notify.py:49
 msgid "New friend request"
 msgstr ""
 
-#: push/notify.py:48
+#: push/notify.py:49
 msgid "Tap to see it."
 msgstr ""
 
-#: push/notify.py:49
+#: push/notify.py:50
 msgid "Friend request accepted"
 msgstr ""
 
-#: push/notify.py:49
+#: push/notify.py:50
 msgid "Tap to see the profile."
 msgstr ""
 
-#: push/notify.py:50
+#: push/notify.py:51
 msgid "You received a badge"
 msgstr ""
 
-#: push/notify.py:50
+#: push/notify.py:51
 msgid "Tap to see your badges."
+msgstr ""
+
+#: push/notify.py:52
+msgid "Your team changed its club"
+msgstr ""
+
+#: push/notify.py:52
+msgid "Your membership moved with it. Tap to see your profile."
 msgstr ""
 
 #: training/schedule.py:88 training/schedule.py:121

@@ -8,6 +8,8 @@ from django.utils import timezone
 
 from push import notify
 
+from . import clubs
+
 from .audience import ACCEPTED, AUDIENCES, MINOR_MAX, at_least, clamp, wider  # noqa: F401  (the order lives in audience.py)
 from .friends import is_minor
 from .models import COACH_ROLES, Invite, Role, Team, TeamMember, User, normalize_code
@@ -132,6 +134,7 @@ def redeem_invite(code, user):
     if full := team_full_message(invite.team):
         raise InviteError(full)
     TeamMember.objects.create(team=invite.team, user=user, role=invite.role)
+    clubs.joined(invite.team, user, invite.role)
     invite.used_by = user
     invite.used_at = timezone.now()
     invite.save(update_fields=["used_by", "used_at"])
