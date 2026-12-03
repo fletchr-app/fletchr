@@ -11,6 +11,7 @@ import ArcherBadges from '@/components/ArcherBadges.vue'
 import ArcherChecklists from '@/components/ArcherChecklists.vue'
 import ArcherEquipmentSummary from '@/components/ArcherEquipmentSummary.vue'
 import ArcherEvaluations from '@/components/ArcherEvaluations.vue'
+import ArcherHomework from '@/components/ArcherHomework.vue'
 import ArcherPhotos from '@/components/ArcherPhotos.vue'
 import ArcherStatsSummary from '@/components/ArcherStatsSummary.vue'
 import CompetitionSummary from '@/components/CompetitionSummary.vue'
@@ -223,6 +224,8 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
       />
       <LatestGoals v-if="own && id !== null" :user-id="id" :evaluations="data.evaluations" />
     </template>
+
+    <ArcherHomework v-if="id !== null && (own || coach)" :archer="id" :archer-name="data.name" :can-give="!own && data.canNote" />
 
     <ArcherChecklists v-if="id !== null && (own || coach)" :archer="id" :archer-name="data.name" :can-assign="!own && data.canNote" />
 

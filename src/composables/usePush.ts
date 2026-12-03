@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router';
 
 import { authReady, addBeforeSignOut, useAuth } from '@/composables/useAuth';
 import { useBadgeCelebration } from '@/composables/useBadgeCelebration';
+import { useHomework } from '@/composables/useHomework';
 import { useLog } from '@/composables/useLog';
 import { useNoteLibrary } from '@/composables/useNoteLibrary';
 import { useServer, useServerPush } from '@/composables/useServer';
@@ -21,7 +22,7 @@ import { awardedBadge, type PushData, pushTarget } from '@/lib/push-target';
 const BUILT = import.meta.env.VITE_PUSH === '1' && Capacitor.isNativePlatform();
 const TOKEN_KEY = 'pushToken';
 const ENABLED_KEY = 'pushEnabled';
-const CHANNELS = ['notes', 'evaluations', 'team', 'thumbs', 'comments', 'friends', 'badges'] as const;
+const CHANNELS = ['notes', 'evaluations', 'team', 'thumbs', 'comments', 'friends', 'badges', 'homework'] as const;
 export type PushType = (typeof CHANNELS)[number];
 
 const { api, status, userId } = useAuth();
@@ -37,11 +38,11 @@ const enabled = ref(false);
 /** The switch as the person sees it: on only while Android allows it too (it can be taken back in the system settings). */
 const on = computed(() => enabled.value && permission.value === 'granted');
 /** The switches in Settings (kept on the server, one choice for all phones). */
-const prefs = ref<Record<PushType, boolean>>({ notes: true, evaluations: true, team: true, thumbs: true, comments: true, friends: true, badges: true });
+const prefs = ref<Record<PushType, boolean>>({ notes: true, evaluations: true, team: true, thumbs: true, comments: true, friends: true, badges: true, homework: true });
 const prefsError = ref('');
 
 let token: string | null = null;
-const SWITCH = { notes: 'push_notes', evaluations: 'push_evaluations', team: 'push_team', thumbs: 'push_thumbs', comments: 'push_comments', friends: 'push_friends', badges: 'push_badges' } as const;
+const SWITCH = { notes: 'push_notes', evaluations: 'push_evaluations', team: 'push_team', thumbs: 'push_thumbs', comments: 'push_comments', friends: 'push_friends', badges: 'push_badges', homework: 'push_homework' } as const;
 
 async function readPermission() {
   if (!BUILT) return;
@@ -112,7 +113,7 @@ async function loadPrefs() {
     const { data } = await api.GET('/api/me/');
     if (data) {
       const p = data.profile;
-      prefs.value = { notes: p.push_notes ?? true, evaluations: p.push_evaluations ?? true, team: p.push_team ?? true, thumbs: p.push_thumbs ?? true, comments: p.push_comments ?? true, friends: p.push_friends ?? true, badges: p.push_badges ?? true };
+      prefs.value = { notes: p.push_notes ?? true, evaluations: p.push_evaluations ?? true, team: p.push_team ?? true, thumbs: p.push_thumbs ?? true, comments: p.push_comments ?? true, friends: p.push_friends ?? true, badges: p.push_badges ?? true, homework: p.push_homework ?? true };
     }
   } catch {
     // Offline: the switches show what they showed.
@@ -189,6 +190,7 @@ export function usePushTaps() {
   const router = useRouter();
   const log = useLog();
   const notes = useNoteLibrary();
+  const homework = useHomework();
   const { celebrate } = useBadgeCelebration();
 
   async function open(data: PushData) {
@@ -205,6 +207,7 @@ export function usePushTaps() {
   async function received(notification: PushNotificationSchema) {
     // The system shows nothing while the app is open: say it here, and learn the new note.
     if (notification.data?.type === 'note') void notes.pull();
+    if (notification.data?.type === 'homework') void homework.pull();
     const toast = await toastController.create({
       header: notification.title,
       message: notification.body,

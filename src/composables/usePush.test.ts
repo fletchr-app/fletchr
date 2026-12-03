@@ -52,6 +52,7 @@ vi.mock('@/composables/useAuth', () => ({
 vi.mock('@/composables/useServer', () => ({ useServer: () => ({ isOverride }), useServerPush: () => serverPush }));
 vi.mock('@/composables/useLog', () => ({ useLog: () => ({ sessions: ref([]) }) }));
 vi.mock('@/composables/useNoteLibrary', () => ({ useNoteLibrary: () => ({ pull: async () => {} }) }));
+vi.mock('@/composables/useHomework', () => ({ useHomework: () => ({ pull: async () => {} }) }));
 vi.mock('@/composables/useTeams', () => ({ useTeams: () => ({ teams: ref([{ id: 1 }]) }) }));
 vi.mock('@/lib/local-store', () => ({
   localStore: {
@@ -95,7 +96,7 @@ test('signed in with the permission: the phone registers and the server hears of
   await load();
   await tick();
   assert.equal(plugin.register.mock.calls.length, 1);
-  assert.deepEqual(plugin.createChannel.mock.calls.map((c) => c[0].id), ['notes', 'evaluations', 'team', 'thumbs', 'comments', 'friends', 'badges']);
+  assert.deepEqual(plugin.createChannel.mock.calls.map((c) => c[0].id), ['notes', 'evaluations', 'team', 'thumbs', 'comments', 'friends', 'badges', 'homework']);
   onRegistration({ value: 'token-1' });
   await tick();
   assert.deepEqual(PUT.mock.calls[0]![1].body, { token: 'token-1', app_id: 'de.fletchr.app', language: 'en' });
@@ -179,7 +180,7 @@ test('a session that ends elsewhere (the password was changed) leaves Firebase',
 test('the switches come from the server and turning one off is saved there', async () => {
   const push = await load();
   await tick();
-  assert.deepEqual(push.prefs.value, { notes: false, evaluations: true, team: true, thumbs: true, comments: true, friends: true, badges: true });
+  assert.deepEqual(push.prefs.value, { notes: false, evaluations: true, team: true, thumbs: true, comments: true, friends: true, badges: true, homework: true });
   await push.setPref('evaluations', false);
   assert.deepEqual(PATCH.mock.calls[0]![1].body, { profile: { push_evaluations: false } });
   assert.equal(push.prefs.value.evaluations, false);

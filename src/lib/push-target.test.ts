@@ -32,6 +32,7 @@ describe('pushTarget', () => {
     expect(pushTarget({ ...base, type: 'friend_accepted', friend: '42' }, context)).toBe('/archers/42');
     expect(pushTarget({ ...base, type: 'friend_accepted', friend: '../x' }, context)).toBe('/friends');
     expect(pushTarget({ ...base, type: 'badge', badge: '3' }, context)).toBe('/you');
+    expect(pushTarget({ ...base, type: 'homework', homework: 'a-1' }, context)).toBe('/homework/a-1');
     expect(pushTarget({ ...base, type: 'club', team: '4' }, context)).toBe('/you'); // the moved row is on the profile
   });
 

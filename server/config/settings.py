@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "notes",
     "evaluations",
     "checklists",
+    "homework",
     "badges",
     "achievements",
     "privacy",

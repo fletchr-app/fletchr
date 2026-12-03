@@ -279,6 +279,7 @@ COVERED_ELSEWHERE = {"api/feed/",  # the narrower read for teammates: tests/test
     "api/events/<uuid:event_id>/archers/", "api/events/<uuid:event_id>/attach/", "api/events/mine/",
     "api/teams/<int:team_id>/checklist-templates/", "api/checklist-templates/", "api/checklist-starters/", "api/checklist-templates/<int:pk>/", "api/checklists/", "api/checklists/<uuid:uid>/",
     "api/checklists/<uuid:uid>/entries/<str:item>/", "api/checklists/<uuid:uid>/notes/<str:section>/",
+    "api/homework/", "api/homework/<uuid:uid>/", "api/homework/<uuid:uid>/ticks/<day:day>/", "api/homework/groups/<uuid:group>/",  # no session data: homework/tests/
     "api/checklist-templates/<int:pk>/pdf/", "api/checklist-documents/<uuid:document_id>/file/",  # checklists, no session data: checklists/tests/
     "api/teams/<int:team_id>/badges/", "api/badges/<int:pk>/", "api/badges/<int:pk>/awards/<int:user_id>/", "api/people/<int:user_id>/awardable-badges/",  # badges, no session data: badges/tests/
     "api/me/achievements/",  # your own achievements only: achievements/tests/

@@ -11,6 +11,7 @@ from evaluations.defaults import localize
 from evaluations.models import Evaluation
 from equipment.models import ArrowSet, Bow, Setup
 from equipment.serializers import ArrowSetRevisionSerializer, ArrowSetSerializer, BowRevisionSerializer, BowSerializer
+from homework.models import Homework
 from notes.models import Note
 from training.models import Comment, Thumb, TrainingSession
 from training.serializers import SessionSerializer
@@ -179,6 +180,7 @@ def export_user_data(user) -> dict:
             "push_comments": profile.push_comments,
             "push_friends": profile.push_friends,
             "push_badges": profile.push_badges,
+            "push_homework": profile.push_homework,
             "avatar": media_zip.AVATAR_NAME if profile.avatar else None,  # the name in the zip of the files
             "avatar_updated_at": profile.avatar_updated_at,
             "video_consent_at": profile.video_consent_at,
@@ -218,6 +220,21 @@ def export_user_data(user) -> dict:
         "checklists": [
             _checklist(c)
             for c in Checklist.objects.filter(archer=user).select_related("team", "assigned_by__profile").prefetch_related("entries__ticked_by__profile", "notes").order_by("created_at")
+        ],
+        # Homework the coaches gave the user, with the days it was done (#177).
+        "homework": [
+            {
+                "title": h.title,
+                "description": h.description,
+                "link": h.link,
+                "team": h.team.name,
+                "given_by": display_name(h.created_by) if h.created_by else "Former coach",
+                "starts_on": h.starts_on,
+                "due_on": h.due_on,
+                "per_week": h.per_week,
+                "done_on": [{"day": t.day, "comment": t.comment} for t in h.ticks.all()],
+            }
+            for h in Homework.objects.filter(archer=user).select_related("team", "created_by__profile").prefetch_related("ticks").order_by("created_at")
         ],
         # Badges the coaches awarded the user (#194).
         "badges": [

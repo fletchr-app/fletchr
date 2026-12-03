@@ -184,7 +184,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Profile
-        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes", *DETAIL_FIELDS]
+        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "push_homework", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes", *DETAIL_FIELDS]
         extra_kwargs = {
             "gender": {"help_text": "`male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions"},
             "draw_length": {"help_text": "My draw length in inches"},
@@ -198,6 +198,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "push_comments": {"help_text": "Notify me when somebody comments on one of my sessions"},
             "push_friends": {"help_text": "Notify me when somebody sends me a friend request or accepts mine"},
             "push_badges": {"help_text": "Notify me when a coach awards me a badge"},
+            "push_homework": {"help_text": "Notify me when a coach gives me homework"},
         }
 
     def validate_name(self, value):

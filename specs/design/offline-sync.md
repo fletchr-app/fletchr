@@ -81,6 +81,7 @@ Plan: [2026-11-07-offline-two-way-sync.md](../plans/2026-11-07-offline-two-way-s
 | Equipment | Deleted elsewhere | The edit wins: the item comes back with the same uid and a new number. Nothing is lost, the archer can delete it again. Equipment has no deltas and no tombstones (the list is small). |
 | Evaluation (new or changed) | Deleted on the server | `PUT` answers 410, the phone marks it failed ("This evaluation was deleted") and keeps it. Retry sends it as a new evaluation with a new uid; discard drops it. |
 | Checklist tick, value, section text, finish, a list assigned offline | List deleted on the server | The write answers 410 ("This checklist was deleted"), it shows as failed in the banner. Retry cannot help (it stays failed); discard drops it. |
+| Homework given or ticked | Withdrawn on the server | The write answers 410 ("This homework was withdrawn"), it shows as failed in the banner. Retry cannot help; discard it. |
 
 - **Pull overlap** (`sync-overlap.ts`): every `updated_after` pull (sessions, media, notes, evaluations) asks from a minute before the newest stamp it has seen, and applies the answer idempotently. The server stamps a row before it waits for the SQLite write lock (20 s timeout), so a row can commit after a later stamp the phone has already passed; asking from exactly that stamp could miss it for good (inferred from the settings, not reproduced). Cost: changes of the last minute come twice (for sessions one detail request each).
 - **Pulls on reconnect**: the media library, the notes copy and the evaluation copy pull when the app comes back to the front and when the connection returns (`useOnReconnect`, with follow-ups after 6, 15 and 30 s), not only on resume or after an upload. The log, equipment and the schedule cache already did.
@@ -97,6 +98,10 @@ Plan: [2026-11-07-offline-two-way-sync.md](../plans/2026-11-07-offline-two-way-s
 - **Pulls**: the first pull of an app run asks for every list (`GET /api/checklists/`) and drops those not in the answer (you left the team, the archer left it); later ones ask with `updated_after` (with the overlap of `sync-overlap.ts`) and `GET /api/gone/?kind=checklist`. Pulls run after sign-in and on reconnect. The list screen and an archer's list read the server first and keep the answer; an archer's lists from the server replace those of that archer on the phone.
 - **Online only**: templates (creating, editing), the team grid, removing a list. Assigning offline offers the templates on the phone of the teams in which you coach this archer (from the roster copy, `writableTeams`, as notes and evaluations do). The Team page lists the archers from the roster copy (names only) when the overview cannot be loaded, so a coach reaches the profile after a cold start without reception.
 - **Sign-out** removes the lists and templates; writes still waiting stay until they are sent or given up. Deleting the account removes all.
+
+## Homework on the phone (#177)
+
+The same pattern as checklists (`homework-store.ts`, `homework-sync.ts`, `useHomework`, `homework:` key): a copy of the homework you may read, the waiting writes laid over it, sent one by one and safe to repeat. Writes: homework given (`PUT /api/homework/groups/<group>/`, ids from the phone) and a tick or its removal (`PUT`/`DELETE /api/homework/<uid>/ticks/<day>/`). The server leaves out what was done or ended more than 90 days ago, and the first pull of an app run drops it from the phone. Online only: changing and withdrawing. Details: [homework.md](homework.md).
 
 ## Without an account (#93)
 

@@ -42,6 +42,10 @@ export function pushTarget(data: PushData, context: PushContext): string | null 
       return '/friends';
     case 'friend_accepted':
       return friend ? `/archers/${friend}` : '/friends';
+    case 'homework': {
+      const homework = id(data.homework);
+      return homework ? `/homework/${homework}` : '/you';
+    }
     case 'badge':
     case 'club':
       return '/you';

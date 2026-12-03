@@ -121,6 +121,7 @@ class Profile(models.Model):
     push_comments = models.BooleanField(default=True)
     push_friends = models.BooleanField(default=True)
     push_badges = models.BooleanField(default=True)
+    push_homework = models.BooleanField(default=True, db_default=True)
     # Details for competitions (#228), seen by the person and the coaches of their teams only, whatever `visibility` says.
     # Their memberships of associations are `Affiliation` rows.
     bow_types = models.JSONField(default=list, db_default=Value([], output_field=models.JSONField()), blank=True, help_text="Bow types competed with (equipment.Bow types), no doubles")
@@ -332,7 +333,7 @@ class PasswordReset(models.Model):
 
 
 class Tombstone(models.Model):
-    """A photo, video, note, evaluation or checklist that was deleted, for the phone of `owner`, who may have a copy and drops it.
+    """A photo, video, note, evaluation, checklist or homework that was deleted, for the phone of `owner`, who may have a copy and drops it.
 
     Only the id and the time are kept, for everyone who could read the item (see `core.tombstones.forget`).
     Sessions have their own (`SessionTombstone`), because they can also be merged into another one.
@@ -343,9 +344,10 @@ class Tombstone(models.Model):
         NOTE = "note"
         EVALUATION = "evaluation"
         CHECKLIST = "checklist"
+        HOMEWORK = "homework"
 
     kind = models.CharField(max_length=10, choices=Kind.choices)
-    uid = models.UUIDField(help_text="The id of a photo or video, the uid of a note, an evaluation or a checklist")
+    uid = models.UUIDField(help_text="The id of a photo or video, the uid of a note, an evaluation, a checklist or homework")
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     at = models.DateTimeField(default=timezone.now)
 

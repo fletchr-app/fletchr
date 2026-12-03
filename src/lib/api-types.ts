@@ -827,7 +827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Photos, videos, notes, evaluations and checklists you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
+        /** @description Photos, videos, notes, evaluations, checklists and homework you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
         get: operations["gone_list"];
         put?: never;
         post?: never;
@@ -851,6 +851,81 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/homework/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The homework the user may read, newest first. Without `archer` what was done or ended more than 90 days ago is left out. */
+        get: operations["homework_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/homework/{uid}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["homework_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Withdraw it from this archer only, with the ticks. */
+        delete: operations["homework_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Change it for this archer only. */
+        patch: operations["homework_partial_update"];
+        trace?: never;
+    };
+    "/api/homework/{uid}/ticks/{day}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Done on this day (a date on the phone). Safe to repeat; homework to do once keeps only the last day sent. */
+        put: operations["homework_ticks_update"];
+        post?: never;
+        /** @description Take the tick of this day back. Safe to repeat. */
+        delete: operations["homework_ticks_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/homework/groups/{group}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Give homework to archers of a team, under the ids the app made. Safe to repeat: rows that exist stay as they are,
+         *     withdrawn ones are not made again. Archers the user does not coach (any more) are left out.
+         */
+        put: operations["homework_groups_update"];
+        post?: never;
+        /** @description Withdraw it from every archer of the group, with the ticks. */
+        delete: operations["homework_groups_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Change it for every archer of the group. */
+        patch: operations["homework_groups_partial_update"];
         trace?: never;
     };
     "/api/invites/redeem/": {
@@ -3322,6 +3397,74 @@ export interface components {
             awarded_at: string;
             awarded_by_name: string;
         };
+        /** @description Homework with its ticks. Whether it is open, done or overdue is worked out by the app, from the day on the phone. */
+        Homework: {
+            /** Format: uuid */
+            readonly uid: string;
+            /** Format: uuid */
+            group: string;
+            team: number;
+            archer: number;
+            readonly archer_name: string;
+            /** @description The archer has no account, so the coach ticks */
+            readonly archer_managed: boolean;
+            title: string;
+            description?: string;
+            link?: string;
+            /**
+             * Format: date
+             * @description The day it was given; the weeks of repeating homework count from here
+             */
+            starts_on: string;
+            /**
+             * Format: date
+             * @description The last day; repeating homework always has one
+             */
+            due_on?: string | null;
+            /** @description On how many days a week; empty: to do once */
+            per_week?: number | null;
+            created_by?: number | null;
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly ticks: components["schemas"]["HomeworkTick"][];
+        };
+        HomeworkArcherRequest: {
+            /**
+             * Format: uuid
+             * @description Made by the app, the id of this archer's homework
+             */
+            uid: string;
+            archer: number;
+        };
+        /** @description What can be changed afterwards. `per_week` cannot: the ticks so far would mean something else. */
+        HomeworkGiveRequest: {
+            title: string;
+            /** @default  */
+            description: string;
+            link?: string;
+            /** Format: date */
+            due_on?: string | null;
+            team: number;
+            archers: components["schemas"]["HomeworkArcherRequest"][];
+            /** Format: date */
+            starts_on: string;
+            per_week?: number | null;
+        };
+        HomeworkTick: {
+            /** Format: date */
+            day: string;
+            comment?: string;
+            ticked_by?: number | null;
+            /** Format: date-time */
+            readonly ticked_at: string;
+        };
+        HomeworkTickWriteRequest: {
+            /** @default  */
+            comment: string;
+        };
         Invite: {
             readonly id: number;
             readonly code: string;
@@ -3762,6 +3905,15 @@ export interface components {
             /** @description The form to use, in its newest version; needed for a new evaluation */
             template?: number;
         };
+        /** @description What can be changed afterwards. `per_week` cannot: the ticks so far would mean something else. */
+        PatchedHomeworkChangeRequest: {
+            title?: string;
+            /** @default  */
+            description: string;
+            link?: string;
+            /** Format: date */
+            due_on?: string | null;
+        };
         /** @description What a coach may change on the profile of an archer without an account. */
         PatchedManagedArcherRequest: {
             name?: string;
@@ -3967,6 +4119,8 @@ export interface components {
             push_friends?: boolean;
             /** @description Notify me when a coach awards me a badge */
             push_badges?: boolean;
+            /** @description Notify me when a coach gives me homework */
+            push_homework?: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
             readonly video_allowed: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
@@ -4045,6 +4199,8 @@ export interface components {
             push_friends?: boolean;
             /** @description Notify me when a coach awards me a badge */
             push_badges?: boolean;
+            /** @description Notify me when a coach gives me homework */
+            push_homework?: boolean;
             /** @description My memberships of associations, the first is the one to show; written as a whole list */
             affiliations?: components["schemas"]["AffiliationRequest"][];
             /** @description Bow types I compete with (recurve, compound, barebow, longbow, traditional) */
@@ -4691,7 +4847,7 @@ export interface components {
             kind: components["schemas"]["TombstoneKindEnum"];
             /**
              * Format: uuid
-             * @description The id of a photo or video, the uid of a note, an evaluation or a checklist
+             * @description The id of a photo or video, the uid of a note, an evaluation, a checklist or homework
              */
             uid: string;
             /** Format: date-time */
@@ -4702,9 +4858,10 @@ export interface components {
          *     * `note` - Note
          *     * `evaluation` - Evaluation
          *     * `checklist` - Checklist
+         *     * `homework` - Homework
          * @enum {string}
          */
-        TombstoneKindEnum: "media" | "note" | "evaluation" | "checklist";
+        TombstoneKindEnum: "media" | "note" | "evaluation" | "checklist" | "homework";
         /**
          * @description * `metric` - Metric
          *     * `imperial` - Imperial
@@ -6512,8 +6669,9 @@ export interface operations {
                  *     * `note` - Note
                  *     * `evaluation` - Evaluation
                  *     * `checklist` - Checklist
+                 *     * `homework` - Homework
                  */
-                kind?: "checklist" | "evaluation" | "media" | "note";
+                kind?: "checklist" | "evaluation" | "homework" | "media" | "note";
                 /** @description Deleted after this time */
                 updated_after?: string;
             };
@@ -6548,6 +6706,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    homework_list: {
+        parameters: {
+            query?: {
+                /** @description All homework of this archer, however old */
+                archer?: number;
+                /** @description Homework changed after this time (the copy on the phone) */
+                updated_after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"][];
+                };
+            };
+        };
+    };
+    homework_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"];
+                };
+            };
+        };
+    };
+    homework_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    homework_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedHomeworkChangeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"];
+                };
+            };
+        };
+    };
+    homework_ticks_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HomeworkTickWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HomeworkTickWriteRequest"];
+                "multipart/form-data": components["schemas"]["HomeworkTickWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"];
+                };
+            };
+        };
+    };
+    homework_ticks_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    homework_groups_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkGiveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HomeworkGiveRequest"];
+                "multipart/form-data": components["schemas"]["HomeworkGiveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"][];
+                };
+            };
+        };
+    };
+    homework_groups_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    homework_groups_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedHomeworkChangeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"][];
                 };
             };
         };
