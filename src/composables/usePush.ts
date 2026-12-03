@@ -6,6 +6,7 @@ import { computed, effectScope, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { authReady, addBeforeSignOut, useAuth } from '@/composables/useAuth';
+import { useBadgeCelebration } from '@/composables/useBadgeCelebration';
 import { useLog } from '@/composables/useLog';
 import { useNoteLibrary } from '@/composables/useNoteLibrary';
 import { useServer, useServerPush } from '@/composables/useServer';
@@ -13,7 +14,7 @@ import { currentLanguage, i18n, t } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { localStore } from '@/lib/local-store';
 import { registrationBody, shouldRegister } from '@/lib/push-registration';
-import { type PushData, pushTarget } from '@/lib/push-target';
+import { awardedBadge, type PushData, pushTarget } from '@/lib/push-target';
 
 // Push notifications (specs/design/push-notifications.md). The official app on the official server only: a build with Firebase
 // (VITE_PUSH=1, google-services.json), on a phone. Without Firebase the plugin must not even be asked to register, it crashes the app.
@@ -188,6 +189,7 @@ export function usePushTaps() {
   const router = useRouter();
   const log = useLog();
   const notes = useNoteLibrary();
+  const { celebrate } = useBadgeCelebration();
 
   async function open(data: PushData) {
     await Promise.all([authReady(), router.isReady()]);
@@ -196,6 +198,8 @@ export function usePushTaps() {
       hasLocalSession: (id) => log.sessions.value.some((s) => s.id === id),
     });
     if (target && router.currentRoute.value.fullPath !== target) await router.push(target);
+    const badge = awardedBadge(data);
+    if (target && badge !== null) await celebrate(badge); // no target: meant for another account
   }
 
   async function received(notification: PushNotificationSchema) {

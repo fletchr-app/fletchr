@@ -75,7 +75,7 @@ Built 2026-12-01 (#209, plan [2026-12-01-checklist-pdf.md](../plans/2026-12-01-c
 
 ## Push
 
-- A badge awarded: push to the archer (new type `badge`, switch under Settings, Notifications).
+- A badge awarded: push to the archer (new type `badge`, switch under Settings, Notifications). A tap opens the profile and a fullscreen window with the badge, which pops in with a short burst (`BadgeSheet`, #234); without a connection only the profile.
 - A tick: no push (a coach ticks many at once).
 
 ## Not now

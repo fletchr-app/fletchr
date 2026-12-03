@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pushTarget } from './push-target';
+import { awardedBadge, pushTarget } from './push-target';
 
 const context = { userId: 7, hasLocalSession: (id: string) => id === 'mine' };
 const base = { user: '7' };
@@ -52,5 +52,14 @@ describe('pushTarget', () => {
     expect(pushTarget({ ...base, type: 'evaluation', evaluation: '4/../x' }, context)).toBeNull();
     expect(pushTarget({ ...base, type: 'other' }, context)).toBeNull();
     expect(pushTarget({ ...base, type: 'note', media: 12 }, context)).toBe('/training');
+  });
+});
+
+describe('awardedBadge', () => {
+  it('is the badge of an award, and nothing for other notifications or an odd id', () => {
+    expect(awardedBadge({ ...base, type: 'badge', badge: '3' })).toBe(3);
+    expect(awardedBadge({ ...base, type: 'badge' })).toBeNull();
+    expect(awardedBadge({ ...base, type: 'badge', badge: '3/x' })).toBeNull();
+    expect(awardedBadge({ ...base, type: 'team', badge: '3' })).toBeNull();
   });
 });

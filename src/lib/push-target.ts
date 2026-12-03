@@ -49,3 +49,8 @@ export function pushTarget(data: PushData, context: PushContext): string | null 
       return null;
   }
 }
+
+/** The badge a notification about an award is about, to celebrate it; null for any other notification. */
+export function awardedBadge(data: PushData): number | null {
+  return data.type === 'badge' && typeof data.badge === 'string' && /^\d+$/.test(data.badge) ? Number(data.badge) : null;
+}

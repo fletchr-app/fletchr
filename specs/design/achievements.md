@@ -40,7 +40,7 @@ Kept in the repository as data (`shared/achievements.json`, read by server and a
 - Each achievement is a stylised element: the group's shape (shield, hexagon, star, trophy, flame) with the number in the middle ("100", "25k", "X", "90"). Numbers from 10,000 on are shortened ("10k", "25k"); the full number is in the text below.
 - **Colour by step**, not by group: the first step of a group bronze, then silver, gold, and two more colours for the fourth and fifth step **[open: which, e.g. platinum and ruby]**. First hits count as steps in the order gold, 10, X.
 - Own SVGs in the app (`src/components/AchievementMark.vue`), no icon library. The first sketch was too plain; the shapes get worked out with a preview of all steps in both themes before the rest is built **[open: final drawings]**.
-- Large in the window for new ones (96 px) and on the achievements page (60 px); small on the profile (34 px, icons only) and next to a text on the feed card and the session page (28 px), since the number is not readable at that size.
+- As large as they fit in the window for new ones and on the achievements page (60 px); small on the profile (34 px, icons only) and next to a text on the feed card and the session page (28 px), since the number is not readable at that size.
 
 ## Model (server, new app `achievements`)
 
@@ -61,7 +61,7 @@ Kept in the repository as data (`shared/achievements.json`, read by server and a
 
 ## App
 
-- **New ones:** `useAchievements` reads `/api/me/achievements/` when the uploads are done (and on start and reconnect), keeps it on the phone, and `AchievementsSheet` shows what is new since the last list, unless a session of the archer is still open.
+- **New ones:** `useAchievements` reads `/api/me/achievements/` when the uploads are done (and on start and reconnect), keeps it on the phone, and `AchievementsSheet` shows what is new since the last list, unless a session of the archer is still open. The window is fullscreen with the marks as large as they fit (`CelebrationSheet`, shared with new badges); they pop in one after another with a short burst (`CelebrationBurst`, #233); with reduced motion they are just there. The window stays until it is closed, since it may come long after the session.
 - **Feed and session page:** the achievements the session earned, small mark and text. Teammates' sessions carry them in the feed answer; your own sessions take them from your list once the server has awarded them.
 - **Profile (one-profile.md):** a section "Achievements" with the reached ones as small marks and, for yourself, the running streak; the arrow and a tap open the page.
 - **Achievements page** (`/archers/<id>/achievements`): all achievements per group. Reached ones in colour, a tap gives the date; for yourself the others grey with a bar and "2,340 of 5,000" on a tap, and the streak line; someone else's page shows only the reached ones.

@@ -5,6 +5,7 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AchievementsSheet from '@/components/AchievementsSheet.vue'
+import BadgeSheet from '@/components/BadgeSheet.vue'
 import WhatsNewSheet from '@/components/WhatsNewSheet.vue'
 import { useAppLinks } from '@/composables/useAppLinks'
 import { useAuth } from '@/composables/useAuth'
@@ -64,5 +65,6 @@ const showTabs = computed(() => route.meta.tab === true && (status.value === 'si
     </IonTabs>
     <WhatsNewSheet />
     <AchievementsSheet />
+    <BadgeSheet />
   </IonApp>
 </template>
