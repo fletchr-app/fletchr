@@ -26,9 +26,9 @@ from media.files import serve
 from push import fcm
 from push.models import Device
 
-from . import access, avatar, claims, mail, resets, social
+from . import access, avatar, claims, clubs, mail, resets, social
 from .serializers import avatar_url
-from .models import COACH_ROLES, ClaimCode, Invite, Role, Team, TeamMember, User, display_name, normalize_code
+from .models import COACH_ROLES, ClaimCode, Club, Invite, Role, Team, TeamMember, User, display_name, normalize_code
 from .serializers import (
     ArcherNameSerializer,
     ManagedArcherSerializer,
@@ -50,6 +50,7 @@ from .serializers import (
     RoleChangeSerializer,
     TeamNameSerializer,
     TeamUpdateSerializer,
+    ClubHolderSerializer,
     RedeemSerializer,
     RegisterResponseSerializer,
     RegisterSerializer,
@@ -146,7 +147,7 @@ class RedeemInviteView(APIView):
             raise ValidationError({"invite_code": str(e)})
         team.my_role = access.role_in(request.user, team)
         team.also_shoots = False
-        return Response(TeamSerializer(team).data, status=status.HTTP_201_CREATED)
+        return Response(TeamSerializer(team, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class CodePreviewView(APIView):
@@ -186,7 +187,7 @@ class RedeemClaimView(APIView):
             raise ValidationError({"invite_code": str(e)})
         team.my_role = access.role_in(request.user, team)
         team.also_shoots = False
-        return Response(TeamSerializer(team).data, status=status.HTTP_201_CREATED)
+        return Response(TeamSerializer(team, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class MeView(generics.RetrieveUpdateAPIView):
@@ -371,7 +372,7 @@ class TeamListView(generics.ListAPIView):
         TeamMember.objects.create(team=team, user=request.user, role=Role.ADMIN)
         team.my_role = Role.ADMIN
         team.also_shoots = False
-        return Response(TeamSerializer(team).data, status=status.HTTP_201_CREATED)
+        return Response(TeamSerializer(team, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
@@ -380,6 +381,7 @@ class TeamListView(generics.ListAPIView):
         return (
             access.teams_of(self.request.user)
             .annotate(my_role=Subquery(mine.values("role")[:1]), also_shoots=Subquery(mine.values("also_shoots")[:1]))
+            .select_related("club")
             .order_by("name")
         )
 
@@ -394,13 +396,15 @@ class TeamDetailView(APIView):
     def _team(request, team_id):
         mine = TeamMember.objects.filter(team=OuterRef("pk"), user=request.user)
         return get_object_or_404(
-            access.teams_of(request.user).annotate(my_role=Subquery(mine.values("role")[:1]), also_shoots=Subquery(mine.values("also_shoots")[:1])),
+            access.teams_of(request.user)
+            .annotate(my_role=Subquery(mine.values("role")[:1]), also_shoots=Subquery(mine.values("also_shoots")[:1]))
+            .select_related("club"),
             pk=team_id,
         )
 
     @extend_schema(responses=TeamSerializer)
     def get(self, request, team_id):
-        return Response(TeamSerializer(self._team(request, team_id)).data)
+        return Response(TeamSerializer(self._team(request, team_id), context={"request": request}).data)
 
     @extend_schema(responses={204: None})
     @transaction.atomic
@@ -417,18 +421,40 @@ class TeamDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(request=TeamUpdateSerializer, responses=TeamSerializer)
+    @transaction.atomic
     def patch(self, request, team_id):
-        """Rename the team or switch the ranking of archers on or off. Only admins."""
+        """Rename the team, switch the ranking of archers on or off, or set its club. Only admins. The first club gives
+        every archer a row with it; a change moves the rows of the archers in `move` (see `club-holders/`), who are
+        notified; taking the club away changes no row."""
         team = self._team(request, team_id)
         if team.my_role != Role.ADMIN:
             raise PermissionDenied(gettext("Only team admins can change the team"))
         serializer = TeamUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        changes = serializer.validated_data
+        changes = dict(serializer.validated_data)
+        move = changes.pop("move", [])
+        if "club_id" in changes:
+            club_id = changes.pop("club_id")
+            if club_id is not None and not clubs.may_choose(request.user, club_id, keep={team.club_id}):
+                raise ValidationError({"club_id": [gettext("Unknown club")]})
+            clubs.change_team_club(team, Club.objects.filter(pk=club_id).first() if club_id is not None else None, move)
         for field, value in changes.items():
             setattr(team, field, value)
-        team.save(update_fields=list(changes))
-        return Response(TeamSerializer(team).data)
+        if changes:
+            team.save(update_fields=list(changes))
+        return Response(TeamSerializer(team, context={"request": request}).data)
+
+
+class ClubHoldersView(APIView):
+    @extend_schema(responses=ClubHolderSerializer(many=True))
+    def get(self, request, team_id):
+        """The archers whose row would move with a change of the team's club: those with a row with the current club,
+        except archers in another team that still has it. Only admins."""
+        team = get_my_team(request, team_id)
+        if not access.is_admin_in(request.user, team):
+            raise PermissionDenied(gettext("Only team admins can change the team"))
+        found = sorted(clubs.holders(team, team.club), key=lambda m: (display_name(m.user).lower(), m.user_id))
+        return Response(ClubHolderSerializer(found, many=True).data)
 
 
 class MemberListView(generics.ListAPIView):
@@ -547,6 +573,7 @@ class ManagedArcherListView(APIView):
             raise ValidationError(full)
         user = User.objects.create_managed(serializer.validated_data["name"])
         member = TeamMember.objects.create(team=team, user=user, role=Role.ARCHER)
+        clubs.joined(team, user, Role.ARCHER)
         return Response(MemberSerializer(member, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 

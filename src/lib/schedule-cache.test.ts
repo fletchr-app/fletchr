@@ -11,7 +11,7 @@ type Team = components['schemas']['Team'];
 const item = (id: string, start: string, end: string, extra: Partial<AgendaItem> = {}): AgendaItem => ({
   id, virtual: true, slot: 's', date: start.slice(0, 10), team: 1, team_name: 'Team A', kind: 'training', name: '', start, end, location: '', time_zone: 'Europe/Berlin', cancelled: false, ...extra,
 });
-const team = (id: number, my_role = 'coach'): Team => ({ id, name: `Team ${id}`, my_role, also_shoots: false });
+const team = (id: number, my_role = 'coach'): Team => ({ id, name: `Team ${id}`, club: null, my_role, also_shoots: false });
 const at = new Date('2026-11-05T10:00:00Z');
 const window = windowAt(at);
 const tuesday = item('a', '2026-11-03T17:00:00Z', '2026-11-03T18:30:00Z');

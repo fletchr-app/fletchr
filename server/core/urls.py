@@ -31,6 +31,7 @@ urlpatterns = [
     path("me/email/", views.ChangeEmailView.as_view()),
     path("teams/", views.TeamListView.as_view()),
     path("teams/<int:team_id>/", views.TeamDetailView.as_view()),
+    path("teams/<int:team_id>/club-holders/", views.ClubHoldersView.as_view()),
     path("teams/<int:team_id>/membership/", views.MyMembershipView.as_view()),
     path("teams/<int:team_id>/members/", views.MemberListView.as_view()),
     path("teams/<int:team_id>/roster/", views.RosterView.as_view()),

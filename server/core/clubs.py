@@ -13,7 +13,9 @@ from pathlib import Path
 from django.conf import settings
 from django.db.models import Q
 
-from .models import Club, TeamMember
+from push import notify
+
+from .models import MAX_AFFILIATIONS, Affiliation, Club, Role, TeamMember
 
 MAX_RESULTS = 20
 SIMILAR = 0.8  # SequenceMatcher ratio of two normalised names from which they count as "did you mean"
@@ -105,16 +107,82 @@ def may_choose(user, club_id, keep=()):
     return club_id in keep or visible_to(user).filter(pk=club_id).exists()
 
 
+def _move_rows(rows, new: Club):
+    """Give `rows` the club `new`, association and licence number unchanged. A row that would be the same association and
+    club twice for one person is deleted (the person has it already)."""
+    for row in rows:
+        if Affiliation.objects.filter(user_id=row.user_id, association=row.association, club=new).exists():
+            row.delete()
+        else:
+            row.club = new
+            row.save(update_fields=["club"])
+
+
 def merge(kept: Club, others):
-    """Move the rows of `others` to `kept` and delete them. A row that would be the same association and club twice for
-    one person is deleted (the person has it already)."""
-    from .models import Affiliation
+    """Move the rows and teams of `others` to `kept` and delete them. No notification: the club is the same, only its
+    entry in the list changes."""
+    from .models import Team
 
     for club in others:
-        for row in Affiliation.objects.filter(club=club):
-            if Affiliation.objects.filter(user_id=row.user_id, association=row.association, club=kept).exists():
-                row.delete()
-            else:
-                row.club = kept
-                row.save(update_fields=["club"])
+        _move_rows(Affiliation.objects.filter(club=club), kept)
+        Team.objects.filter(club=club).update(club=kept)
         club.delete()
+
+
+# The team's club (#229, part 2). A row that comes from the team is an ordinary row: the archer may change or delete it.
+
+
+def add_rows(club: Club, user_ids):
+    """A row with `club` for each person in `user_ids` who has none with it and room for one more (MAX_AFFILIATIONS),
+    at the end of their rows. Its association is the club's when the club has exactly one, else empty."""
+    association = club.associations[0] if len(club.associations) == 1 else ""
+    for user_id in user_ids:
+        rows = Affiliation.objects.filter(user_id=user_id)
+        if rows.filter(club=club).exists() or rows.count() >= MAX_AFFILIATIONS:
+            continue
+        last = rows.order_by("-position").values_list("position", flat=True).first()
+        Affiliation.objects.create(user_id=user_id, position=0 if last is None else last + 1, association=association, club=club)
+
+
+def archers_of(team):
+    return TeamMember.objects.filter(team=team, role=Role.ARCHER).values_list("user_id", flat=True)
+
+
+def joined(team, user, role):
+    """Somebody joined `team`: an archer gets a row with the team's club."""
+    if team.club_id is not None and role == Role.ARCHER:
+        add_rows(team.club, [user.pk])
+
+
+def holders(team, club):
+    """The archers of `team` with a row with `club` who may move to the team's new club: not those in another team that
+    still has `club` (that membership stands)."""
+    if club is None:
+        return TeamMember.objects.none()
+    elsewhere = TeamMember.objects.filter(team__club=club).exclude(team=team).values("user")
+    return (
+        TeamMember.objects.filter(team=team, role=Role.ARCHER, user__affiliations__club=club)
+        .exclude(user__in=elsewhere)
+        .select_related("user__profile")
+        .distinct()
+    )
+
+
+def change_team_club(team, new: Club | None, move=()):
+    """Set the team's club. The first club gives every archer a row with it. A change moves the rows of the archers in
+    `move` (only those `holders` lists) from the old club to the new one and tells them; the others keep theirs. Taking
+    the club away changes no row."""
+    old = team.club
+    if old == new:
+        return
+    team.club = new
+    team.save(update_fields=["club"])
+    if new is None:
+        return
+    if old is None:
+        add_rows(new, archers_of(team))
+        return
+    moved = set(holders(team, old).filter(user_id__in=list(move)).values_list("user_id", flat=True))
+    _move_rows(Affiliation.objects.filter(user_id__in=moved, club=old), new)
+    for user_id in moved:
+        notify.club_changed(user_id, team)
