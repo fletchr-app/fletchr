@@ -5,6 +5,23 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.36.0',
+    en: [
+      'Homework: coaches give exercises, you tick them off on Start, without a connection too.',
+      'For competitions: enter your associations, licence numbers and bow types under Settings, Account. Only you and your coaches see them.',
+      "Clubs: choose your club from the list. Team admins set the team's club.",
+      'New achievements and badges are celebrated fullscreen.',
+      'For coaches at a computer: app.fletchr.de/web now has coach notes and homework too.',
+    ],
+    de: [
+      'Hausaufgaben: Coaches geben Übungen auf, du hakst sie auf Start ab, auch ohne Verbindung.',
+      'Für Wettkämpfe: Trag unter Einstellungen, Konto deine Verbände, Lizenznummern und Bogenarten ein. Das sehen nur du und deine Coaches.',
+      'Vereine: Wähle deinen Verein aus der Liste. Team-Admins legen den Verein des Teams fest.',
+      'Neue Erfolge und Abzeichen werden im Vollbild gefeiert.',
+      'Für Coaches am Rechner: Unter app.fletchr.de/web gibt es jetzt auch Trainernotizen und Hausaufgaben.',
+    ],
+  },
+  {
     version: '0.35.0',
     en: ['Coaches at a computer can now sign in to app.fletchr.de/web with Google too.'],
     de: ['Coaches am Rechner melden sich unter app.fletchr.de/web jetzt auch mit Google an.'],
