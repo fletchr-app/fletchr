@@ -324,6 +324,7 @@ button.web-link-button:disabled {
   color: var(--ion-color-medium);
 }
 .web-field input,
+.web-field textarea,
 .web-field select {
   padding: 8px 10px;
   border: 1px solid var(--ion-color-medium);
@@ -333,6 +334,9 @@ button.web-link-button:disabled {
   font: inherit;
   font-size: 1rem;
   min-height: 40px;
+}
+.web-field textarea {
+  resize: vertical;
 }
 .web-field select option {
   background: var(--ion-background-color, #fff);

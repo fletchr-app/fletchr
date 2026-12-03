@@ -27,16 +27,3 @@ const { t } = useI18n()
   </div>
   <div v-if="draft.visibility === 'shared'" class="web-muted small">{{ t('webNotes.sharedHint') }}</div>
 </template>
-
-<style scoped>
-textarea {
-  padding: 8px 10px;
-  border: 1px solid var(--ion-color-medium);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ion-text-color, #000);
-  font: inherit;
-  font-size: 1rem;
-  resize: vertical;
-}
-</style>

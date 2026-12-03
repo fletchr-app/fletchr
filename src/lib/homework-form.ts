@@ -1,8 +1,11 @@
 // The fields of a homework form as they go to the server, or the message key of what is wrong with them.
-import { cleanLink } from './homework.ts';
+import { addDays, cleanLink } from './homework.ts';
 import type { HomeworkText } from './homework-store.ts';
 
 export type HomeworkDraft = { title: string; description: string; link: string; due_on: string };
+
+/** What repeating homework starts with: the last day of the fourth week. */
+export const usualLastDay = (startsOn: string) => addDays(startsOn, 27);
 
 export function homeworkText(draft: HomeworkDraft, startsOn: string, repeating: boolean): { body: HomeworkText; problem: '' } | { body: null; problem: string } {
   const wrong = (key: string) => ({ body: null, problem: `homework.${key}` });

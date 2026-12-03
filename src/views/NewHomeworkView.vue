@@ -11,8 +11,7 @@ import ErrorText from '@/components/ErrorText.vue'
 import HomeworkFields from '@/components/HomeworkFields.vue'
 import { useHomework, useToday } from '@/composables/useHomework'
 import { useScheduleCache } from '@/composables/useScheduleCache'
-import { addDays } from '@/lib/homework'
-import { homeworkText } from '@/lib/homework-form'
+import { homeworkText, usualLastDay } from '@/lib/homework-form'
 
 // Giving homework: to one archer (from their page) or to archers of a team. Works without a connection: the archers come from the
 // copy of the team on the phone, and the homework goes up from a queue.
@@ -53,9 +52,8 @@ const options = computed(() => [
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) })),
   { value: '7', label: t('homework.daily') },
 ])
-const FOUR_WEEKS = 27 // the last day of the fourth week
 watch(often, (n) => {
-  if (n !== '0' && !draft.value.due_on) draft.value.due_on = addDays(today.value, FOUR_WEEKS)
+  if (n !== '0' && !draft.value.due_on) draft.value.due_on = usualLastDay(today.value)
 })
 
 const error = ref<string | null>(null)

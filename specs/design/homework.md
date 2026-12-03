@@ -18,7 +18,7 @@ A coach gives archers exercises to do until the next training or a date ("3x a w
 - **A web link** can be attached, nothing else for now.
 - **Push** to the archer for new homework. None to the coach when it is done: a whole team would cause too many.
 - **Evaluation goals stay as they are**, free text without a date.
-- **App only** for now, no page in the browser.
+- **Also in the browser** for coaches (give, who has done it, change, withdraw; [web-coach-tools.md](web-coach-tools.md)). Ticking stays in the app.
 
 ## Repeating homework
 
@@ -92,7 +92,7 @@ Pushes are sent within the request, with up to 5 seconds per person (`BUDGET_S` 
 
 ## Not now
 
-Templates or a library of exercises, PDFs, photos or clips, linking a session, comment threads, reminders before the date, a count on the team overview, a page in the browser, homework on a checklist item.
+Templates or a library of exercises, PDFs, photos or clips, linking a session, comment threads, reminders before the date, a count on the team overview, homework on a checklist item.
 
 ## Open
 
