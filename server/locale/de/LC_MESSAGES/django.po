@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 17:16+0100\n"
+"POT-Creation-Date: 2026-12-02 18:18+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -398,7 +398,7 @@ msgstr "Du bist schon Mitglied dieses Teams"
 msgid "Only the archer can choose who sees this"
 msgstr "Nur der Schütze legt fest, wer das sieht"
 
-#: core/access.py:244 core/serializers.py:143
+#: core/access.py:244 core/serializers.py:220
 msgid "Not available yet"
 msgstr "Noch nicht verfügbar"
 
@@ -432,11 +432,11 @@ msgstr ""
 "Du bist in diesem Team Trainer. Das Profil eines Schützen kann nur von einem Schützen übernommen "
 "werden."
 
-#: core/friend_views.py:173
+#: core/friend_views.py:175
 msgid "You are friends already"
 msgstr "Ihr seid schon befreundet"
 
-#: core/friend_views.py:175 core/friend_views.py:185
+#: core/friend_views.py:177 core/friend_views.py:187
 msgid "You asked already"
 msgstr "Du hast schon gefragt"
 
@@ -505,60 +505,80 @@ msgstr ""
 msgid "Enter a date of birth in the past"
 msgstr "Gib ein Geburtsdatum in der Vergangenheit ein"
 
-#: core/serializers.py:39
+#: core/serializers.py:52
+msgid "A club needs a name"
+msgstr "Ein Verein braucht einen Namen"
+
+#: core/serializers.py:58
+msgid "Enter the town of the club"
+msgstr "Gib den Ort des Vereins an"
+
+#: core/serializers.py:64
+msgid "Unknown country"
+msgstr "Unbekanntes Land"
+
+#: core/serializers.py:69 core/serializers.py:90
 msgid "Unknown association"
 msgstr "Unbekannter Verband"
 
-#: core/serializers.py:48
+#: core/serializers.py:98
+msgid "Choose an association or a club"
+msgstr "Wähle einen Verband oder einen Verein"
+
+#: core/serializers.py:106
 #, python-format
 msgid "At most %(n)s associations"
 msgstr "Höchstens %(n)s Verbände"
 
-#: core/serializers.py:51
-msgid "The same association is listed twice"
-msgstr "Derselbe Verband steht zweimal in der Liste"
+#: core/serializers.py:109
+msgid "The same association and club are listed twice"
+msgstr "Derselbe Verband mit demselben Verein steht zweimal in der Liste"
 
-#: core/serializers.py:57
+#: core/serializers.py:115
+msgid "Unknown club"
+msgstr "Unbekannter Verein"
+
+#: core/serializers.py:121
 msgid "Unknown bow type"
 msgstr "Unbekannte Bogenart"
 
-#: core/serializers.py:59
+#: core/serializers.py:123
 msgid "A bow type is listed twice"
 msgstr "Eine Bogenart steht zweimal in der Liste"
 
-#: core/serializers.py:130
+#: core/serializers.py:207
 msgid "Enter your name"
 msgstr "Gib deinen Namen ein"
 
-#: core/serializers.py:145
+#: core/serializers.py:222
 msgid "Archers under 18 cannot be found by people outside their teams"
 msgstr "Unter 18 kannst du nicht von Leuten außerhalb deiner Teams gefunden werden"
 
-#: core/serializers.py:205
+#: core/serializers.py:283
 msgid "An account with this email already exists"
 msgstr "Ein Konto mit dieser E-Mail-Adresse gibt es schon"
 
-#: core/serializers.py:238
+#: core/serializers.py:316
 msgid "A team needs a name"
 msgstr "Ein Team braucht einen Namen"
 
-#: core/serializers.py:251
+#: core/serializers.py:329
 msgid "Give a name or show_ranking"
 msgstr "Gib einen Namen oder show_ranking an"
 
-#: core/serializers.py:381 core/serializers.py:400
+#: core/serializers.py:459 core/serializers.py:478
 msgid "An archer needs a name"
 msgstr "Ein Schütze braucht einen Namen"
 
-#: core/serializers.py:457 privacy/serializers.py:17
+#: core/serializers.py:535 privacy/serializers.py:17
 msgid "Wrong password"
 msgstr "Falsches Passwort"
 
-#: core/serializers.py:467
+#: core/serializers.py:545
 msgid "Choose a different password"
 msgstr "Wähle ein anderes Passwort"
 
-#: core/serializers.py:481
+#: core/serializers.py:559
 msgid "This address is not available"
 msgstr "Diese Adresse ist nicht verfügbar"
 
@@ -584,26 +604,26 @@ msgstr ""
 "Diese E-Mail-Adresse hat schon ein Konto. Bitte einen Admin, es mit deiner Google-Anmeldung zu "
 "verbinden."
 
-#: core/transfer.py:153
+#: core/transfer.py:154
 msgid "Source and target are the same account"
 msgstr "Quelle und Ziel sind dasselbe Konto"
 
-#: core/transfer.py:156
+#: core/transfer.py:157
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr "%(email)s ist ein Profil ohne Konto oder ein Admin der Seite"
 
-#: core/transfer.py:158
+#: core/transfer.py:159
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr "%(email)s ist deaktiviert"
 
-#: core/transfer.py:162
+#: core/transfer.py:163
 #, python-format
 msgid "%(email)s already has data (%(what)s). Only an account without data can receive one."
 msgstr "%(email)s hat schon Daten (%(what)s). Nur ein Konto ohne Daten kann eines übernehmen."
 
-#: core/transfer.py:181
+#: core/transfer.py:182
 #, python-format
 msgid "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one of them first."
 msgstr "Beide sind in %(team)s, mit verschiedenen Rollen (%(a)s und %(b)s). Ändere zuerst eine davon."

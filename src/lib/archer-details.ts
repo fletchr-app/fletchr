@@ -1,18 +1,19 @@
-import { cleanRows, doubled, type AffiliationRow } from './associations.ts';
+import { cleanRows, doubled, type AffiliationRow, type SentRow } from './associations.ts';
 import { drawLengthField, parseDrawLength, type Units } from './units.ts';
 
 // The details for competitions (#228) between the server's shape and the form's: the draw length is stored in inches and
-// typed in the profile's units; each row remembers its association as loaded, for the hint when it changes.
+// typed in the profile's units; each row remembers its association as loaded, for the hint when it changes, and the
+// associations of a chosen club still to pick from (#229).
 export type Gender = '' | 'male' | 'female';
 export type Details = { affiliations: AffiliationRow[]; bow_types: string[]; gender: Gender; draw_length: string | null };
-export type EditRow = AffiliationRow & { was?: string };
+export type EditRow = AffiliationRow & { was?: string; choices?: string[] };
 export type DetailsForm = { affiliations: EditRow[]; bow_types: string[]; gender: Gender; drawLength: string };
 
 export const emptyForm = (): DetailsForm => ({ affiliations: [], bow_types: [], gender: '', drawLength: '' });
 
 export function toForm(d: Details, units: Units): DetailsForm {
   return {
-    affiliations: d.affiliations.map((r) => ({ ...r, was: r.association })),
+    affiliations: d.affiliations.map((r) => ({ association: r.association, club: r.club ? { ...r.club } : null, licence_number: r.licence_number ?? '', was: r.association })),
     bow_types: [...d.bow_types],
     gender: d.gender,
     drawLength: drawLengthField(d.draw_length, units),
@@ -20,7 +21,9 @@ export function toForm(d: Details, units: Units): DetailsForm {
 }
 
 /** What is sent, or a message key when the form cannot be sent. */
-export function toBody(f: DetailsForm, units: Units): { body: Omit<Details, 'draw_length'> & { draw_length: string | null } } | { problem: string } {
+export type DetailsBody = { affiliations: SentRow[]; bow_types: string[]; gender: Gender; draw_length: string | null };
+
+export function toBody(f: DetailsForm, units: Units): { body: DetailsBody } | { problem: string } {
   const drawLength = parseDrawLength(f.drawLength, units);
   if (Number.isNaN(drawLength)) return { problem: 'competition.drawLengthInvalid' };
   if (doubled(f.affiliations).length) return { problem: 'competition.doubled' };

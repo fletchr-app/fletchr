@@ -6,7 +6,7 @@ from django.utils import timezone
 from achievements.models import Achievement
 from badges.models import BadgeAward
 from checklists.models import Checklist
-from core.models import Block, Friendship, TeamMember, display_name
+from core.models import Block, Club, Friendship, TeamMember, display_name
 from evaluations.defaults import localize
 from evaluations.models import Evaluation
 from equipment.models import ArrowSet, Bow, Setup
@@ -160,7 +160,11 @@ def export_user_data(user) -> dict:
             "dominant_hand": profile.dominant_hand,
             "dominant_eye": profile.dominant_eye,
             "date_of_birth": profile.date_of_birth,
-            "affiliations": [{"association": a.association, "licence_number": a.licence_number} for a in user.affiliations.all()],
+            "affiliations": [
+                {"association": a.association, "club": a.club and {"name": a.club.name, "town": a.club.town, "country": a.club.country}, "licence_number": a.licence_number}
+                for a in user.affiliations.select_related("club")
+            ],
+            "clubs_created": [{"name": c.name, "town": c.town, "country": c.country, "confirmed": c.confirmed} for c in Club.objects.filter(created_by=user)],
             "bow_types": profile.bow_types,
             "gender": profile.gender,
             "draw_length": profile.draw_length,

@@ -1114,6 +1114,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/Team'
           description: ''
+  /api/clubs/:
+    get:
+      operationId: clubs_list
+      description: |-
+        Clubs whose name or town contains `q`: confirmed clubs, and unconfirmed ones made by you or by somebody who shares
+        a team with you. Names that start with `q` first, then the others, close spellings last. At most 20.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: At least 2 characters of the name or the town
+      tags:
+      - clubs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Club'
+          description: ''
+    post:
+      operationId: clubs_create
+      description: |-
+        Add a club to the list. It starts unconfirmed (only you and your teammates find it) until it is confirmed on the
+        server. With similar names in that country and without `force` nothing is made: 200 with `similar`, so the app
+        can ask "Did you mean ...?". The same name in the same town is never made twice: 200 with that club in `similar`.
+      tags:
+      - clubs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClubCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClubCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubCreateResult'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubCreateResult'
+          description: ''
   /api/codes/preview/:
     post:
       operationId: codes_preview_create
@@ -4619,28 +4679,37 @@ components:
       properties:
         association:
           type: string
-          description: Key from shared/associations.json
+          default: ''
+          description: Key from shared/associations.json; empty only with a club
           maxLength: 20
+        club:
+          allOf:
+          - $ref: '#/components/schemas/Club'
+          readOnly: true
+          nullable: true
         licence_number:
           type: string
           description: Free text, as on the pass of the association
           maxLength: 30
       required:
-      - association
+      - club
     AffiliationRequest:
       type: object
       properties:
         association:
           type: string
-          minLength: 1
-          description: Key from shared/associations.json
+          default: ''
+          description: Key from shared/associations.json; empty only with a club
           maxLength: 20
+        club_id:
+          type: integer
+          writeOnly: true
+          nullable: true
+          description: The club (from /api/clubs/), null for none
         licence_number:
           type: string
           description: Free text, as on the pass of the association
           maxLength: 30
-      required:
-      - association
     AgendaItem:
       type: object
       description: |-
@@ -6137,6 +6206,97 @@ components:
       required:
       - code
       - expires_at
+    Club:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        country:
+          type: string
+          readOnly: true
+          description: ISO 3166 code, from shared/countries.json
+        town:
+          type: string
+          readOnly: true
+        associations:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Keys from shared/associations.json; may be empty
+        confirmed:
+          type: boolean
+          readOnly: true
+        mine:
+          type: boolean
+          readOnly: true
+          description: You made it; with `confirmed` false only you and your teammates
+            find it
+      required:
+      - associations
+      - confirmed
+      - country
+      - id
+      - mine
+      - name
+      - town
+    ClubCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        country:
+          type: string
+          minLength: 1
+          description: ISO 3166 code, from shared/countries.json
+          maxLength: 2
+        town:
+          type: string
+          minLength: 1
+          maxLength: 100
+        associations:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Keys from shared/associations.json, may be empty
+        force:
+          type: boolean
+          default: false
+          description: Make it although similar names exist (never when the same club
+            is in the list)
+      required:
+      - country
+      - name
+      - town
+    ClubCreateResult:
+      type: object
+      properties:
+        club:
+          allOf:
+          - $ref: '#/components/schemas/Club'
+          nullable: true
+          description: The new club; null when similar names came back first
+        similar:
+          type: array
+          items:
+            $ref: '#/components/schemas/Club'
+          description: 'Clubs with the same or a close name in that country: ask "Did
+            you mean ...?"'
+        exists:
+          type: boolean
+          description: 'The same club (name and town) is in the list: `similar` holds
+            it, `force` does not help'
+      required:
+      - club
+      - exists
+      - similar
     CodePreview:
       type: object
       properties:
@@ -8269,6 +8429,12 @@ components:
             $ref: '#/components/schemas/Achievement'
           description: Achievements Fletchr awarded them, oldest first; the session
             ids only on your own
+        clubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Club'
+          description: Their clubs, in the order of their memberships; seen by whoever
+            sees their name
       required:
       - achievements
       - avatar_url
@@ -8276,6 +8442,7 @@ components:
       - blocked
       - can_ask
       - can_block
+      - clubs
       - coach_view
       - equipment
       - id

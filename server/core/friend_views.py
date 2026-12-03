@@ -18,7 +18,7 @@ from push import notify
 from . import friends
 from .access import archers_visible_to, can_see_avatar, can_see_equipment, openable_person
 from .models import Block, Friendship, User, display_name
-from .serializers import avatar_url
+from .serializers import ClubSerializer, avatar_url, clubs_of
 
 STATES = ["none", "friend", "sent", "received"]
 
@@ -40,6 +40,7 @@ class PersonProfileSerializer(PersonSerializer):
     can_block = serializers.BooleanField(help_text="You may block them: an account other than yours")
     badges = HeldBadgeSerializer(many=True, help_text="Badges their coaches awarded them, oldest first")
     achievements = AchievementSerializer(many=True, help_text="Achievements Fletchr awarded them, oldest first; the session ids only on your own")
+    clubs = ClubSerializer(many=True, help_text="Their clubs, in the order of their memberships; seen by whoever sees their name")
 
 
 class BlockedSerializer(serializers.Serializer):
@@ -102,6 +103,7 @@ class PersonView(APIView):
             "can_block": not me and not person.is_managed,
             "badges": held_by([person.pk]).get(person.pk, []),
             "achievements": listed(person.pk, sessions=me),
+            "clubs": clubs_of(person, {"request": request}),
         })
 
 

@@ -27,6 +27,7 @@ IGNORE = "ignore"  # stays where it is, the reason is the value
 HANDLERS: dict[str, object] = {
     "core.Profile.user": SPECIAL,
     "core.Affiliation.user": SPECIAL,  # the source's list replaces the target's, like the profile fields: see _affiliations
+    "core.Club.created_by": MOVE,  # an unconfirmed club stays findable for the person who made it
     "core.TeamMember.user": SPECIAL,
     "core.Profile.video_consent_by": MOVE,
     "core.Invite.created_by": MOVE,

@@ -179,7 +179,7 @@ const showNotes = computed(() => (own.value ? id.value !== null : coach.value))
     <ArcherBadges v-if="id !== null" :archer="id" :badges="data.badges" :can-award="!own && data.canNote" @changed="data.reloadArcher()" />
     <AchievementsSummary v-if="id !== null" :groups="data.achievements" :progress="data.achievementProgress" :own="own" :to="`/archers/${id}/achievements`" />
 
-    <CompetitionSummary :details="data.details" :own="own" :to="data.detailsTo" />
+    <CompetitionSummary :details="data.details" :own="own" :to="data.detailsTo" :clubs="data.clubs" />
 
     <ArcherEquipmentSummary
       v-if="own || data.equipmentShown"
