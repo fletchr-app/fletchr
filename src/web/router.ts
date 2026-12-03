@@ -30,6 +30,12 @@ export const router = createRouter({
         { path: 'teams/:team/badges/holders', name: 'badge-holders', component: () => import('./pages/BadgeHoldersPage.vue'), props: team },
         { path: 'teams/:team/badges/:badge(\\d+)', name: 'badge-edit', component: () => import('./pages/BadgeEditorPage.vue'), props: teamAndBadge },
         { path: 'teams/:team/badges/:badge(\\d+)/award', name: 'badge-award', component: () => import('./pages/BadgeAwardPage.vue'), props: teamAndBadge },
+        {
+          path: 'teams/:team/notes/:archer(\\d+)?',
+          name: 'notes',
+          component: () => import('./pages/NotesPage.vue'),
+          props: (r: RouteLocationNormalized) => ({ ...team(r), archer: r.params.archer ? Number(r.params.archer) : undefined }),
+        },
         { path: 'teams/:team/members', name: 'members', component: () => import('./pages/MembersPage.vue'), props: team },
         { path: 'teams/:team/schedule', name: 'schedule', component: () => import('./pages/SchedulePage.vue'), props: team },
         { path: 'teams/:team/schedule/slots', name: 'slots', component: () => import('./pages/SlotsPage.vue'), props: team },
