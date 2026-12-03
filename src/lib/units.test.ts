@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { distanceField, formatDistance, formatLength, parseDistance } from './units.ts';
+import { distanceField, drawLengthField, formatDistance, formatLength, parseDistance, parseDrawLength } from './units.ts';
+
+test('the draw length is stored in inches and typed in cm or inches', () => {
+  assert.equal(drawLengthField('28.0', 'imperial'), '28');
+  assert.equal(drawLengthField('28.0', 'metric'), '71.1');
+  assert.equal(drawLengthField(null, 'metric'), '');
+  assert.equal(parseDrawLength('71,5', 'metric'), 28.15);
+  assert.equal(drawLengthField('28.15', 'metric'), '71.5');
+  assert.equal(parseDrawLength('27.5', 'imperial'), 27.5);
+  assert.equal(parseDrawLength('  ', 'metric'), null);
+  assert.ok(Number.isNaN(parseDrawLength('-3', 'metric')));
+  assert.ok(Number.isNaN(parseDrawLength('abc', 'imperial')));
+});
 
 test('distances are shown in metres or in whole yards', () => {
   assert.equal(formatDistance(18, 'metric'), '18 m');

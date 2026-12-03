@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 09:02+0100\n"
+"POT-Creation-Date: 2026-12-03 18:59+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -361,11 +361,11 @@ msgstr "Das PDF darf höchstens 10 MB groß sein"
 msgid "This is not a PDF"
 msgstr "Das ist kein PDF"
 
-#: checklists/views.py:264
+#: checklists/views.py:264 homework/views.py:114
 msgid "Give a number"
 msgstr "Gib eine Zahl an"
 
-#: checklists/views.py:270
+#: checklists/views.py:270 homework/views.py:124
 msgid "Give a date and time"
 msgstr "Gib Datum und Uhrzeit an"
 
@@ -377,32 +377,32 @@ msgstr "Nur die Trainer des Schützen können eine Checkliste zuweisen"
 msgid "Choose one of the options"
 msgstr "Wähle eine der Möglichkeiten"
 
-#: core/access.py:45
+#: core/access.py:47
 #, python-format
 msgid "This team has reached the limit of %(n)s members on this server."
 msgstr "Dieses Team hat die Grenze von %(n)s Mitgliedern auf diesem Server erreicht."
 
-#: core/access.py:53
+#: core/access.py:55
 msgid "This server takes no new accounts at the moment."
 msgstr "Dieser Server nimmt im Moment keine neuen Konten an."
 
-#: core/access.py:129
+#: core/access.py:131
 msgid "Invalid or expired invite code"
 msgstr "Ungültiger oder abgelaufener Einladungscode"
 
-#: core/access.py:131
+#: core/access.py:133
 msgid "You are already a member of this team"
 msgstr "Du bist schon Mitglied dieses Teams"
 
-#: core/access.py:242 training/views.py:241
+#: core/access.py:245 training/views.py:241
 msgid "Only the archer can choose who sees this"
 msgstr "Nur der Schütze legt fest, wer das sieht"
 
-#: core/access.py:244 core/serializers.py:67
+#: core/access.py:247 core/serializers.py:220
 msgid "Not available yet"
 msgstr "Noch nicht verfügbar"
 
-#: core/access.py:246
+#: core/access.py:249
 msgid "Archers under 18 can share with their friends at most"
 msgstr "Unter 18 kannst du höchstens mit deinen Freunden teilen"
 
@@ -422,21 +422,21 @@ msgstr "Für ein Bild eines Schützen unter 18 braucht es die Einwilligung der E
 msgid "The picture is larger than 512 KB"
 msgstr "Das Bild ist größer als 512 KB"
 
-#: core/claims.py:51 core/claims.py:54 core/resets.py:57 core/views.py:163
+#: core/claims.py:72 core/claims.py:75 core/resets.py:57 core/views.py:171
 msgid "Invalid or expired code"
 msgstr "Ungültiger oder abgelaufener Code"
 
-#: core/claims.py:59
+#: core/claims.py:80
 msgid "You are a coach in this team. A profile of an archer can only be taken over by an archer."
 msgstr ""
 "Du bist in diesem Team Trainer. Das Profil eines Schützen kann nur von einem Schützen übernommen "
 "werden."
 
-#: core/friend_views.py:173
+#: core/friend_views.py:175
 msgid "You are friends already"
 msgstr "Ihr seid schon befreundet"
 
-#: core/friend_views.py:175 core/friend_views.py:185
+#: core/friend_views.py:177 core/friend_views.py:187
 msgid "You asked already"
 msgstr "Du hast schon gefragt"
 
@@ -501,43 +501,84 @@ msgstr ""
 "Wenn du das warst, musst du nichts tun. Wenn nicht, setze in der App ein neues Passwort "
 "(Anmelden, dann Passwort vergessen?) und prüfe, wer sonst dein E-Mail-Passwort kennt."
 
-#: core/serializers.py:20
+#: core/serializers.py:22
 msgid "Enter a date of birth in the past"
 msgstr "Gib ein Geburtsdatum in der Vergangenheit ein"
 
-#: core/serializers.py:54
+#: core/serializers.py:50
+msgid "A club needs a name"
+msgstr "Ein Verein braucht einen Namen"
+
+#: core/serializers.py:56
+msgid "Enter the town of the club"
+msgstr "Gib den Ort des Vereins an"
+
+#: core/serializers.py:62
+msgid "Unknown country"
+msgstr "Unbekanntes Land"
+
+#: core/serializers.py:67 core/serializers.py:89
+msgid "Unknown association"
+msgstr "Unbekannter Verband"
+
+#: core/serializers.py:97
+msgid "Choose an association or a club"
+msgstr "Wähle einen Verband oder einen Verein"
+
+#: core/serializers.py:105
+#, python-format
+msgid "At most %(n)s associations"
+msgstr "Höchstens %(n)s Verbände"
+
+#: core/serializers.py:108
+msgid "The same association and club are listed twice"
+msgstr "Derselbe Verband mit demselben Verein steht zweimal in der Liste"
+
+#: core/serializers.py:114 core/views.py:439
+msgid "Unknown club"
+msgstr "Unbekannter Verein"
+
+#: core/serializers.py:120
+msgid "Unknown bow type"
+msgstr "Unbekannte Bogenart"
+
+#: core/serializers.py:122
+msgid "A bow type is listed twice"
+msgstr "Eine Bogenart steht zweimal in der Liste"
+
+#: core/serializers.py:207
 msgid "Enter your name"
 msgstr "Gib deinen Namen ein"
 
-#: core/serializers.py:69
+#: core/serializers.py:222
 msgid "Archers under 18 cannot be found by people outside their teams"
 msgstr "Unter 18 kannst du nicht von Leuten außerhalb deiner Teams gefunden werden"
 
-#: core/serializers.py:119
+#: core/serializers.py:283
 msgid "An account with this email already exists"
 msgstr "Ein Konto mit dieser E-Mail-Adresse gibt es schon"
 
-#: core/serializers.py:152
+#: core/serializers.py:317
 msgid "A team needs a name"
 msgstr "Ein Team braucht einen Namen"
 
-#: core/serializers.py:165
-msgid "Give a name or show_ranking"
-msgstr "Gib einen Namen oder show_ranking an"
+#: core/serializers.py:337
+msgid "Give a name, show_ranking or club_id"
+msgstr "Gib einen Namen, show_ranking oder club_id an"
 
-#: core/serializers.py:282 core/serializers.py:297
+#: core/serializers.py:475 core/serializers.py:494
 msgid "An archer needs a name"
 msgstr "Ein Schütze braucht einen Namen"
 
-#: core/serializers.py:347 privacy/serializers.py:17
+#: core/serializers.py:551 privacy/serializers.py:17
 msgid "Wrong password"
 msgstr "Falsches Passwort"
 
-#: core/serializers.py:357
+#: core/serializers.py:561
 msgid "Choose a different password"
 msgstr "Wähle ein anderes Passwort"
 
-#: core/serializers.py:371
+#: core/serializers.py:575
 msgid "This address is not available"
 msgstr "Diese Adresse ist nicht verfügbar"
 
@@ -563,88 +604,88 @@ msgstr ""
 "Diese E-Mail-Adresse hat schon ein Konto. Bitte einen Admin, es mit deiner Google-Anmeldung zu "
 "verbinden."
 
-#: core/transfer.py:152
+#: core/transfer.py:159
 msgid "Source and target are the same account"
 msgstr "Quelle und Ziel sind dasselbe Konto"
 
-#: core/transfer.py:155
+#: core/transfer.py:162
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr "%(email)s ist ein Profil ohne Konto oder ein Admin der Seite"
 
-#: core/transfer.py:157
+#: core/transfer.py:164
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr "%(email)s ist deaktiviert"
 
-#: core/transfer.py:161
+#: core/transfer.py:168
 #, python-format
 msgid "%(email)s already has data (%(what)s). Only an account without data can receive one."
 msgstr "%(email)s hat schon Daten (%(what)s). Nur ein Konto ohne Daten kann eines übernehmen."
 
-#: core/transfer.py:180
+#: core/transfer.py:187
 #, python-format
 msgid "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one of them first."
 msgstr "Beide sind in %(team)s, mit verschiedenen Rollen (%(a)s und %(b)s). Ändere zuerst eine davon."
 
-#: core/views.py:213
+#: core/views.py:221
 msgid "No picture sent"
 msgstr "Es wurde kein Bild gesendet"
 
-#: core/views.py:264
+#: core/views.py:272
 msgid "This account signs in with Google and has no password."
 msgstr "Dieses Konto meldet sich mit Google an und hat kein Passwort."
 
-#: core/views.py:358
+#: core/views.py:366
 msgid "Creating teams is not open on this server yet. Ask its operator."
 msgstr "Auf diesem Server können noch nicht alle Teams anlegen. Frag den Betreiber."
 
-#: core/views.py:362
+#: core/views.py:370
 #, python-format
 msgid "You already manage %(n)s teams"
 msgstr "Du verwaltest schon %(n)s Teams"
 
-#: core/views.py:408
+#: core/views.py:419
 msgid "Only team admins can delete the team"
 msgstr "Nur Team-Admins können das Team löschen"
 
-#: core/views.py:417
+#: core/views.py:431 core/views.py:455
 msgid "Only team admins can change the team"
 msgstr "Nur Team-Admins können das Team ändern"
 
-#: core/views.py:462
+#: core/views.py:495
 msgid "Only team admins can change roles"
 msgstr "Nur Team-Admins können Rollen ändern"
 
-#: core/views.py:468 core/views.py:488
+#: core/views.py:501 core/views.py:521
 msgid "A team needs at least one admin"
 msgstr "Ein Team braucht mindestens einen Admin"
 
-#: core/views.py:479
+#: core/views.py:512
 msgid "Only team admins can remove members"
 msgstr "Nur Team-Admins können Mitglieder entfernen"
 
-#: core/views.py:484
+#: core/views.py:517
 msgid "An archer without an account is not removed but deleted, with their sessions"
 msgstr "Ein Schütze ohne Konto wird nicht entfernt, sondern mit seinen Einheiten gelöscht"
 
-#: core/views.py:499 core/views.py:519
+#: core/views.py:532 core/views.py:552
 msgid "Only team admins can manage invites"
 msgstr "Nur Team-Admins können Einladungen verwalten"
 
-#: core/views.py:527
+#: core/views.py:560
 msgid "Only coaches can manage the archers of a team"
 msgstr "Nur Trainer können die Schützen eines Teams verwalten"
 
-#: core/views.py:656
+#: core/views.py:697
 msgid "Only coaches can choose this: archers' sessions are always visible to their coaches"
 msgstr "Nur Trainer können das wählen: Die Trainings von Schützen sind für ihre Trainer immer sichtbar"
 
-#: core/views.py:668
+#: core/views.py:709
 msgid "You are the only admin. Make someone else an admin first, or delete the team."
 msgstr "Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin oder lösche das Team."
 
-#: core/views.py:680
+#: core/views.py:721
 msgid "This account no longer exists"
 msgstr "Dieses Konto gibt es nicht mehr"
 
@@ -867,6 +908,46 @@ msgstr "Mit diesem Formular wurden Bewertungen gemacht, deshalb bleibt es"
 msgid "This evaluation was deleted"
 msgstr "Diese Bewertung wurde gelöscht"
 
+#: homework/serializers.py:50
+msgid "Homework needs a title"
+msgstr "Hausaufgaben brauchen einen Titel"
+
+#: homework/serializers.py:55
+msgid "A link starts with https://"
+msgstr "Ein Link beginnt mit https://"
+
+#: homework/serializers.py:61
+msgid "Repeating homework needs a last day"
+msgstr "Wiederholte Hausaufgaben brauchen einen letzten Tag"
+
+#: homework/serializers.py:63
+msgid "The last day is before the first"
+msgstr "Der letzte Tag liegt vor dem ersten"
+
+#: homework/serializers.py:79
+msgid "Choose each archer once"
+msgstr "Wähle jeden Schützen einmal"
+
+#: homework/views.py:60 homework/views.py:154
+msgid "This homework was withdrawn"
+msgstr "Diese Hausaufgabe wurde zurückgezogen"
+
+#: homework/views.py:71
+msgid "Only the archer's coaches can change this homework"
+msgstr "Nur die Trainer des Schützen können diese Hausaufgabe ändern"
+
+#: homework/views.py:155
+msgid "Only the archer's coaches can give homework"
+msgstr "Nur die Trainer des Schützen können Hausaufgaben geben"
+
+#: homework/views.py:195
+msgid "Only the archer can tick off their homework"
+msgstr "Nur der Schütze kann seine Hausaufgaben abhaken"
+
+#: homework/views.py:208
+msgid "This day is outside the time of the homework"
+msgstr "Dieser Tag liegt außerhalb der Zeit der Hausaufgabe"
+
 #: media/serializers.py:81
 msgid "This session belongs to another archer"
 msgstr "Dieses Training gehört einem anderen Schützen"
@@ -1001,69 +1082,81 @@ msgstr "Tippe zur Bestätigung \"%(word)s\" ein"
 msgid "You are the only admin of %(teams)s. Make someone else an admin there first."
 msgstr "Du bist der einzige Admin von %(teams)s. Mach dort zuerst jemand anderen zum Admin."
 
-#: push/notify.py:43
+#: push/notify.py:48
 msgid "New note from your coach"
 msgstr "Neue Notiz von deinem Trainer"
 
-#: push/notify.py:43
+#: push/notify.py:48
 msgid "Tap to read it."
 msgstr "Tippe, um sie zu lesen."
 
-#: push/notify.py:44
+#: push/notify.py:49
 msgid "New evaluation"
 msgstr "Neue Bewertung"
 
-#: push/notify.py:44
+#: push/notify.py:49
 msgid "Your coach shared an evaluation with you."
 msgstr "Dein Trainer hat eine Bewertung mit dir geteilt."
 
-#: push/notify.py:45
+#: push/notify.py:50
 msgid "Someone joined your team"
 msgstr "Jemand ist deinem Team beigetreten"
 
-#: push/notify.py:45
+#: push/notify.py:50
 msgid "Tap to see your team."
 msgstr "Tippe, um dein Team zu sehen."
 
-#: push/notify.py:46
+#: push/notify.py:51
 msgid "Thumbs up for your session"
 msgstr "Daumen hoch für deine Einheit"
 
-#: push/notify.py:46
+#: push/notify.py:51
 msgid "Tap to see who."
 msgstr "Tippe, um zu sehen, von wem."
 
-#: push/notify.py:47
+#: push/notify.py:52
 msgid "New comment on your session"
 msgstr "Neuer Kommentar zu deiner Einheit"
 
-#: push/notify.py:47
+#: push/notify.py:52
 msgid "Tap to read the comment."
 msgstr "Tippe, um den Kommentar zu lesen."
 
-#: push/notify.py:48
+#: push/notify.py:53
 msgid "New friend request"
 msgstr "Neue Freundschaftsanfrage"
 
-#: push/notify.py:48
+#: push/notify.py:53 push/notify.py:57
 msgid "Tap to see it."
 msgstr "Tippe, um sie zu sehen."
 
-#: push/notify.py:49
+#: push/notify.py:54
 msgid "Friend request accepted"
 msgstr "Freundschaftsanfrage angenommen"
 
-#: push/notify.py:49
+#: push/notify.py:54
 msgid "Tap to see the profile."
 msgstr "Tippe, um das Profil zu sehen."
 
-#: push/notify.py:50
+#: push/notify.py:55
 msgid "You received a badge"
 msgstr "Du hast ein Abzeichen bekommen"
 
-#: push/notify.py:50
+#: push/notify.py:55
 msgid "Tap to see your badges."
 msgstr "Tippe, um deine Abzeichen zu sehen."
+
+#: push/notify.py:56
+msgid "Your team changed its club"
+msgstr "Dein Team hat den Verein gewechselt"
+
+#: push/notify.py:56
+msgid "Your membership moved with it. Tap to see your profile."
+msgstr "Deine Mitgliedschaft ist mitgezogen. Tippe, um dein Profil zu sehen."
+
+#: push/notify.py:57
+msgid "New homework from your coach"
+msgstr "Neue Hausaufgabe von deinem Trainer"
 
 #: training/schedule.py:88 training/schedule.py:121
 msgid "The slot has no training on this date"

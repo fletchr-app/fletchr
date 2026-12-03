@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Fletchr API
-  version: 0.35.0
+  version: 0.36.0
 paths:
   /api/archers/{user_id}/:
     get:
@@ -1114,6 +1114,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/Team'
           description: ''
+  /api/clubs/:
+    get:
+      operationId: clubs_list
+      description: |-
+        Clubs whose name or town contains `q`: confirmed clubs, and unconfirmed ones made by you or by somebody who shares
+        a team with you. Names that start with `q` first, then the others, close spellings last. At most 20.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: At least 2 characters of the name or the town
+      tags:
+      - clubs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Club'
+          description: ''
+    post:
+      operationId: clubs_create
+      description: |-
+        Add a club to the list. It starts unconfirmed (only you and your teammates find it) until it is confirmed on the
+        server. With similar names in that country and without `force` nothing is made: 200 with `similar`, so the app
+        can ask "Did you mean ...?". The same name in the same town is never made twice: 200 with that club in `similar`.
+      tags:
+      - clubs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClubCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClubCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubCreateResult'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubCreateResult'
+          description: ''
   /api/codes/preview/:
     post:
       operationId: codes_preview_create
@@ -1849,9 +1909,9 @@ paths:
   /api/gone/:
     get:
       operationId: gone_list
-      description: 'Photos, videos, notes, evaluations and checklists you may have
-        a copy of that were deleted (or taken back from you), oldest first. Sessions:
-        `/api/sessions/gone/`.'
+      description: 'Photos, videos, notes, evaluations, checklists and homework you
+        may have a copy of that were deleted (or taken back from you), oldest first.
+        Sessions: `/api/sessions/gone/`.'
       parameters:
       - in: query
         name: kind
@@ -1860,6 +1920,7 @@ paths:
           enum:
           - checklist
           - evaluation
+          - homework
           - media
           - note
         description: |-
@@ -1867,6 +1928,7 @@ paths:
           * `note` - Note
           * `evaluation` - Evaluation
           * `checklist` - Checklist
+          * `homework` - Homework
       - in: query
         name: updated_after
         schema:
@@ -1901,6 +1963,258 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/homework/:
+    get:
+      operationId: homework_list
+      description: The homework the user may read, newest first. Without `archer`
+        what was done or ended more than 90 days ago is left out.
+      parameters:
+      - in: query
+        name: archer
+        schema:
+          type: integer
+        description: All homework of this archer, however old
+      - in: query
+        name: updated_after
+        schema:
+          type: string
+          format: date-time
+        description: Homework changed after this time (the copy on the phone)
+      tags:
+      - homework
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Homework'
+          description: ''
+  /api/homework/{uid}/:
+    get:
+      operationId: homework_retrieve
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Homework'
+          description: ''
+    patch:
+      operationId: homework_partial_update
+      description: Change it for this archer only.
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHomeworkChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHomeworkChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHomeworkChangeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Homework'
+          description: ''
+    delete:
+      operationId: homework_destroy
+      description: Withdraw it from this archer only, with the ticks.
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/homework/{uid}/ticks/{day}/:
+    put:
+      operationId: homework_ticks_update
+      description: Done on this day (a date on the phone). Safe to repeat; homework
+        to do once keeps only the last day sent.
+      parameters:
+      - in: path
+        name: day
+        schema:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        required: true
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HomeworkTickWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HomeworkTickWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HomeworkTickWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Homework'
+          description: ''
+    delete:
+      operationId: homework_ticks_destroy
+      description: Take the tick of this day back. Safe to repeat.
+      parameters:
+      - in: path
+        name: day
+        schema:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        required: true
+      - in: path
+        name: uid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/homework/groups/{group}/:
+    put:
+      operationId: homework_groups_update
+      description: |-
+        Give homework to archers of a team, under the ids the app made. Safe to repeat: rows that exist stay as they are,
+        withdrawn ones are not made again. Archers the user does not coach (any more) are left out.
+      parameters:
+      - in: path
+        name: group
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HomeworkGiveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HomeworkGiveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HomeworkGiveRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Homework'
+          description: ''
+    patch:
+      operationId: homework_groups_partial_update
+      description: Change it for every archer of the group.
+      parameters:
+      - in: path
+        name: group
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHomeworkChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHomeworkChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHomeworkChangeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Homework'
+          description: ''
+    delete:
+      operationId: homework_groups_destroy
+      description: Withdraw it from every archer of the group, with the ticks.
+      parameters:
+      - in: path
+        name: group
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - homework
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/invites/redeem/:
     post:
       operationId: invites_redeem_create
@@ -3748,8 +4062,10 @@ paths:
           description: ''
     patch:
       operationId: teams_partial_update
-      description: Rename the team or switch the ranking of archers on or off. Only
-        admins.
+      description: |-
+        Rename the team, switch the ranking of archers on or off, or set its club. Only admins. The first club gives
+        every archer a row with it; a change moves the rows of the archers in `move` (see `club-holders/`), who are
+        notified; taking the club away changes no row.
       parameters:
       - in: path
         name: team_id
@@ -3834,8 +4150,8 @@ paths:
   /api/teams/{team_id}/archers/{user_id}/:
     patch:
       operationId: teams_archers_partial_update
-      description: Rename the profile, or set its dominant hand and eye and date of
-        birth.
+      description: Rename the profile, or set its dominant hand and eye, date of birth
+        and details for competitions.
       parameters:
       - in: path
         name: team_id
@@ -4081,6 +4397,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChecklistTemplate'
+          description: ''
+  /api/teams/{team_id}/club-holders/:
+    get:
+      operationId: teams_club_holders_list
+      description: |-
+        The archers whose row would move with a change of the team's club: those with a row with the current club,
+        except archers in another team that still has it. Only admins.
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - teams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubHolder'
           description: ''
   /api/teams/{team_id}/evaluation-templates/:
     get:
@@ -4614,6 +4955,42 @@ components:
       - key
       - reached_at
       - session
+    Affiliation:
+      type: object
+      properties:
+        association:
+          type: string
+          default: ''
+          description: Key from shared/associations.json; empty only with a club
+          maxLength: 20
+        club:
+          allOf:
+          - $ref: '#/components/schemas/Club'
+          readOnly: true
+          nullable: true
+        licence_number:
+          type: string
+          description: Free text, as on the pass of the association
+          maxLength: 30
+      required:
+      - club
+    AffiliationRequest:
+      type: object
+      properties:
+        association:
+          type: string
+          default: ''
+          description: Key from shared/associations.json; empty only with a club
+          maxLength: 20
+        club_id:
+          type: integer
+          writeOnly: true
+          nullable: true
+          description: The club (from /api/clubs/), null for none
+        licence_number:
+          type: string
+          description: Free text, as on the pass of the association
+          maxLength: 30
     AgendaItem:
       type: object
       description: |-
@@ -4717,11 +5094,18 @@ components:
         avatar_url:
           type: string
           description: Empty without a picture; opens for an hour
+        details:
+          allOf:
+          - $ref: '#/components/schemas/Details'
+          nullable: true
+          description: Details for competitions; for the archer themselves and the
+            coaches of their teams, else null
       required:
       - age
       - avatar_allowed
       - avatar_url
       - date_of_birth
+      - details
       - dominant_eye
       - dominant_hand
       - id
@@ -5323,7 +5707,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5393,7 +5777,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5451,7 +5835,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5524,7 +5908,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -5592,7 +5976,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -6103,6 +6487,108 @@ components:
       required:
       - code
       - expires_at
+    Club:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        country:
+          type: string
+          readOnly: true
+          description: ISO 3166 code, from shared/countries.json
+        town:
+          type: string
+          readOnly: true
+        associations:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Keys from shared/associations.json; may be empty
+        confirmed:
+          type: boolean
+          readOnly: true
+        mine:
+          type: boolean
+          readOnly: true
+          description: You made it; with `confirmed` false only you and your teammates
+            find it
+      required:
+      - associations
+      - confirmed
+      - country
+      - id
+      - mine
+      - name
+      - town
+    ClubCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        country:
+          type: string
+          minLength: 1
+          description: ISO 3166 code, from shared/countries.json
+          maxLength: 2
+        town:
+          type: string
+          minLength: 1
+          maxLength: 100
+        associations:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Keys from shared/associations.json, may be empty
+        force:
+          type: boolean
+          default: false
+          description: Make it although similar names exist (never when the same club
+            is in the list)
+      required:
+      - country
+      - name
+      - town
+    ClubCreateResult:
+      type: object
+      properties:
+        club:
+          allOf:
+          - $ref: '#/components/schemas/Club'
+          nullable: true
+          description: The new club; null when similar names came back first
+        similar:
+          type: array
+          items:
+            $ref: '#/components/schemas/Club'
+          description: 'Clubs with the same or a close name in that country: ask "Did
+            you mean ...?"'
+        exists:
+          type: boolean
+          description: 'The same club (name and town) is in the list: `similar` holds
+            it, `force` does not help'
+      required:
+      - club
+      - exists
+      - similar
+    ClubHolder:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     CodePreview:
       type: object
       properties:
@@ -6373,6 +6859,41 @@ components:
       - notes_about_me
       - sessions
       - shots
+    Details:
+      type: object
+      description: The details as they are read by somebody else (members list, archer
+        screen); empty for who may not see them.
+      properties:
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Affiliation'
+          description: Memberships of associations, the first is the one to show
+        bow_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/BowTypeEnum'
+          description: Bow types competed with
+        gender:
+          description: |-
+            Empty: not given
+
+            * `male` - Male
+            * `female` - Female
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: The archer's draw length in inches
+      required:
+      - affiliations
+      - bow_types
+      - draw_length
+      - gender
     DeviceRequest:
       type: object
       properties:
@@ -6991,6 +7512,14 @@ components:
       - friends
       - received
       - sent
+    GenderEnum:
+      enum:
+      - male
+      - female
+      type: string
+      description: |-
+        * `male` - Male
+        * `female` - Female
     GoogleSignInRequest:
       type: object
       properties:
@@ -7066,6 +7595,171 @@ components:
       - id
       - name
       - team_name
+    Homework:
+      type: object
+      description: Homework with its ticks. Whether it is open, done or overdue is
+        worked out by the app, from the day on the phone.
+      properties:
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        group:
+          type: string
+          format: uuid
+        team:
+          type: integer
+        archer:
+          type: integer
+        archer_name:
+          type: string
+          readOnly: true
+        archer_managed:
+          type: boolean
+          readOnly: true
+          description: The archer has no account, so the coach ticks
+        title:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        link:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        starts_on:
+          type: string
+          format: date
+          description: The day it was given; the weeks of repeating homework count
+            from here
+        due_on:
+          type: string
+          format: date
+          nullable: true
+          description: The last day; repeating homework always has one
+        per_week:
+          type: integer
+          maximum: 7
+          minimum: 1
+          nullable: true
+          description: 'On how many days a week; empty: to do once'
+        created_by:
+          type: integer
+          nullable: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ticks:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeworkTick'
+          readOnly: true
+      required:
+      - archer
+      - archer_managed
+      - archer_name
+      - created_at
+      - created_by_name
+      - group
+      - starts_on
+      - team
+      - ticks
+      - title
+      - uid
+      - updated_at
+    HomeworkArcherRequest:
+      type: object
+      properties:
+        uid:
+          type: string
+          format: uuid
+          description: Made by the app, the id of this archer's homework
+        archer:
+          type: integer
+      required:
+      - archer
+      - uid
+    HomeworkGiveRequest:
+      type: object
+      description: 'What can be changed afterwards. `per_week` cannot: the ticks so
+        far would mean something else.'
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 4000
+        link:
+          oneOf:
+          - type: string
+            format: uri
+            default: ''
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        due_on:
+          type: string
+          format: date
+          nullable: true
+        team:
+          type: integer
+        archers:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeworkArcherRequest'
+        starts_on:
+          type: string
+          format: date
+        per_week:
+          type: integer
+          maximum: 7
+          minimum: 1
+          nullable: true
+      required:
+      - archers
+      - starts_on
+      - team
+      - title
+    HomeworkTick:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        comment:
+          type: string
+          maxLength: 1000
+        ticked_by:
+          type: integer
+          nullable: true
+        ticked_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - day
+      - ticked_at
+    HomeworkTickWriteRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          default: ''
+          maxLength: 1000
     Invite:
       type: object
       properties:
@@ -7465,10 +8159,18 @@ components:
           type: string
           readOnly: true
           description: Only for an archer without an account, else empty
+        details:
+          allOf:
+          - $ref: '#/components/schemas/Details'
+          nullable: true
+          readOnly: true
+          description: Details for competitions; only for the person themselves and
+            the coaches of the team, else null
       required:
       - avatar_url
       - badges
       - date_of_birth
+      - details
       - dominant_eye
       - dominant_hand
       - email
@@ -7885,7 +8587,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
           nullable: true
-          description: Draw weight in lb
+          description: Draw weight on the fingers in lb
         draw_length:
           type: string
           format: decimal
@@ -7957,6 +8659,31 @@ components:
           type: integer
           writeOnly: true
           description: The form to use, in its newest version; needed for a new evaluation
+    PatchedHomeworkChangeRequest:
+      type: object
+      description: 'What can be changed afterwards. `per_week` cannot: the ticks so
+        far would mean something else.'
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 4000
+        link:
+          oneOf:
+          - type: string
+            format: uri
+            default: ''
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        due_on:
+          type: string
+          format: date
+          nullable: true
     PatchedManagedArcherRequest:
       type: object
       description: What a coach may change on the profile of an archer without an
@@ -7978,6 +8705,26 @@ components:
           type: string
           format: date
           nullable: true
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AffiliationRequest'
+          description: Memberships of associations, written as a whole list
+        bow_types:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        gender:
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: In inches
     PatchedMeRequest:
       type: object
       properties:
@@ -8069,6 +8816,17 @@ components:
         show_ranking:
           type: boolean
           description: Whether coaches see the table that compares the archers
+        club_id:
+          type: integer
+          nullable: true
+          description: The team's club (from /api/clubs/), null for none. The first
+            club gives every archer a row with it
+        move:
+          type: array
+          items:
+            type: integer
+          description: 'With a new club_id: the archers (user ids from club-holders/)
+            whose row moves from the old club to the new one'
     Person:
       type: object
       properties:
@@ -8164,6 +8922,12 @@ components:
             $ref: '#/components/schemas/Achievement'
           description: Achievements Fletchr awarded them, oldest first; the session
             ids only on your own
+        clubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Club'
+          description: Their clubs, in the order of their memberships; seen by whoever
+            sees their name
       required:
       - achievements
       - avatar_url
@@ -8171,6 +8935,7 @@ components:
       - blocked
       - can_ask
       - can_block
+      - clubs
       - coach_view
       - equipment
       - id
@@ -8278,7 +9043,8 @@ components:
           description: Notify me when a coach shares an evaluation with me
         push_team:
           type: boolean
-          description: Notify me when somebody uses an invite or claim code I made
+          description: Notify me when somebody uses an invite or claim code I made,
+            or my team moves my membership to its new club
         push_thumbs:
           type: boolean
           description: Notify me when somebody gives one of my sessions a thumbs up
@@ -8292,6 +9058,9 @@ components:
         push_badges:
           type: boolean
           description: Notify me when a coach awards me a badge
+        push_homework:
+          type: boolean
+          description: Notify me when a coach gives me homework
         video_allowed:
           type: boolean
           readOnly: true
@@ -8315,6 +9084,33 @@ components:
           type: integer
           readOnly: true
           description: How much they may upload; new uploads are refused above it
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Affiliation'
+          description: My memberships of associations, the first is the one to show;
+            written as a whole list
+        bow_types:
+          type: array
+          items:
+            type: string
+          description: Bow types I compete with (recurve, compound, barebow, longbow,
+            traditional)
+        gender:
+          description: |-
+            `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+
+            * `male` - Male
+            * `female` - Female
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: My draw length in inches
       required:
       - avatar_allowed
       - avatar_url
@@ -8382,7 +9178,8 @@ components:
           description: Notify me when a coach shares an evaluation with me
         push_team:
           type: boolean
-          description: Notify me when somebody uses an invite or claim code I made
+          description: Notify me when somebody uses an invite or claim code I made,
+            or my team moves my membership to its new club
         push_thumbs:
           type: boolean
           description: Notify me when somebody gives one of my sessions a thumbs up
@@ -8396,6 +9193,37 @@ components:
         push_badges:
           type: boolean
           description: Notify me when a coach awards me a badge
+        push_homework:
+          type: boolean
+          description: Notify me when a coach gives me homework
+        affiliations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AffiliationRequest'
+          description: My memberships of associations, the first is the one to show;
+            written as a whole list
+        bow_types:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Bow types I compete with (recurve, compound, barebow, longbow,
+            traditional)
+        gender:
+          description: |-
+            `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+
+            * `male` - Male
+            * `female` - Female
+          oneOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        draw_length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: My draw length in inches
     Progress:
       type: object
       properties:
@@ -9501,6 +10329,13 @@ components:
           maxLength: 150
         show_ranking:
           type: boolean
+        club:
+          allOf:
+          - $ref: '#/components/schemas/Club'
+          readOnly: true
+          nullable: true
+          description: The club the team belongs to; its archers get a membership
+            row with it
         my_role:
           type: string
           readOnly: true
@@ -9510,6 +10345,7 @@ components:
           description: Whether I share my own training with the other coaches
       required:
       - also_shoots
+      - club
       - id
       - my_role
       - name
@@ -9798,8 +10634,8 @@ components:
         uid:
           type: string
           format: uuid
-          description: The id of a photo or video, the uid of a note, an evaluation
-            or a checklist
+          description: The id of a photo or video, the uid of a note, an evaluation,
+            a checklist or homework
         at:
           type: string
           format: date-time
@@ -9812,12 +10648,14 @@ components:
       - note
       - evaluation
       - checklist
+      - homework
       type: string
       description: |-
         * `media` - Media
         * `note` - Note
         * `evaluation` - Evaluation
         * `checklist` - Checklist
+        * `homework` - Homework
     UnitsEnum:
       enum:
       - metric

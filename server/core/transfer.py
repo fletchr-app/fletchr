@@ -26,6 +26,8 @@ IGNORE = "ignore"  # stays where it is, the reason is the value
 
 HANDLERS: dict[str, object] = {
     "core.Profile.user": SPECIAL,
+    "core.Affiliation.user": SPECIAL,  # the source's list replaces the target's, like the profile fields: see _affiliations
+    "core.Club.created_by": MOVE,  # an unconfirmed club stays findable for the person who made it
     "core.TeamMember.user": SPECIAL,
     "core.Profile.video_consent_by": MOVE,
     "core.Invite.created_by": MOVE,
@@ -50,6 +52,9 @@ HANDLERS: dict[str, object] = {
     "checklists.ChecklistEntry.ticked_by": MOVE,
     "checklists.ChecklistNote.updated_by": MOVE,
     "checklists.ChecklistDocument.uploaded_by": MOVE,
+    "homework.Homework.archer": MOVE,
+    "homework.Homework.created_by": MOVE,
+    "homework.HomeworkTick.ticked_by": MOVE,
     "badges.Badge.created_by": MOVE,
     "badges.BadgeAward.archer": SPECIAL,  # one per badge and archer: see _badges
     "badges.BadgeAward.awarded_by": MOVE,
@@ -76,7 +81,7 @@ HANDLERS: dict[str, object] = {
 }
 
 # Profile fields: copied from the source (the source wins), or left alone. A field in neither list fails the guard test.
-COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "video_consent_at", "video_consent_by"]
+COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "bow_types", "gender", "draw_length", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "push_homework", "video_consent_at", "video_consent_by"]
 SKIP_FIELDS = ["id", "user", "avatar", "avatar_updated_at", "media_quota_mb"]  # an admin sets the quota of the account, it does not move with the data; the avatar is a file: see FILE_FIELDS
 
 # Every FileField of the project and what happens to its file.
@@ -130,6 +135,7 @@ def _data_of(user):
     from checklists.models import Checklist
     from equipment.models import ArrowSet, Bow, Setup
     from evaluations.models import Evaluation
+    from homework.models import Homework
     from media.models import Media
     from notes.models import Note
     from training.models import TrainingSession
@@ -143,6 +149,7 @@ def _data_of(user):
         "notes about them": Note.objects.filter(archer=user).count(),
         "evaluations about them": Evaluation.objects.filter(archer=user).count(),
         "checklists": Checklist.objects.filter(archer=user).count(),
+        "homework": Homework.objects.filter(archer=user).count(),
         "badges": BadgeAward.objects.filter(archer=user).count(),
     }
 
@@ -221,6 +228,15 @@ def _thumbs(source, target, report):
         report.moved["training.Thumb.user"] = count
 
 
+def _affiliations(source, target, report):
+    """The source's memberships of associations replace the target's (the source wins, as for the profile fields), if it has any."""
+    from .models import Affiliation
+
+    if Affiliation.objects.filter(user=source).exists():
+        Affiliation.objects.filter(user=target).delete()
+        report.moved["core.Affiliation.user"] = Affiliation.objects.filter(user=source).update(user=target)
+
+
 def _badges(source, target, report):
     """A badge the target has already is kept once (the target's award); the others move."""
     from badges.models import BadgeAward
@@ -294,6 +310,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         check(source, target)
         _memberships(source, target, report)
         _profile(source, target, report, dry_run)
+        _affiliations(source, target, report)
         _thumbs(source, target, report)
         _badges(source, target, report)
         _friendships(source, target, report)

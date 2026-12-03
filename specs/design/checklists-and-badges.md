@@ -1,7 +1,7 @@
 # Checklists and badges
 
 Status: implemented (templates and lists, ticking offline, badges, the PDF on a template)
-Issues: #178 (checklists), #194 (badges); homework (#177) stays a separate feature
+Issues: #178 (checklists), #194 (badges); homework (#177) stays a separate feature, see [homework.md](homework.md)
 Date: 2026-11-30
 
 A club keeps a booklet for new archers: per lesson a few things the coach explains or watches, ticked off over several weeks, until the archer may shoot on their own ("Platzreife"). This brings the booklet into Fletchr: the club builds the list as a template, a coach assigns it to an archer and ticks items during training, the archer reads their progress and the club's PDF, and a badge shows who is done.
@@ -75,7 +75,7 @@ Built 2026-12-01 (#209, plan [2026-12-01-checklist-pdf.md](../plans/2026-12-01-c
 
 ## Push
 
-- A badge awarded: push to the archer (new type `badge`, switch under Settings, Notifications).
+- A badge awarded: push to the archer (new type `badge`, switch under Settings, Notifications). A tap opens the profile and a fullscreen window with the badge, which pops in with a short burst (`BadgeSheet`, #234); without a connection only the profile.
 - A tick: no push (a coach ticks many at once).
 
 ## Not now

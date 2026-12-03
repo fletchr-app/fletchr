@@ -18,6 +18,7 @@ from .models import Device
 
 log = logging.getLogger(__name__)
 
+GROUP_BUDGET_S = 15  # one event for many people (homework for a team), all of them together
 BUDGET_S = 5  # all devices of one event together; what is left over is dropped
 STALE_AFTER = timedelta(days=270)  # Google treats a token that was not used for this long as stale
 
@@ -26,14 +27,18 @@ REQUEST_EVERY = timedelta(days=1)  # at most one friend request push per pair in
 NOTE, EVALUATION, TEAM, THUMB, COMMENT = "note", "evaluation", "team", "thumb", "comment"
 FRIEND_REQUEST, FRIEND_ACCEPTED = "friend_request", "friend_accepted"
 BADGE = "badge"
+CLUB = "club"
+HOMEWORK = "homework"
 # The Profile switch of each type, and the Android channel it shows in (the app creates the channels).
 SWITCH = {
     NOTE: "push_notes", EVALUATION: "push_evaluations", TEAM: "push_team", THUMB: "push_thumbs", COMMENT: "push_comments",
-    FRIEND_REQUEST: "push_friends", FRIEND_ACCEPTED: "push_friends", BADGE: "push_badges",
+    FRIEND_REQUEST: "push_friends", FRIEND_ACCEPTED: "push_friends", BADGE: "push_badges", CLUB: "push_team",
+    HOMEWORK: "push_homework",
 }
 CHANNEL = {
     NOTE: "notes", EVALUATION: "evaluations", TEAM: "team", THUMB: "thumbs", COMMENT: "comments",
-    FRIEND_REQUEST: "friends", FRIEND_ACCEPTED: "friends", BADGE: "badges",
+    FRIEND_REQUEST: "friends", FRIEND_ACCEPTED: "friends", BADGE: "badges", CLUB: "team",
+    HOMEWORK: "homework",
 }
 
 
@@ -48,6 +53,8 @@ def _texts(kind):
         FRIEND_REQUEST: (gettext("New friend request"), gettext("Tap to see it.")),
         FRIEND_ACCEPTED: (gettext("Friend request accepted"), gettext("Tap to see the profile.")),
         BADGE: (gettext("You received a badge"), gettext("Tap to see your badges.")),
+        CLUB: (gettext("Your team changed its club"), gettext("Your membership moved with it. Tap to see your profile.")),
+        HOMEWORK: (gettext("New homework from your coach"), gettext("Tap to see it.")),
     }[kind]
 
 
@@ -72,7 +79,7 @@ def _message(kind, data, language):
     }
 
 
-def _send_all(user_id, kind, data):
+def _send_all(user_id, kind, data, deadline=None):
     from core.models import User
 
     try:
@@ -81,7 +88,7 @@ def _send_all(user_id, kind, data):
             return
         Device.objects.filter(user=user, last_seen_at__lt=timezone.now() - STALE_AFTER).delete()
         data = {**data, "user": user.pk}
-        deadline = time.monotonic() + BUDGET_S
+        deadline = deadline or time.monotonic() + BUDGET_S
         for device in Device.objects.filter(user=user):
             if time.monotonic() > deadline:
                 log.warning("Push budget used up, devices of user %s skipped", user.pk)
@@ -166,3 +173,21 @@ def friend_accepted(friendship):
 def badge_awarded(badge, archer):
     """A coach awarded a badge: the archer hears of it (a profile without an account has no phone). The data has the badge id."""
     notify(archer.pk, BADGE, badge=badge.pk)
+
+
+def club_changed(user_id, team):
+    """The team's admin moved the archer's row to the team's new club (not a merge in the admin). The data has the team id."""
+    notify(user_id, CLUB, team=team.pk)
+
+
+def homework_given(rows, coach):
+    """New homework, for one archer or many: each hears of theirs, except a coach who gave it to themselves. The data has the uid."""
+    people = [(h.archer_id, h.uid) for h in rows if h.archer_id != coach.pk]
+
+    def send():
+        deadline = time.monotonic() + GROUP_BUDGET_S
+        for archer_id, uid in people:
+            _send_all(archer_id, HOMEWORK, {"homework": uid}, deadline)
+
+    if people:
+        transaction.on_commit(send)

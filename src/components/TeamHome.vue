@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import AppAvatar from '@/components/AppAvatar.vue'
 import BadgeIcon from '@/components/BadgeIcon.vue'
 import ErrorText from '@/components/ErrorText.vue'
+import HomeworkGroups from '@/components/HomeworkGroups.vue'
 import SectionLink from '@/components/SectionLink.vue'
 import TeamOverview from '@/components/TeamOverview.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -64,6 +65,14 @@ const when = (iso: string) => new Date(iso).toLocaleString(locale.value, { weekd
         </IonItem>
       </IonList>
       <div v-else-if="dates.data.value" class="muted">{{ $t('teams.noDates') }}</div>
+    </section>
+
+    <section class="d-flex flex-column gap-2">
+      <div class="d-flex align-items-center justify-content-between">
+        <h2 class="h5 m-0">{{ $t('homework.title') }}</h2>
+        <SectionLink :add="`/homework/new?team=${team.id}`" :add-label="$t('homework.new')" :to="`${base}/homework`" />
+      </div>
+      <HomeworkGroups :team="team.id" :limit="NEXT" />
     </section>
 
     <section class="d-flex flex-column gap-2">

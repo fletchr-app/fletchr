@@ -1,7 +1,7 @@
 # Coach tools in the browser
 
-Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template; members, invites and roles; schedule; Google sign-in)
-Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF), #205 (members), #204 (schedule), #223 (Google sign-in); builds on #178 (checklists)
+Status: implemented (stage 1: entry, sign-in, shell, hosting; stage 2: checklist editor, assign to many, grid; evaluations: form editor, team table, archer history; badges: editor, award to many, who has which; team statistics; the PDF on a checklist template; members, invites and roles; schedule; Google sign-in; coach notes; homework)
+Issues: #196, #203, #194 (badges), #206 (statistics), #209 (checklist PDF), #205 (members), #204 (schedule), #223 (Google sign-in), #207 (coach notes), #177 (homework); builds on #178 (checklists)
 Plan: [2026-11-30-web-coach-tools.md](../plans/2026-11-30-web-coach-tools.md)
 Date: 2026-11-30
 
@@ -134,6 +134,24 @@ Plan: [2026-12-02-web-schedule.md](../plans/2026-12-02-web-schedule.md). The sch
 - **Training page**, read only: who took part (sessions, notes, photos of each, the name links to the archer's statistics), the notes this coach may read (archer, author, when, who can read it) and the photos and videos as a grid; one opens large over the page (a video in the browser's player). Writing a note and putting things into a session stay in the app.
 - No new route on the server; the writes are the app's (`scheduleApi` in `src/web/schedule-api.ts`, as `useSchedule` without the phone's caches). Only the page policy changed (above).
 - **Not now**: copying a season or a week pattern, drag and drop in the month, a week view.
+
+## Coach notes (#207, decided 2026-12-03)
+
+- **Area "Coach notes"**: the team's archers on the left, the notes about the chosen one on the right, newest first by the time they are about, filtered by session or days. Read and write: preparing a talk and writing down what came out of it is desk work.
+- **All notes the coach may read** about the archer, also from other teams they share (named then). A new note goes into the team of the page; text, readers (coaches only by default) and the day it is about.
+- **Changing and deleting** with the app's rules (the author changes, the author or a team admin deletes). One note is changed at a time; leaving with unsaved text asks first.
+- **Photos and videos** show small with the drawing (a drawing on a clip does not: the thumbnail is another frame) and open in a new tab. Drawing and notes on photos or frames are made in the app.
+- No new route on the server. A new note is a `PUT` with an id made in the browser, so a second try does not write it twice. Page `NotesPage`, notes `ArcherNotes`, filter `src/lib/note-history.ts`.
+
+## Homework (#177, decided 2026-12-03)
+
+Homework itself: [homework.md](homework.md).
+
+- **Area "Homework"**: what was given in the team, newest first, with how many archers are up to date.
+- **Giving**: the app's fields on the left, the archers with check boxes on the right (everyone to begin with, except coaches who also shoot), in one request. Its ids are made when the page opens, so a second try does not give it twice.
+- **One homework**: a table with a row per archer: where it stands, the comments, and for repeating homework the ticks of each week that has begun. Changed for everyone; withdrawn from one archer or all, after a question.
+- **Only in the app**: ticking (also for archers without an account) and changing it for one archer. The table shows a title or last day that differs.
+- No server change. The list leaves out what was done or ended more than 90 days ago, as on the phone; the page says so.
 
 ## Testing
 

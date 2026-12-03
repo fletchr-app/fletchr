@@ -16,11 +16,13 @@ import { add } from 'ionicons/icons'
 import { computed, ref, watch } from 'vue'
 
 import AppPage from '@/components/AppPage.vue'
+import HomeworkToday from '@/components/HomeworkToday.vue'
 import SessionCard from '@/components/SessionCard.vue'
 import SyncBanner from '@/components/SyncBanner.vue'
 import { reachable } from '@/composables/reachability'
 import { useAchievements } from '@/composables/useAchievements'
 import { useAuth } from '@/composables/useAuth'
+import { useHomework } from '@/composables/useHomework'
 import { useLog } from '@/composables/useLog'
 import { useRemote } from '@/composables/useRemote'
 import { useSessionSocial } from '@/composables/useSessionSocial'
@@ -46,6 +48,7 @@ const remote = useRemote(async () => (isLocal.value ? [] : ((await api.GET('/api
   watch: [isLocal],
 })
 const achievements = useAchievements()
+const homework = useHomework()
 const own = computed(() =>
   sessionRows(local.value.filter((s) => !s.owner), remote.data.value ?? [], goneSessions.value, [], Number(userId.value), isLocal.value ? undefined : defaultVisibility.value).map(
     (r) => ({ ...r, achievements: achievements.bySession.value[r.id] }),
@@ -94,6 +97,7 @@ function reloadAll() {
   social.reload()
   void achievements.refresh()
   friends.reload()
+  void homework.pull()
 }
 
 void loadPage(true)
@@ -110,6 +114,7 @@ async function refresh(event: RefresherCustomEvent) {
   remote.reload()
   social.reload()
   friends.reload()
+  void homework.pull()
   await event.target.complete()
 }
 
@@ -128,6 +133,7 @@ async function more(event: InfiniteScrollCustomEvent) {
       <SyncBanner />
       <div v-if="offline" class="faint">{{ $t('feed.offline') }}</div>
       <IonItem v-if="requests" router-link="/friends" lines="none" class="requests">{{ $t('count.friendRequests', requests) }}</IonItem>
+      <HomeworkToday />
       <div v-if="rows.length === 0" class="faint">{{ $t('feed.empty') }}</div>
       <SessionCard v-for="row in rows" :key="row.id" :row="row" :name="name" :avatar-url="avatarUrl" :offline="!reachable" @thumb="social.thumb" />
     </div>

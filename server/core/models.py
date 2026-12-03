@@ -5,7 +5,9 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
+from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.db.models import Value
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -87,6 +89,10 @@ class Profile(models.Model):
         METRIC = "metric"
         IMPERIAL = "imperial"
 
+    class Gender(models.TextChoices):
+        MALE = "male"
+        FEMALE = "female"
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     name = models.CharField(max_length=150, blank=True)
     dominant_hand = models.CharField(max_length=5, choices=Hand.choices, blank=True)
@@ -115,6 +121,14 @@ class Profile(models.Model):
     push_comments = models.BooleanField(default=True)
     push_friends = models.BooleanField(default=True)
     push_badges = models.BooleanField(default=True)
+    push_homework = models.BooleanField(default=True, db_default=True)
+    # Details for competitions (#228), seen by the person and the coaches of their teams only, whatever `visibility` says.
+    # Their memberships of associations are `Affiliation` rows.
+    bow_types = models.JSONField(default=list, db_default=Value([], output_field=models.JSONField()), blank=True, help_text="Bow types competed with (equipment.Bow types), no doubles")
+    gender = models.CharField(max_length=6, choices=Gender.choices, blank=True, db_default="")
+    draw_length = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)], help_text="The archer's draw length in inches"
+    )
 
     def __str__(self):
         return display_name(self.user)
@@ -141,6 +155,50 @@ class Profile(models.Model):
     def avatar_allowed(self) -> bool:
         """A picture shows a face, so for an archer under 18 it waits for the consent on record (until the legal review, #63, says otherwise)."""
         return self.video_allowed
+
+
+class Club(models.Model):
+    """An archery club (#229), from a list that grows as people add to it. A new club is unconfirmed: only the person who
+    made it and their teammates find it in the search, until we confirm it in the admin (or merge it into another)."""
+
+    name = models.CharField(max_length=150)
+    country = models.CharField(max_length=2, help_text="ISO 3166 code, from shared/countries.json")
+    town = models.CharField(max_length=100)
+    associations = models.JSONField(default=list, blank=True, help_text="Keys from shared/associations.json")
+    confirmed = models.BooleanField(default=False, db_index=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "town"]
+
+    def __str__(self):
+        return f"{self.name} ({self.town})"
+
+
+MAX_AFFILIATIONS = 10  # rows per person
+
+
+class Affiliation(models.Model):
+    """A person's membership of an association (#228) and a club (#229), with their licence number there. A person may
+    be in several; the first by `position` is the one lists show. Seen like the details on `Profile`: the person and
+    their coaches; the club itself also by whoever sees the person's name."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="affiliations")
+    position = models.PositiveSmallIntegerField(default=0)
+    association = models.CharField(max_length=20, blank=True, help_text="Key from shared/associations.json; empty with a club only")
+    club = models.ForeignKey(Club, on_delete=models.SET_NULL, null=True, blank=True, related_name="affiliations")
+    licence_number = models.CharField(max_length=30, blank=True)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        # Rows without a club are checked by the serializer: in SQLite every NULL is a value of its own.
+        constraints = [
+            models.UniqueConstraint(fields=["user", "association", "club"], condition=models.Q(club__isnull=False), name="one_row_per_association_and_club")
+        ]
+
+    def __str__(self):
+        return " ".join(str(p) for p in (self.association, self.club, self.licence_number) if p)
 
 
 @receiver(post_delete, sender=Profile)
@@ -178,6 +236,8 @@ class Team(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     # Off by default, so a team of young archers does not get a table that puts them in order. An admin turns it on.
     show_ranking = models.BooleanField(default=False)
+    # The club the team belongs to (#229), set by an admin. Its archers get a membership row with it (core/clubs.py).
+    club = models.ForeignKey("Club", on_delete=models.SET_NULL, null=True, blank=True, related_name="teams")
 
     def __str__(self):
         return self.name
@@ -273,7 +333,7 @@ class PasswordReset(models.Model):
 
 
 class Tombstone(models.Model):
-    """A photo, video, note, evaluation or checklist that was deleted, for the phone of `owner`, who may have a copy and drops it.
+    """A photo, video, note, evaluation, checklist or homework that was deleted, for the phone of `owner`, who may have a copy and drops it.
 
     Only the id and the time are kept, for everyone who could read the item (see `core.tombstones.forget`).
     Sessions have their own (`SessionTombstone`), because they can also be merged into another one.
@@ -284,9 +344,10 @@ class Tombstone(models.Model):
         NOTE = "note"
         EVALUATION = "evaluation"
         CHECKLIST = "checklist"
+        HOMEWORK = "homework"
 
     kind = models.CharField(max_length=10, choices=Kind.choices)
-    uid = models.UUIDField(help_text="The id of a photo or video, the uid of a note, an evaluation or a checklist")
+    uid = models.UUIDField(help_text="The id of a photo or video, the uid of a note, an evaluation, a checklist or homework")
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     at = models.DateTimeField(default=timezone.now)
 

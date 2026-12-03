@@ -13,9 +13,12 @@ import { useNoteLibrary } from '@/composables/useNoteLibrary'
 import { useRemote } from '@/composables/useRemote'
 import { useTeams } from '@/composables/useTeams'
 import { useTrainingVisibility } from '@/composables/useTrainingVisibility'
+import { useUnits } from '@/composables/useUnits'
 import { t } from '@/i18n'
 import type { components } from '@/lib/api-types'
 import { type ListGroup, profileList, type Progress } from '@/lib/achievements'
+import type { Details } from '@/lib/archer-details'
+import type { RowClub } from '@/lib/associations'
 import type { HeldBadge } from '@/lib/badges'
 import { loadThumbnail } from '@/lib/media-files'
 import { type GearItem, ageOn, currentGear, latestTiles, timeZone, type Tile } from '@/lib/profile'
@@ -24,6 +27,7 @@ import { feedRow } from '@/lib/feed'
 import { sessionRows, type SessionRow } from '@/lib/session-rows'
 import { computeStats, fromLog, type StatsResult } from '@/lib/stats'
 import { storeKey } from '@/lib/store-owner'
+import { drawLengthField, drawLengthUnit } from '@/lib/units'
 
 type Archer = components['schemas']['Archer']
 type Evaluation = components['schemas']['Evaluation']
@@ -77,6 +81,12 @@ export type ProfileData = {
   managed: boolean
   /** The archer as the server describes them (a coach's view only), for the menu. */
   archer: Archer | null
+  /** The details for competitions (#228): for yourself and for their coaches, null for anyone else (the server leaves them out). */
+  details: Details | null
+  /** Where the details are changed: your own profile, or a profile without an account its coach keeps; none otherwise. */
+  detailsTo?: string
+  /** Their clubs (#229), for whoever sees their name; the details hold them too, with association and licence number. */
+  clubs: RowClub[]
   sessions: SessionRow[]
   sessionsLoading: boolean
   sessionsError: string | null
@@ -109,8 +119,12 @@ export type ProfileData = {
 }
 
 const side = (v: string | undefined) => (v === 'right' ? t('account.right') : v === 'left' ? t('account.left') : '')
-function lineOf(hand: string | undefined, eye: string | undefined, age: number | null | undefined) {
-  return [hand && t('archer.handIs', { side: side(hand) }), eye && t('archer.eyeIs', { side: side(eye) }), age !== null && age !== undefined && t('archer.ageIs', { n: age })].filter(Boolean).join(' · ')
+function lineOf(hand: string | undefined, eye: string | undefined, age: number | null | undefined, drawLength?: string | null) {
+  const { units } = useUnits()
+  const draw = drawLength ? t('archer.drawLengthIs', { value: `${drawLengthField(drawLength, units.value)} ${drawLengthUnit(units.value)}` }) : ''
+  return [hand && t('archer.handIs', { side: side(hand) }), eye && t('archer.eyeIs', { side: side(eye) }), draw, age !== null && age !== undefined && t('archer.ageIs', { n: age })]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /**
@@ -199,7 +213,7 @@ export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
     name: computed(() => archer.value?.name || answer.value?.name || fallbackName),
     avatarUrl: computed(() => archer.value?.avatar_url ?? answer.value?.avatar_url ?? ''),
     avatarAllowed: computed(() => archer.value?.avatar_allowed ?? true),
-    profileLine: computed(() => lineOf(archer.value?.dominant_hand, archer.value?.dominant_eye, archer.value?.age)),
+    profileLine: computed(() => lineOf(archer.value?.dominant_hand, archer.value?.dominant_eye, archer.value?.age, archer.value?.details?.draw_length)),
     consent: computed(() => {
       const a = archer.value
       if (!a || !underage.value) return ''
@@ -209,6 +223,9 @@ export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
     }),
     managed: computed(() => !!archer.value?.managed),
     archer,
+    details: computed(() => (archer.value?.details as Details | null | undefined) ?? null),
+    detailsTo: computed(() => (archer.value?.managed && archer.value.team_id ? `/archers/${id}/details` : undefined)),
+    clubs: computed<RowClub[]>(() => answer.value?.clubs ?? []),
     sessions: computed(() => (coach.value ? sessions.rows.value : card.value ? [card.value] : [])),
     sessionsLoading: computed(() => (coach.value ? sessions.loading.value : cards.loading.value) && !latest.value),
     sessionsError: computed(() => (coach.value ? sessions.error.value : cards.error.value)),
@@ -343,10 +360,20 @@ export function useOwnProfile(): ProfileData {
     name,
     avatarUrl: computed(() => profile.data.value?.profile.avatar_url ?? ''),
     avatarAllowed: computed(() => profile.data.value?.profile.avatar_allowed ?? true),
-    profileLine: computed(() => lineOf(profile.data.value?.profile.dominant_hand, profile.data.value?.profile.dominant_eye, age.value)),
+    profileLine: computed(() => lineOf(profile.data.value?.profile.dominant_hand, profile.data.value?.profile.dominant_eye, age.value, profile.data.value?.profile.draw_length)),
     consent: '',
     managed: false,
     archer: null,
+    details: computed<Details | null>(() => {
+      const p = profile.data.value?.profile
+      return p ? { affiliations: (p.affiliations ?? []).map((r) => ({ association: r.association, club: r.club, licence_number: r.licence_number ?? '' })), bow_types: p.bow_types ?? [], gender: (p.gender ?? '') as Details['gender'], draw_length: p.draw_length ?? null } : null
+    }),
+    detailsTo: computed(() => (me.value === null ? undefined : '/profile')),
+    clubs: computed<RowClub[]>(() => {
+      const seen = new Map<number, RowClub>()
+      for (const r of profile.data.value?.profile.affiliations ?? []) if (r.club && !seen.has(r.club.id)) seen.set(r.club.id, r.club)
+      return [...seen.values()]
+    }),
     sessions: rows,
     sessionsLoading: computed(() => remoteSessions.loading.value && rows.value.length === 0),
     sessionsError: computed(() => (rows.value.length ? null : remoteSessions.error.value)),

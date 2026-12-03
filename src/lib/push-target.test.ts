@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pushTarget } from './push-target';
+import { awardedBadge, pushTarget } from './push-target';
 
 const context = { userId: 7, hasLocalSession: (id: string) => id === 'mine' };
 const base = { user: '7' };
@@ -32,6 +32,8 @@ describe('pushTarget', () => {
     expect(pushTarget({ ...base, type: 'friend_accepted', friend: '42' }, context)).toBe('/archers/42');
     expect(pushTarget({ ...base, type: 'friend_accepted', friend: '../x' }, context)).toBe('/friends');
     expect(pushTarget({ ...base, type: 'badge', badge: '3' }, context)).toBe('/you');
+    expect(pushTarget({ ...base, type: 'homework', homework: 'a-1' }, context)).toBe('/homework/a-1');
+    expect(pushTarget({ ...base, type: 'club', team: '4' }, context)).toBe('/you'); // the moved row is on the profile
   });
 
   it('opens the comments of the session a thumb or comment is about', () => {
@@ -51,5 +53,14 @@ describe('pushTarget', () => {
     expect(pushTarget({ ...base, type: 'evaluation', evaluation: '4/../x' }, context)).toBeNull();
     expect(pushTarget({ ...base, type: 'other' }, context)).toBeNull();
     expect(pushTarget({ ...base, type: 'note', media: 12 }, context)).toBe('/training');
+  });
+});
+
+describe('awardedBadge', () => {
+  it('is the badge of an award, and nothing for other notifications or an odd id', () => {
+    expect(awardedBadge({ ...base, type: 'badge', badge: '3' })).toBe(3);
+    expect(awardedBadge({ ...base, type: 'badge' })).toBeNull();
+    expect(awardedBadge({ ...base, type: 'badge', badge: '3/x' })).toBeNull();
+    expect(awardedBadge({ ...base, type: 'team', badge: '3' })).toBeNull();
   });
 });

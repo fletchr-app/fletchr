@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import friend_views, gone, views
+from . import club_views, friend_views, gone, views
 from .web import WebGoogleSignInView
 
 urlpatterns = [
@@ -16,6 +16,7 @@ urlpatterns = [
     path("password-reset/", views.PasswordResetRequestView.as_view()),
     path("password-reset/confirm/", views.PasswordResetConfirmView.as_view()),
     path("me/", views.MeView.as_view()),
+    path("clubs/", club_views.ClubListView.as_view()),
     path("people/", friend_views.PeopleView.as_view()),
     path("people/<int:user_id>/", friend_views.PersonView.as_view()),
     path("people/<int:user_id>/block/", friend_views.BlockView.as_view()),
@@ -30,6 +31,7 @@ urlpatterns = [
     path("me/email/", views.ChangeEmailView.as_view()),
     path("teams/", views.TeamListView.as_view()),
     path("teams/<int:team_id>/", views.TeamDetailView.as_view()),
+    path("teams/<int:team_id>/club-holders/", views.ClubHoldersView.as_view()),
     path("teams/<int:team_id>/membership/", views.MyMembershipView.as_view()),
     path("teams/<int:team_id>/members/", views.MemberListView.as_view()),
     path("teams/<int:team_id>/roster/", views.RosterView.as_view()),

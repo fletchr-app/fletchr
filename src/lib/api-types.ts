@@ -435,6 +435,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clubs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Clubs whose name or town contains `q`: confirmed clubs, and unconfirmed ones made by you or by somebody who shares
+         *     a team with you. Names that start with `q` first, then the others, close spellings last. At most 20.
+         */
+        get: operations["clubs_list"];
+        put?: never;
+        /**
+         * @description Add a club to the list. It starts unconfirmed (only you and your teammates find it) until it is confirmed on the
+         *     server. With similar names in that country and without `force` nothing is made: 200 with `similar`, so the app
+         *     can ask "Did you mean ...?". The same name in the same town is never made twice: 200 with that club in `similar`.
+         */
+        post: operations["clubs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/codes/preview/": {
         parameters: {
             query?: never;
@@ -802,7 +827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Photos, videos, notes, evaluations and checklists you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
+        /** @description Photos, videos, notes, evaluations, checklists and homework you may have a copy of that were deleted (or taken back from you), oldest first. Sessions: `/api/sessions/gone/`. */
         get: operations["gone_list"];
         put?: never;
         post?: never;
@@ -826,6 +851,81 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/homework/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The homework the user may read, newest first. Without `archer` what was done or ended more than 90 days ago is left out. */
+        get: operations["homework_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/homework/{uid}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["homework_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Withdraw it from this archer only, with the ticks. */
+        delete: operations["homework_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Change it for this archer only. */
+        patch: operations["homework_partial_update"];
+        trace?: never;
+    };
+    "/api/homework/{uid}/ticks/{day}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Done on this day (a date on the phone). Safe to repeat; homework to do once keeps only the last day sent. */
+        put: operations["homework_ticks_update"];
+        post?: never;
+        /** @description Take the tick of this day back. Safe to repeat. */
+        delete: operations["homework_ticks_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/homework/groups/{group}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Give homework to archers of a team, under the ids the app made. Safe to repeat: rows that exist stay as they are,
+         *     withdrawn ones are not made again. Archers the user does not coach (any more) are left out.
+         */
+        put: operations["homework_groups_update"];
+        post?: never;
+        /** @description Withdraw it from every archer of the group, with the ticks. */
+        delete: operations["homework_groups_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Change it for every archer of the group. */
+        patch: operations["homework_groups_partial_update"];
         trace?: never;
     };
     "/api/invites/redeem/": {
@@ -1669,7 +1769,11 @@ export interface paths {
         delete: operations["teams_destroy"];
         options?: never;
         head?: never;
-        /** @description Rename the team or switch the ranking of archers on or off. Only admins. */
+        /**
+         * @description Rename the team, switch the ranking of archers on or off, or set its club. Only admins. The first club gives
+         *     every archer a row with it; a change moves the rows of the archers in `move` (see `club-holders/`), who are
+         *     notified; taking the club away changes no row.
+         */
         patch: operations["teams_partial_update"];
         trace?: never;
     };
@@ -1704,7 +1808,7 @@ export interface paths {
         delete: operations["teams_archers_destroy"];
         options?: never;
         head?: never;
-        /** @description Rename the profile, or set its dominant hand and eye and date of birth. */
+        /** @description Rename the profile, or set its dominant hand and eye, date of birth and details for competitions. */
         patch: operations["teams_archers_partial_update"];
         trace?: never;
     };
@@ -1771,6 +1875,26 @@ export interface paths {
         get: operations["teams_checklist_templates_list"];
         put?: never;
         post: operations["teams_checklist_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/club-holders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The archers whose row would move with a change of the team's club: those with a row with the current club,
+         *     except archers in another team that still has it. Only admins.
+         */
+        get: operations["teams_club_holders_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2060,6 +2184,27 @@ export interface components {
              */
             session: string | null;
         };
+        Affiliation: {
+            /**
+             * @description Key from shared/associations.json; empty only with a club
+             * @default
+             */
+            association: string;
+            readonly club: components["schemas"]["Club"] | null;
+            /** @description Free text, as on the pass of the association */
+            licence_number?: string;
+        };
+        AffiliationRequest: {
+            /**
+             * @description Key from shared/associations.json; empty only with a club
+             * @default
+             */
+            association: string;
+            /** @description The club (from /api/clubs/), null for none */
+            club_id?: number | null;
+            /** @description Free text, as on the pass of the association */
+            licence_number?: string;
+        };
         /**
          * @description One training of a team. `virtual` ones come from a slot and have no row yet: to link something to it, send its
          *     `id` with `slot` and `date` (see `event_slot`, `event_date`).
@@ -2114,6 +2259,8 @@ export interface components {
             avatar_allowed: boolean;
             /** @description Empty without a picture; opens for an hour */
             avatar_url: string;
+            /** @description Details for competitions; for the archer themselves and the coaches of their teams, else null */
+            details: components["schemas"]["Details"] | null;
         };
         ArcherNameRequest: {
             name: string;
@@ -2383,7 +2530,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2418,7 +2565,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2450,7 +2597,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2489,7 +2636,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2523,7 +2670,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -2755,6 +2902,43 @@ export interface components {
             /** Format: date-time */
             readonly expires_at: string;
         };
+        Club: {
+            readonly id: number;
+            readonly name: string;
+            /** @description ISO 3166 code, from shared/countries.json */
+            readonly country: string;
+            readonly town: string;
+            /** @description Keys from shared/associations.json; may be empty */
+            readonly associations: string[];
+            readonly confirmed: boolean;
+            /** @description You made it; with `confirmed` false only you and your teammates find it */
+            readonly mine: boolean;
+        };
+        ClubCreateRequest: {
+            name: string;
+            /** @description ISO 3166 code, from shared/countries.json */
+            country: string;
+            town: string;
+            /** @description Keys from shared/associations.json, may be empty */
+            associations?: string[];
+            /**
+             * @description Make it although similar names exist (never when the same club is in the list)
+             * @default false
+             */
+            force: boolean;
+        };
+        ClubCreateResult: {
+            /** @description The new club; null when similar names came back first */
+            club: components["schemas"]["Club"] | null;
+            /** @description Clubs with the same or a close name in that country: ask "Did you mean ...?" */
+            similar: components["schemas"]["Club"][];
+            /** @description The same club (name and town) is in the list: `similar` holds it, `force` does not help */
+            exists: boolean;
+        };
+        ClubHolder: {
+            id: number;
+            readonly name: string;
+        };
         CodePreview: {
             kind: components["schemas"]["CodePreviewKindEnum"];
             team_name: string;
@@ -2879,6 +3063,25 @@ export interface components {
             notes_about_me: number;
             /** @description Evaluations about me, by coaches and by me */
             evaluations: number;
+        };
+        /** @description The details as they are read by somebody else (members list, archer screen); empty for who may not see them. */
+        Details: {
+            /** @description Memberships of associations, the first is the one to show */
+            affiliations: components["schemas"]["Affiliation"][];
+            /** @description Bow types competed with */
+            bow_types: components["schemas"]["BowTypeEnum"][];
+            /**
+             * @description Empty: not given
+             *
+             *     * `male` - Male
+             *     * `female` - Female
+             */
+            gender: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description The archer's draw length in inches
+             */
+            draw_length: string | null;
         };
         DeviceRequest: {
             /** @description The Firebase token of this phone */
@@ -3154,6 +3357,12 @@ export interface components {
             received: components["schemas"]["Person"][];
             sent: components["schemas"]["Person"][];
         };
+        /**
+         * @description * `male` - Male
+         *     * `female` - Female
+         * @enum {string}
+         */
+        GenderEnum: "male" | "female";
         GoogleSignInRequest: {
             /** @description From the Google sign-in on the phone */
             id_token: string;
@@ -3187,6 +3396,74 @@ export interface components {
             /** Format: date-time */
             awarded_at: string;
             awarded_by_name: string;
+        };
+        /** @description Homework with its ticks. Whether it is open, done or overdue is worked out by the app, from the day on the phone. */
+        Homework: {
+            /** Format: uuid */
+            readonly uid: string;
+            /** Format: uuid */
+            group: string;
+            team: number;
+            archer: number;
+            readonly archer_name: string;
+            /** @description The archer has no account, so the coach ticks */
+            readonly archer_managed: boolean;
+            title: string;
+            description?: string;
+            link?: string;
+            /**
+             * Format: date
+             * @description The day it was given; the weeks of repeating homework count from here
+             */
+            starts_on: string;
+            /**
+             * Format: date
+             * @description The last day; repeating homework always has one
+             */
+            due_on?: string | null;
+            /** @description On how many days a week; empty: to do once */
+            per_week?: number | null;
+            created_by?: number | null;
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly ticks: components["schemas"]["HomeworkTick"][];
+        };
+        HomeworkArcherRequest: {
+            /**
+             * Format: uuid
+             * @description Made by the app, the id of this archer's homework
+             */
+            uid: string;
+            archer: number;
+        };
+        /** @description What can be changed afterwards. `per_week` cannot: the ticks so far would mean something else. */
+        HomeworkGiveRequest: {
+            title: string;
+            /** @default  */
+            description: string;
+            link?: string;
+            /** Format: date */
+            due_on?: string | null;
+            team: number;
+            archers: components["schemas"]["HomeworkArcherRequest"][];
+            /** Format: date */
+            starts_on: string;
+            per_week?: number | null;
+        };
+        HomeworkTick: {
+            /** Format: date */
+            day: string;
+            comment?: string;
+            ticked_by?: number | null;
+            /** Format: date-time */
+            readonly ticked_at: string;
+        };
+        HomeworkTickWriteRequest: {
+            /** @default  */
+            comment: string;
         };
         Invite: {
             readonly id: number;
@@ -3378,6 +3655,8 @@ export interface components {
             readonly dominant_hand: string;
             /** @description Only for an archer without an account, else empty */
             readonly dominant_eye: string;
+            /** @description Details for competitions; only for the person themselves and the coaches of the team, else null */
+            readonly details: components["schemas"]["Details"] | null;
         };
         MembershipSettings: {
             also_shoots?: boolean;
@@ -3578,7 +3857,7 @@ export interface components {
             limbs?: string;
             /**
              * Format: decimal
-             * @description Draw weight in lb
+             * @description Draw weight on the fingers in lb
              */
             draw_weight?: string | null;
             /**
@@ -3626,6 +3905,15 @@ export interface components {
             /** @description The form to use, in its newest version; needed for a new evaluation */
             template?: number;
         };
+        /** @description What can be changed afterwards. `per_week` cannot: the ticks so far would mean something else. */
+        PatchedHomeworkChangeRequest: {
+            title?: string;
+            /** @default  */
+            description: string;
+            link?: string;
+            /** Format: date */
+            due_on?: string | null;
+        };
         /** @description What a coach may change on the profile of an archer without an account. */
         PatchedManagedArcherRequest: {
             name?: string;
@@ -3633,6 +3921,15 @@ export interface components {
             dominant_eye?: components["schemas"]["HandEnum"] | components["schemas"]["BlankEnum"];
             /** Format: date */
             date_of_birth?: string | null;
+            /** @description Memberships of associations, written as a whole list */
+            affiliations?: components["schemas"]["AffiliationRequest"][];
+            bow_types?: string[];
+            gender?: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description In inches
+             */
+            draw_length?: string | null;
         };
         PatchedMeRequest: {
             profile?: components["schemas"]["ProfileRequest"];
@@ -3691,6 +3988,10 @@ export interface components {
             name?: string;
             /** @description Whether coaches see the table that compares the archers */
             show_ranking?: boolean;
+            /** @description The team's club (from /api/clubs/), null for none. The first club gives every archer a row with it */
+            club_id?: number | null;
+            /** @description With a new club_id: the archers (user ids from club-holders/) whose row moves from the old club to the new one */
+            move?: number[];
         };
         Person: {
             id: number;
@@ -3748,6 +4049,8 @@ export interface components {
             badges: components["schemas"]["HeldBadge"][];
             /** @description Achievements Fletchr awarded them, oldest first; the session ids only on your own */
             achievements: components["schemas"]["Achievement"][];
+            /** @description Their clubs, in the order of their memberships; seen by whoever sees their name */
+            clubs: components["schemas"]["Club"][];
         };
         Positions: {
             owner: number;
@@ -3806,7 +4109,7 @@ export interface components {
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
             push_evaluations?: boolean;
-            /** @description Notify me when somebody uses an invite or claim code I made */
+            /** @description Notify me when somebody uses an invite or claim code I made, or my team moves my membership to its new club */
             push_team?: boolean;
             /** @description Notify me when somebody gives one of my sessions a thumbs up */
             push_thumbs?: boolean;
@@ -3816,6 +4119,8 @@ export interface components {
             push_friends?: boolean;
             /** @description Notify me when a coach awards me a badge */
             push_badges?: boolean;
+            /** @description Notify me when a coach gives me homework */
+            push_homework?: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
             readonly video_allowed: boolean;
             /** @description False for an archer under 18 whose parents' consent is not on record */
@@ -3826,6 +4131,22 @@ export interface components {
             readonly media_used_bytes: number;
             /** @description How much they may upload; new uploads are refused above it */
             readonly media_quota_bytes: number;
+            /** @description My memberships of associations, the first is the one to show; written as a whole list */
+            affiliations?: components["schemas"]["Affiliation"][];
+            /** @description Bow types I compete with (recurve, compound, barebow, longbow, traditional) */
+            bow_types?: string[];
+            /**
+             * @description `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+             *
+             *     * `male` - Male
+             *     * `female` - Female
+             */
+            gender?: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description My draw length in inches
+             */
+            draw_length?: string | null;
         };
         ProfileRequest: {
             name?: string;
@@ -3868,7 +4189,7 @@ export interface components {
             push_notes?: boolean;
             /** @description Notify me when a coach shares an evaluation with me */
             push_evaluations?: boolean;
-            /** @description Notify me when somebody uses an invite or claim code I made */
+            /** @description Notify me when somebody uses an invite or claim code I made, or my team moves my membership to its new club */
             push_team?: boolean;
             /** @description Notify me when somebody gives one of my sessions a thumbs up */
             push_thumbs?: boolean;
@@ -3878,6 +4199,24 @@ export interface components {
             push_friends?: boolean;
             /** @description Notify me when a coach awards me a badge */
             push_badges?: boolean;
+            /** @description Notify me when a coach gives me homework */
+            push_homework?: boolean;
+            /** @description My memberships of associations, the first is the one to show; written as a whole list */
+            affiliations?: components["schemas"]["AffiliationRequest"][];
+            /** @description Bow types I compete with (recurve, compound, barebow, longbow, traditional) */
+            bow_types?: string[];
+            /**
+             * @description `male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions
+             *
+             *     * `male` - Male
+             *     * `female` - Female
+             */
+            gender?: components["schemas"]["GenderEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: decimal
+             * @description My draw length in inches
+             */
+            draw_length?: string | null;
         };
         Progress: {
             /** @description Sessions with at least one arrow */
@@ -4398,6 +4737,8 @@ export interface components {
             readonly id: number;
             name: string;
             show_ranking?: boolean;
+            /** @description The club the team belongs to; its archers get a membership row with it */
+            readonly club: components["schemas"]["Club"] | null;
             readonly my_role: string;
             /** @description Whether I share my own training with the other coaches */
             readonly also_shoots: boolean;
@@ -4506,7 +4847,7 @@ export interface components {
             kind: components["schemas"]["TombstoneKindEnum"];
             /**
              * Format: uuid
-             * @description The id of a photo or video, the uid of a note, an evaluation or a checklist
+             * @description The id of a photo or video, the uid of a note, an evaluation, a checklist or homework
              */
             uid: string;
             /** Format: date-time */
@@ -4517,9 +4858,10 @@ export interface components {
          *     * `note` - Note
          *     * `evaluation` - Evaluation
          *     * `checklist` - Checklist
+         *     * `homework` - Homework
          * @enum {string}
          */
-        TombstoneKindEnum: "media" | "note" | "evaluation" | "checklist";
+        TombstoneKindEnum: "media" | "note" | "evaluation" | "checklist" | "homework";
         /**
          * @description * `metric` - Metric
          *     * `imperial` - Imperial
@@ -5593,6 +5935,61 @@ export interface operations {
             };
         };
     };
+    clubs_list: {
+        parameters: {
+            query?: {
+                /** @description At least 2 characters of the name or the town */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Club"][];
+                };
+            };
+        };
+    };
+    clubs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClubCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClubCreateRequest"];
+                "multipart/form-data": components["schemas"]["ClubCreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubCreateResult"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubCreateResult"];
+                };
+            };
+        };
+    };
     codes_preview_create: {
         parameters: {
             query?: never;
@@ -6272,8 +6669,9 @@ export interface operations {
                  *     * `note` - Note
                  *     * `evaluation` - Evaluation
                  *     * `checklist` - Checklist
+                 *     * `homework` - Homework
                  */
-                kind?: "checklist" | "evaluation" | "media" | "note";
+                kind?: "checklist" | "evaluation" | "homework" | "media" | "note";
                 /** @description Deleted after this time */
                 updated_after?: string;
             };
@@ -6308,6 +6706,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    homework_list: {
+        parameters: {
+            query?: {
+                /** @description All homework of this archer, however old */
+                archer?: number;
+                /** @description Homework changed after this time (the copy on the phone) */
+                updated_after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"][];
+                };
+            };
+        };
+    };
+    homework_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"];
+                };
+            };
+        };
+    };
+    homework_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    homework_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedHomeworkChangeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"];
+                };
+            };
+        };
+    };
+    homework_ticks_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HomeworkTickWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HomeworkTickWriteRequest"];
+                "multipart/form-data": components["schemas"]["HomeworkTickWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"];
+                };
+            };
+        };
+    };
+    homework_ticks_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    homework_groups_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkGiveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HomeworkGiveRequest"];
+                "multipart/form-data": components["schemas"]["HomeworkGiveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"][];
+                };
+            };
+        };
+    };
+    homework_groups_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    homework_groups_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedHomeworkChangeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedHomeworkChangeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homework"][];
                 };
             };
         };
@@ -8185,6 +8798,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    teams_club_holders_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubHolder"][];
                 };
             };
         };
