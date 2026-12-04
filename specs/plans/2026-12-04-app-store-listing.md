@@ -10,7 +10,20 @@ Part of stage 3 of [2026-12-04-ios-build.md](2026-12-04-ios-build.md). The Googl
 - **iPhone only.** `TARGETED_DEVICE_FAMILY = "1,2"` becomes `1` in both configurations of `ios/App/App.xcodeproj/project.pbxproj`. No iPad screenshots, no iPad layout to check. Needs a new build (patch tag) before the first review submission.
 - **Screenshots from the CI simulator**, no Mac. The existing `ios-build.yml` boots a simulator and takes two bare screenshots; it grows into a job that runs the app against a test server with demo data and takes one picture per screen.
 - **Demo account for Apple's review: a fixed account on production** (`app.fletchr.de`), e-mail and password, in the review notes only (not in this repo).
+- **Registration as on Android** (decided 2026-12-04): by invite code, local mode without one. No way for coaches to start a team in the app for the store release. The review notes say so (stage 4).
+- **Copyright line**: `2026 Tim-Oliver Husser` (year and owner, no "@", no "©"; Apple's field gives an example **[check]**). The owner must match the name of the developer account.
+- **EU trader status (DSA)**: Tim decides in App Store Connect whether he acts as a trader or not (a free open-source app without income points to non-trader, which keeps the address off the product page; a legal question, not settled here).
 - **Texts in German and English**, drafted below from the Play listing, for Tim to read through.
+
+## Stage 0: external TestFlight (archers as testers)
+
+Internal testing is limited to people with a role in the App Store Connect team (up to 100), so the archers go through **external testing** **[check the limits and the wording in the Console]**:
+
+- [ ] A group under TestFlight, "External testing" (for example "Archers"). Testers join by e-mail invitation, or by a **public link** (up to 10,000 testers, no e-mail needed; the link can be switched off; anyone with it can join, so send it only to the archers).
+- [ ] "Test Information" for the app: description of what to test, feedback e-mail (kontakt@fletchr.de), contact data, and the **review notes with a demo account** (the same text as stage 4: local mode without an account, invite-only registration, Sign in with Apple, account deletion path). Apple's Beta App Review checks the **first build** of each version before external testers get it (usually about a day **[check]**); later builds of the same version often pass without a full review.
+- [ ] A short note to the archers: install the TestFlight app from the App Store, open the link, install Fletchr; to register they need an **invite code** from their team (same as on Android); how to send feedback (TestFlight's screenshot feedback, or e-mail).
+- [ ] Tester limits to tell them: a TestFlight build expires after 90 days **[check]**, so a new build must go out before; each new build asks them to update.
+- [ ] Feedback goes into issues, fixes as patch tags like 0.37.2 (the pipeline uploads every tag to TestFlight).
 
 ## Stage 1: what has to change in the app before review
 
@@ -38,7 +51,7 @@ Screens (same as the Play list, minus video): arrow placed on the face, session 
 
 Limits **[check]**: name 30, subtitle 30, promotional text 170, description 4000, keywords 100 (comma-separated, no spaces, no words already in name or subtitle), "What's new" 4000. Counts below were measured.
 
-Fields not tied to a language: primary category **Sports** (secondary: Health & Fitness, optional), support URL https://fletchr.de, marketing URL https://fletchr.de, privacy policy URL https://fletchr.de/en/privacy/ (German: https://fletchr.de/datenschutz/), copyright "2026 Tim-Oliver Husser" **[check which name goes there]**, version text from `CHANGELOG.md`.
+Fields not tied to a language: primary category **Sports** (secondary: Health & Fitness, optional), support URL https://fletchr.de, marketing URL https://fletchr.de, privacy policy URL https://fletchr.de/en/privacy/ (German: https://fletchr.de/datenschutz/), copyright "2026 Tim-Oliver Husser", version text from `CHANGELOG.md`.
 
 ### English (U.S.)
 
@@ -207,17 +220,19 @@ Notes on the texts:
 
 ## Order
 
-1. Wait for Tim's TestFlight run of the [checklist](2026-12-04-ios-build.md); fix what it finds.
-2. Stage 1 (iPhone only, anything the checklist shows), patch tag, new build.
-3. Stage 2 (screenshots in CI), in parallel with 4.
-4. Stage 3 and 4 in App Store Connect, then "Submit for review". Review takes about a day, sometimes more **[check]**.
+Decision 2026-12-04: **stay in TestFlight for now**, Tim's archers test first. The store release comes after that, so the store listing below is prepared, not submitted.
+
+1. Done: Tim's own run of the [checklist](2026-12-04-ios-build.md) on build 3 (0.37.2), except the hidden address.
+2. **External TestFlight** (stage 0 below): archers install through TestFlight, feedback comes back, fixes go out as patch tags.
+3. Stage 1 (anything the testers find), then stage 2 (screenshots in CI), in parallel with stage 4.
+4. Stage 3 and 4 in App Store Connect, then "Submit for review". Review takes about a day, sometimes more **[check]**. Not before the archers have used the app for a while.
 
 ## Check before submitting
 
 - Current size table for screenshots, the exact field limits, the names of the privacy categories.
-- Whether Apple accepts an invite-only registration with local mode as the free path (Guideline 5.1.1, 4.2).
+- Whether Apple accepts an invite-only registration with local mode as the free path (Guideline 5.1.1, 4.2); decided to keep it as on Android, so the review notes carry the argument.
 - Whether user content needs report and block functions (Guideline 1.2).
 - `PrivacyInfo.xcprivacy`: what App Store Connect's mail after the upload asks for.
 - Hosting location (Cologne and Strasbourg per the privacy page).
-- Name for the copyright line and the trader entry.
+- The trader / non-trader answer (Tim).
 - Maestro on the current macOS runner image.
