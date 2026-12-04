@@ -8,7 +8,7 @@ import { type Texts, syncCalendar } from '@/lib/device-calendar'
 import { deleteCalendar, findOrCreateCalendar, nativeBackend, permission, requestPermission } from '@/lib/device-calendar-native'
 import { localStore } from '@/lib/local-store'
 
-// The trainings and events of your teams in a calendar the app owns on the phone (Android, #107): see
+// The trainings and events of your teams in a calendar the app owns on the phone (Android and iOS, #107): see
 // specs/plans/2026-10-31-device-calendar.md. The phone's calendar holds the state, so this only keeps the setting.
 const DAY_MS = 86_400_000
 const AHEAD_DAYS = 119 // the agenda gives at most 120 days
@@ -22,7 +22,7 @@ export const REMINDER_CHOICES = [0, 30, 60, 1440] as const
 
 const { api, status: authStatus } = useAuth()
 
-const supported = Capacitor.getPlatform() === 'android'
+const supported = Capacitor.getPlatform() === 'android' || Capacitor.getPlatform() === 'ios'
 const enabled = ref(false)
 const reminder = ref(0)
 const status = ref<CalendarStatus>('off')

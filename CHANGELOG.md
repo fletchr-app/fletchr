@@ -4,6 +4,7 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+- **iPhone app: trainings in the phone's calendar**: the switch in Settings now works on iOS as on Android (a calendar "Fletchr" with the trainings and events, reminder choice). It is made in the local calendar source, or in iCloud when the iPhone has no local one, then it shows on the person's other Apple devices too. Written from the plugin's source, not yet tried on an iPhone.
 - **Server update: old images are removed**: `deploy/update.sh` removes the older server images and the build cache after a successful update and keeps the new version and the one before it (every release left about 300 MB behind, 45 images had filled 7 GB on the official server). Operators: nothing to do.
 
 ## 0.37.2 (2026-12-04)

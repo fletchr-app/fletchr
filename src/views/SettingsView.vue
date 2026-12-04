@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Capacitor } from '@capacitor/core'
 import { alertController, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSelect, IonSelectOption, IonToggle } from '@ionic/vue'
 import { computed, ref } from 'vue'
 
@@ -93,7 +94,7 @@ async function toggleCalendar(event: CustomEvent<{ checked: boolean }>) {
 }
 const calendarHint = computed(() => {
   const status = calendar.status.value
-  if (status === 'noPermission') return t('deviceCalendar.denied')
+  if (status === 'noPermission') return t(Capacitor.getPlatform() === 'ios' ? 'deviceCalendar.deniedIos' : 'deviceCalendar.denied')
   if (status === 'error') return t('deviceCalendar.failed')
   if (status === 'offline') return t('deviceCalendar.offline')
   const last = calendar.lastSync.value
