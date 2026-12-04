@@ -27,6 +27,7 @@ import { type EventLink, linkOf, preselected } from '@/lib/schedule'
 import { byDay, dayTitle } from '@/lib/media-days'
 import { fromBase64, loadThumbnail, removeFiles, saveThumbnail } from '@/lib/media-files'
 import type { QueuedMedia } from '@/lib/media-queue'
+import { Capacitor } from '@capacitor/core'
 import { canRecordVideo, type Picked, pickMedia, type PickSource } from '@/lib/pick-media'
 import { type ConvertErrorCode, VideoConverter } from '@/lib/video-converter'
 import { planConversion, VIDEO_LIMITS } from '@/lib/video-plan'
@@ -399,7 +400,7 @@ function removeSelected() {
       <EventChips v-if="!sessionId && (eventSuggestions.length > 0 || eventChoice)" v-model="eventChoice" :suggestions="eventSuggestions" :label="$t('event.newMediaFrom')" />
       <div v-if="moveMessage" :class="moveMessage.failed ? 'text-danger' : 'muted'">{{ moveMessage.text }}</div>
       <div v-if="!videoAllowed" class="muted">{{ $t('media.needsConsent') }}</div>
-      <div v-else-if="canRecordVideo()" class="faint">{{ $t('media.slowMotionHint') }}</div>
+      <div v-else-if="Capacitor.getPlatform() === 'android'" class="faint">{{ $t('media.slowMotionHint') }}</div>
       <ErrorText :message="addError" />
       <SyncBanner />
       <div v-if="videoWaits && media.waitingForWifi() > 0" class="muted">{{ $t('media.videosWaitForWifi') }}</div>
