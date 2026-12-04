@@ -13,6 +13,7 @@ dependencies = [
     "drf-spectacular>=0.30.0",
     "google-auth>=2.62.0",
     "gunicorn>=26.2.0",
+    "httpx[http2]>=0.29.0",
     "pillow>=13.0.0",
     "pyjwt[crypto]>=2.8",
     "requests>=2.34.2",

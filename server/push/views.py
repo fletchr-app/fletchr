@@ -8,14 +8,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import fcm
+from . import apns, fcm
 from .models import Device
 
 LANGUAGES = [code for code, _ in settings.LANGUAGES]
 
 
 class DeviceSerializer(serializers.Serializer):
-    token = serializers.CharField(max_length=512, help_text="The Firebase token of this phone")
+    token = serializers.CharField(max_length=512, help_text="The Firebase token of this phone (Android) or its APNs device token (iOS)")
+    platform = serializers.ChoiceField(choices=[Device.ANDROID, Device.IOS], required=False, help_text="`android` (the default, what apps before 0.38 mean) or `ios`")
     replaces = serializers.CharField(max_length=512, required=False, allow_blank=True, help_text="The token this one replaces (Firebase changed it)")
     app_id = serializers.CharField(max_length=100, required=False, allow_blank=True, help_text="de.fletchr.app, or de.fletchr.app.dev for the debug app")
     language = serializers.CharField(max_length=10, required=False, allow_blank=True, help_text="The app's language, for the text of the notifications: `en` or `de`")
@@ -26,13 +27,16 @@ class DeleteSerializer(serializers.Serializer):
 
 
 class DeviceView(APIView):
-    """The phones of the signed-in person that get notifications. 404 when the server has no Firebase key (push is off)."""
+    """The phones of the signed-in person that get notifications. 404 when the server has no key for the platform (push is off)."""
 
     permission_classes = [IsAuthenticated]
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        if not fcm.available():
+        # A delete carries no platform: it is allowed when either sender is on (it only removes a row)
+        platform = request.data.get("platform") if request.method == "PUT" and hasattr(request.data, "get") else None
+        on = apns.available() if platform == Device.IOS else fcm.available() or (request.method != "PUT" and apns.available())
+        if not on:
             raise NotFound
 
     @extend_schema(request=DeviceSerializer, responses={200: None, 201: None})
@@ -50,6 +54,7 @@ class DeviceView(APIView):
             token=data["token"],
             defaults={
                 "user": request.user,
+                "platform": data.get("platform", Device.ANDROID),
                 "app_id": data.get("app_id", ""),
                 "language": language if language in LANGUAGES else "en",
                 "last_seen_at": timezone.now(),

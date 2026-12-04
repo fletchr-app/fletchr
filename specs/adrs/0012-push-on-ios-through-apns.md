@@ -1,6 +1,6 @@
 # Push notifications on iOS through APNs directly
 
-status: proposed
+status: accepted
 date: 2026-12-04
 
 ## Context and Problem Statement

@@ -3133,8 +3133,15 @@ export interface components {
             draw_length: string | null;
         };
         DeviceRequest: {
-            /** @description The Firebase token of this phone */
+            /** @description The Firebase token of this phone (Android) or its APNs device token (iOS) */
             token: string;
+            /**
+             * @description `android` (the default, what apps before 0.38 mean) or `ios`
+             *
+             *     * `android` - android
+             *     * `ios` - ios
+             */
+            platform?: components["schemas"]["PlatformEnum"];
             /** @description The token this one replaces (Firebase changed it) */
             replaces?: string;
             /** @description de.fletchr.app, or de.fletchr.app.dev for the debug app */
@@ -3445,6 +3452,8 @@ export interface components {
             google_client_id: string;
             /** @description Whether this server offers Sign in with Apple */
             apple: boolean;
+            /** @description Whether the server can send push notifications to iPhones (`push` is the same for Android) */
+            apns: boolean;
         };
         /** @description A badge as it shows next to an archer: on the profile, in the roster. */
         HeldBadge: {
@@ -4114,6 +4123,12 @@ export interface components {
             /** @description Their clubs, in the order of their memberships; seen by whoever sees their name */
             clubs: components["schemas"]["Club"][];
         };
+        /**
+         * @description * `android` - android
+         *     * `ios` - ios
+         * @enum {string}
+         */
+        PlatformEnum: "android" | "ios";
         Positions: {
             owner: number;
             face: string;

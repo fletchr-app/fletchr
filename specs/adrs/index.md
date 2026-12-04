@@ -13,4 +13,4 @@ Short decision records for choices that had genuine considered-and-rejected alte
 - [0009-ordered-audience-scale.md](0009-ordered-audience-scale.md): one ordered scale `me` < `coaches` < `team` < `everyone`, a field per subject, one server filter. *accepted*
 - [0010-push-via-fcm-http-v1.md](0010-push-via-fcm-http-v1.md): push through FCM's HTTP v1 API with our own few lines, sent after the commit, off without a key. *accepted*
 - [0011-media-in-s3.md](0011-media-in-s3.md): uploads in a private S3 bucket, served by a redirect to a short-lived link. *accepted*
-- [0012-push-on-ios-through-apns.md](0012-push-on-ios-through-apns.md): iPhones get push from the server through APNs directly, not through Firebase. *proposed*
+- [0012-push-on-ios-through-apns.md](0012-push-on-ios-through-apns.md): iPhones get push from the server through APNs directly, not through Firebase. *accepted*

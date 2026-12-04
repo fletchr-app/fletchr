@@ -302,6 +302,11 @@ APPLE_TEAM_ID = os.environ.get("DJANGO_APPLE_TEAM_ID", "")
 APPLE_KEY_ID = os.environ.get("DJANGO_APPLE_KEY_ID", "")
 APPLE_KEY_FILE = os.environ.get("DJANGO_APPLE_KEY_FILE", "")
 
+# Push notifications for iPhones through APNs (ADR 0012, specs/plans/2026-12-04-push-ios.md): the .p8 key with the Apple Push Notifications
+# service and its key ID. The team ID and the bundle ID are the APPLE_ ones above. Unset: no push for iPhones; `/api/health/` says `apns: false`.
+APNS_KEY_FILE = os.environ.get("DJANGO_APNS_KEY_FILE", "")
+APNS_KEY_ID = os.environ.get("DJANGO_APNS_KEY_ID", "")
+
 # The oldest app that still works with this server. `/api/health/` tells the app, which then asks the person to update.
 # Raise it only when a change breaks old apps (specs/steering/releasing.md); a server that keeps serving them needs no raise.
 MIN_APP_VERSION = "0.1.0"

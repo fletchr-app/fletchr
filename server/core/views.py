@@ -24,7 +24,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from media.files import serve
-from push import fcm
+from push import apns, fcm
 from push.models import Device
 
 from . import access, avatar, claims, clubs, mail, resets, social
@@ -69,12 +69,12 @@ def google_web_client_id() -> str:
     return settings.GOOGLE_CLIENT_IDS[0] if settings.GOOGLE_CLIENT_IDS else ""
 
 
-@extend_schema(responses=inline_serializer("Health", {"status": serializers.CharField(), "version": serializers.CharField(), "min_app_version": serializers.CharField(), "push": serializers.BooleanField(help_text="Whether the server can send push notifications"), "google_client_id": serializers.CharField(help_text="The Google web client ID for sign-in in the browser; empty when this server offers no Google sign-in"), "apple": serializers.BooleanField(help_text="Whether this server offers Sign in with Apple")}))
+@extend_schema(responses=inline_serializer("Health", {"status": serializers.CharField(), "version": serializers.CharField(), "min_app_version": serializers.CharField(), "push": serializers.BooleanField(help_text="Whether the server can send push notifications"), "google_client_id": serializers.CharField(help_text="The Google web client ID for sign-in in the browser; empty when this server offers no Google sign-in"), "apple": serializers.BooleanField(help_text="Whether this server offers Sign in with Apple"), "apns": serializers.BooleanField(help_text="Whether the server can send push notifications to iPhones (`push` is the same for Android)")}))
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
     return Response(
-        {"status": "ok", "version": settings.SPECTACULAR_SETTINGS["VERSION"], "min_app_version": settings.MIN_APP_VERSION, "push": fcm.available(), "google_client_id": google_web_client_id(), "apple": social.enabled(social.APPLE)}
+        {"status": "ok", "version": settings.SPECTACULAR_SETTINGS["VERSION"], "min_app_version": settings.MIN_APP_VERSION, "push": fcm.available(), "google_client_id": google_web_client_id(), "apple": social.enabled(social.APPLE), "apns": apns.available()}
     )
 
 

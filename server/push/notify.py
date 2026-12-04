@@ -1,7 +1,7 @@
 """Which events send a notification, to whom, and what it says. See specs/design/push-notifications.md.
 
 The texts are generic on purpose: the lock screen and Google never see a note, a name or a team. The data carries ids only.
-Everything here runs after the commit and swallows every failure: saving must work whatever Firebase does.
+Everything here runs after the commit and swallows every failure: saving must work whatever Firebase or Apple does.
 """
 import logging
 import time
@@ -13,7 +13,7 @@ from django.utils.translation import gettext
 
 from core.models import COACH_ROLES, TeamMember
 
-from . import fcm
+from . import apns, fcm
 from .models import Device
 
 log = logging.getLogger(__name__)
@@ -79,12 +79,30 @@ def _message(kind, data, language):
     }
 
 
+def _apns_message(kind, data, language):
+    """The same notification for an iPhone: `aps` for what is shown, our data next to it (ids only). No channel on iOS."""
+    with translation.override(language if language else "en"):
+        title, body = _texts(kind)
+    return {"aps": {"alert": {"title": title, "body": body}, "sound": "default"}, "type": kind, **{k: str(v) for k, v in data.items() if v not in (None, "")}}
+
+
+def _send_one(device, kind, data):
+    """One device through the sender of its platform; GONE, OK or FAILED. A platform whose sender is off is skipped (the row stays)."""
+    if device.platform == Device.IOS:
+        if not apns.available():
+            return apns.FAILED
+        return apns.send(device.token, _apns_message(kind, data, device.language), collapse_id=f"{kind}-{_tag_id(kind, data)}")
+    if not fcm.available():
+        return fcm.FAILED
+    return fcm.send(device.token, _message(kind, data, device.language))
+
+
 def _send_all(user_id, kind, data, deadline=None):
     from core.models import User
 
     try:
         user = User.objects.select_related("profile").filter(pk=user_id, is_active=True, is_managed=False).first()
-        if user is None or not getattr(user.profile, SWITCH[kind]) or not fcm.available():
+        if user is None or not getattr(user.profile, SWITCH[kind]) or not (fcm.available() or apns.available()):
             return
         Device.objects.filter(user=user, last_seen_at__lt=timezone.now() - STALE_AFTER).delete()
         data = {**data, "user": user.pk}
@@ -93,7 +111,7 @@ def _send_all(user_id, kind, data, deadline=None):
             if time.monotonic() > deadline:
                 log.warning("Push budget used up, devices of user %s skipped", user.pk)
                 break
-            if fcm.send(device.token, _message(kind, data, device.language)) == fcm.GONE:
+            if _send_one(device, kind, data) == fcm.GONE:
                 device.delete()
     except Exception:
         log.exception("Could not send a push notification")
