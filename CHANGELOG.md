@@ -4,6 +4,10 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.37.2 (2026-12-04)
+
+- **iPhone app: calendar texts and iPhone only**: Apple refused the TestFlight build 0.37.1 (ITMS-90683): the calendar plugin needs purpose texts in `Info.plist` (`NSCalendarsUsageDescription`, `NSCalendarsWriteOnlyAccessUsageDescription`, `NSCalendarsFullAccessUsageDescription`), now added. The app is built for iPhone only (no iPad build, no iPad screenshots for the store). No change to the server or the Android build.
+
 ## 0.37.1 (2026-12-04)
 
 - **iPhone app: signing in the release build**: the first TestFlight upload (0.37.0) failed because the signing settings reached the Swift packages; they now apply to the app target only (`release-ios.yml`). No change to the app, the server or the Android build.
