@@ -17,9 +17,11 @@ import { localStore } from '@/lib/local-store';
 import { registrationBody, shouldRegister } from '@/lib/push-registration';
 import { awardedBadge, type PushData, pushTarget } from '@/lib/push-target';
 
-// Push notifications (specs/design/push-notifications.md). The official app on the official server only: a build with Firebase
-// (VITE_PUSH=1, google-services.json), on a phone. Without Firebase the plugin must not even be asked to register, it crashes the app.
-const BUILT = import.meta.env.VITE_PUSH === '1' && Capacitor.isNativePlatform();
+// Push notifications (specs/design/push-notifications.md). The official app on the official server only. On Android that is a build
+// with Firebase (VITE_PUSH=1, google-services.json): without it the plugin must not even be asked to register, it crashes the app.
+// On iOS there is no Firebase (the server talks to Apple directly, ADR 0012), so every build can ask.
+const IOS = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
+const BUILT = Capacitor.isNativePlatform() && (IOS || import.meta.env.VITE_PUSH === '1');
 const TOKEN_KEY = 'pushToken';
 const ENABLED_KEY = 'pushEnabled';
 const CHANNELS = ['notes', 'evaluations', 'team', 'thumbs', 'comments', 'friends', 'badges', 'homework'] as const;
@@ -31,11 +33,11 @@ const serverPush = useServerPush();
 
 /** Whether this app and this server can do push at all. */
 const available = computed(() => BUILT && !isOverride.value && serverPush.value);
-/** What Android says: `prompt` (not asked, or asked once), `denied`, `granted`; `unknown` until read. */
+/** What the phone says: `prompt` (not asked, or asked once), `denied`, `granted`; `unknown` until read. */
 const permission = ref<'unknown' | 'prompt' | 'denied' | 'granted'>('unknown');
-/** The main switch in Settings, kept on this phone. Android's permission can stay granted after the person turned it off. */
+/** The main switch in Settings, kept on this phone. the permission can stay granted after the person turned it off. */
 const enabled = ref(false);
-/** The switch as the person sees it: on only while Android allows it too (it can be taken back in the system settings). */
+/** The switch as the person sees it: on only while the phone allows it too (it can be taken back in the system settings). */
 const on = computed(() => enabled.value && permission.value === 'granted');
 /** The switches in Settings (kept on the server, one choice for all phones). */
 const prefs = ref<Record<PushType, boolean>>({ notes: true, evaluations: true, team: true, thumbs: true, comments: true, friends: true, badges: true, homework: true });
@@ -50,7 +52,7 @@ async function readPermission() {
   permission.value = receive === 'granted' ? 'granted' : receive === 'denied' ? 'denied' : 'prompt';
 }
 
-/** The system dialog. Android stops showing it after two refusals, then only the system settings help. */
+/** The system dialog. Android stops showing it after two refusals and iOS asks only once, then only the system settings help. */
 async function ask(): Promise<boolean> {
   if (!BUILT) return false;
   const { receive } = await PushNotifications.requestPermissions();
@@ -59,19 +61,20 @@ async function ask(): Promise<boolean> {
 }
 
 async function createChannels() {
+  if (IOS) return; // iOS has no channels, the switches in Settings are all there is
   for (const id of CHANNELS) {
     await PushNotifications.createChannel({ id, name: t(`push.channel.${id}`), description: t(`push.channelHint.${id}`), importance: 4 });
   }
 }
 
-/** Tell the server about this phone (Firebase gave a token, or it is still the same). Safe to repeat. */
+/** Tell the server about this phone (Firebase or Apple gave a token, or it is still the same). Safe to repeat. */
 let sending: string | null = null;
 async function sendToken(next: string) {
-  if (sending === next) return; // Firebase can report the same token twice at once
+  if (sending === next) return; // the system can report the same token twice at once
   sending = next;
   try {
     const { id } = await CapacitorApp.getInfo();
-    const { response } = await api.PUT('/api/devices/', { body: registrationBody(next, token, id, currentLanguage()) });
+    const { response } = await api.PUT('/api/devices/', { body: registrationBody(next, token, id, currentLanguage(), IOS ? 'ios' : 'android') });
     if (!response.ok) return;
     token = next;
     await localStore.set(TOKEN_KEY, next);
@@ -88,11 +91,11 @@ async function register() {
     await createChannels();
     await PushNotifications.register();
   } catch {
-    // Firebase could not be reached; tried again later.
+    // Firebase or Apple could not be reached; tried again later.
   }
 }
 
-/** The phone leaves Firebase: no token, nothing sent to Google until the person allows it again. */
+/** The phone leaves Firebase or Apple: no token, nothing sent there until the person allows it again. */
 async function leave() {
   token = null;
   await localStore.remove(TOKEN_KEY).catch(() => {});
@@ -133,7 +136,7 @@ async function setPref(type: PushType, value: boolean) {
 }
 
 /**
- * The main switch of this phone. Turning it on asks Android for the permission (nothing is asked before); if it is refused the
+ * The main switch of this phone. Turning it on asks the phone for the permission (nothing is asked before); if it is refused the
  * switch stays off. Turning it off removes the phone from the server and from Firebase. Returns whether it is on now.
  */
 async function setEnabled(value: boolean): Promise<boolean> {

@@ -104,8 +104,8 @@ jobs:
 
       - run: npm ci
 
-      # The TestFlight build talks to the official server. No Google client ID and no push (VITE_PUSH) yet: both need their iOS
-      # parts first (plan, stage 3), and the app hides the Google button on iOS anyway.
+      # The TestFlight build talks to the official server. No Google client ID (the app hides the Google button on iOS). Push needs no
+      # VITE_PUSH here: on iOS the app asks Apple directly, the server holds the APNs key (ADR 0012).
       - name: Build the web app and sync it into ios/
         env:
           VITE_SERVER_URL: https://app.fletchr.de

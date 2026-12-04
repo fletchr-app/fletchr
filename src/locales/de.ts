@@ -1074,7 +1074,7 @@ export default {
     settings: {
       title: 'Benachrichtigungen',
       enable: 'Benachrichtigungen auf diesem Handy',
-      enableHint: 'Android fragt, wenn du das einschaltest. Eine Benachrichtigung sagt nur, dass es etwas Neues gibt.',
+      enableHint: 'Das Handy fragt, wenn du das einschaltest. Eine Benachrichtigung sagt nur, dass es etwas Neues gibt.',
       notes: 'Neue Notizen von deinem Trainer',
       evaluations: 'Neue Bewertungen',
       team: 'Codes benutzt und Verein des Teams',
@@ -1084,7 +1084,7 @@ export default {
       badges: 'Abzeichen von meinen Trainern',
       homework: 'Neue Hausaufgaben von meinen Trainern',
       teamHint: 'Für Trainer: wenn jemand mit einer Einladung oder einem Übernahmecode von dir beitritt. Für Schützen: wenn dein Team deine Mitgliedschaft zu seinem neuen Verein umzieht.',
-      denied: 'Android hat Benachrichtigungen für Fletchr nicht erlaubt. Schalte sie in den Systemeinstellungen des Handys ein und versuche es hier noch einmal.',
+      denied: 'Benachrichtigungen sind für Fletchr nicht erlaubt. Schalte sie in den Einstellungen des Handys ein (Android: Apps, Fletchr, Benachrichtigungen; iPhone: Fletchr, Mitteilungen) und versuche es hier noch einmal.',
       hint: 'Die Auswahl je Art wird auf dem Server gespeichert und gilt für alle deine Handys. Zum Ändern ist eine Verbindung nötig.',
     },
   },

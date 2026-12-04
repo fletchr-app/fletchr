@@ -1070,7 +1070,7 @@ export default {
     settings: {
       title: 'Notifications',
       enable: 'Notifications on this phone',
-      enableHint: 'Android asks when you turn this on. A notification says only that there is something new.',
+      enableHint: 'The phone asks when you turn this on. A notification says only that there is something new.',
       notes: 'New notes from your coach',
       evaluations: 'New evaluations',
       team: 'Codes used and the team club',
@@ -1080,7 +1080,7 @@ export default {
       badges: 'Badges from my coaches',
       homework: 'New homework from my coaches',
       teamHint: 'For coaches: when somebody joins with an invite or claim code you made. For archers: when your team moves your membership to its new club.',
-      denied: 'Android did not allow notifications for Fletchr. Turn them on in the system settings of the phone, then try again here.',
+      denied: 'Notifications are not allowed for Fletchr. Turn them on in the settings of the phone (Android: Apps, Fletchr, Notifications; iPhone: Fletchr, Notifications), then try again here.',
       hint: 'The choice per kind is saved on the server and holds for all your phones. Needs a connection to change.',
     },
   },
