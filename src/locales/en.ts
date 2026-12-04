@@ -1023,7 +1023,7 @@ export default {
     httpNotAllowed: 'The address must start with https://.',
     path: 'Enter only the address of the server, without a path (for example https://club.example.org).',
     isDefault: 'This is the official server. Go back and sign in there (Google works only there).',
-    unreachable: 'The server does not answer. Check the address. If it is right, the server may not allow the app: DJANGO_CORS_ORIGINS must contain https://localhost.',
+    unreachable: 'The server does not answer. Check the address. If it is right, the server may not allow the app: DJANGO_CORS_ORIGINS must contain https://localhost (iOS: capacitor://localhost).',
   },
   deviceCalendar: {
     toggle: "Trainings in the phone's calendar",

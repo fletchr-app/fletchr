@@ -178,7 +178,7 @@ async function register(body: RegisterBody): Promise<string | null> {
 }
 
 /** Google sign-in is offered by the official server only (its Google project is tied to the app): not with another server address, not in the browser. */
-const googleAvailable = computed(() => GOOGLE_WEB_CLIENT_ID !== '' && !isOverride.value && Capacitor.isNativePlatform());
+const googleAvailable = computed(() => GOOGLE_WEB_CLIENT_ID !== '' && !isOverride.value && Capacitor.getPlatform() === 'android');
 
 export type GoogleResult = { error: string | null; noAccount?: boolean };
 

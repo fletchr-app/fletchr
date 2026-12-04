@@ -211,7 +211,7 @@ cd android && ./gradlew assembleRelease     # APK, signed with your release key,
 cd android && ./gradlew bundleRelease       # AAB for Google Play: android/app/build/outputs/bundle/release/app-release.aab
 ```
 
-Users can still sign in at another server: on the sign-in screen, "Connect to custom server" (also for registering and resetting a password there). Release builds need `https://` for that, and `DJANGO_CORS_ORIGINS` must contain `https://localhost`. Google sign-in works only with the official server. A signed-in user cannot change the server: sign out first.
+Users can still sign in at another server: on the sign-in screen, "Connect to custom server" (also for registering and resetting a password there). Release builds need `https://` for that, and `DJANGO_CORS_ORIGINS` must contain `https://localhost` (and `capacitor://localhost` for iOS). Google sign-in works only with the official server. A signed-in user cannot change the server: sign out first.
 
 ### Release signing (Android)
 
