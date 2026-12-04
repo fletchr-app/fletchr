@@ -17,8 +17,8 @@ name: Release iOS
 #   variables IOS_TEAM_ID                  the team ID (developer.apple.com, Membership)
 #             ASC_KEY_ID                   the key ID of the API key
 #             ASC_ISSUER_ID                the issuer ID (App Store Connect, Users and Access, Integrations)
-# To upload a tag by hand run this workflow (Actions, Run workflow) and pick the tag as the ref. Every release tag uploads, also
-# one without app changes: TestFlight takes any number of builds, and the runner minutes are free for a public repository.
+# A release that changed nothing for iOS (a server-only or Android-only patch) is skipped: see the job "changes". To upload a tag
+# by hand run this workflow (Actions, Run workflow) and pick the tag as the ref; that skips the comparison.
 on:
   push:
     tags: ['v*']
@@ -33,12 +33,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  checks:
+  # Compares the tag with the previous release tag (.github/scripts/release_areas.py): only a change in the iOS part of the
+  # project counts (not android/, not the server, not the version lines).
+  changes:
     if: ${{ vars.IOS_RELEASE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.diff.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          .github/scripts/release_areas.py "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+          grep -q '^ios=true' "$GITHUB_OUTPUT" || echo "::notice::no iOS change since the last release, nothing uploaded to TestFlight"
+
+  checks:
+    needs: changes
+    if: ${{ needs.changes.outputs.ios == 'true' }}
     uses: ./.github/workflows/ci.yml
 
   testflight:
-    needs: checks
+    needs: [changes, checks]
+    if: ${{ needs.changes.outputs.ios == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 45
     environment: release

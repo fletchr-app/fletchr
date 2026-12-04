@@ -17,13 +17,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Compares the tag with the previous release tag (.github/scripts/release_areas.py): the server is updated only when something
+  # it is made of changed (server/, deploy/, site/, worker/, the shared files and the web build in the image) or the release is a
+  # MINOR or MAJOR step (the app warns when the server is a minor version behind). Not for a change in android/ or ios/ alone.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.diff.outputs.server }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          .github/scripts/release_areas.py "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+          grep -q '^server=true' "$GITHUB_OUTPUT" || echo "::notice::no server change since the last release, the server stays as it is"
+
   checks:
+    needs: changes
+    if: ${{ needs.changes.outputs.server == 'true' }}
     uses: ./.github/workflows/ci.yml
 
   # The image is built here, not on the server: the server only pulls it. The package must be public (once, in the
   # package settings on GitHub) for the server to pull it without a login.
   image:
-    needs: checks
+    needs: [changes, checks]
+    if: ${{ needs.changes.outputs.server == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -51,7 +70,8 @@ jobs:
           cache-to: type=gha,mode=max
 
   deploy:
-    needs: image
+    needs: [changes, image]
+    if: ${{ needs.changes.outputs.server == 'true' }}
     runs-on: ubuntu-latest
     # Secrets live in the environment "production" (Settings, Environments), where a required reviewer can be set.
     environment: production
