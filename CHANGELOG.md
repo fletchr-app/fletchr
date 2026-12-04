@@ -4,6 +4,10 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.37.1 (2026-12-04)
+
+- **iPhone app: signing in the release build**: the first TestFlight upload (0.37.0) failed because the signing settings reached the Swift packages; they now apply to the app target only (`release-ios.yml`). No change to the app, the server or the Android build.
+
 ## 0.37.0 (2026-12-04)
 
 - **Sign in with Apple** (iPhone): on the sign-in and registration screens of the iPhone app, for accounts at the official server. Like Google it signs in to an existing Apple identity and registers a new account only with an invite or claim code; an address that already has an account is not merged (ADR 0005, an admin connects it). Apple sends the name on the first sign-in only: it is used for a new account, else the name typed on the registration screen, else the app asks right after. Export, "delete my data" and "delete account" ask for Apple instead of a password, and deleting the account also revokes the app's access to the Apple ID.

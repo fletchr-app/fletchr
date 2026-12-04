@@ -127,8 +127,33 @@ jobs:
           echo "PROFILE_NAME=$name" >> "$GITHUB_ENV"
           echo "profile: $name ($uuid), expires $(/usr/libexec/PlistBuddy -c 'Print :ExpirationDate' "$RUNNER_TEMP/profile.plist")"
 
+      # Manual signing and the profile are set on the Release configuration of the App target only. On the command line they would
+      # reach every target, and the Swift packages (GoogleSignIn, AppAuth, the camera library, ...) refuse a provisioning profile
+      # ("does not support provisioning profiles", first run of 2026-12-04). The team is harmless for all targets, so it goes on the
+      # command line below. The edit is made on the runner only, the project in the repository stays automatic.
+      - name: Signing settings for the app target
+        run: |
+          python3 - <<'PY'
+          import os, re
+          path = "ios/App/App.xcodeproj/project.pbxproj"
+          text = open(path).read()
+          blocks = re.findall(r"\t\t[0-9A-F]{24} /\* Release \*/ = \{.*?\n\t\t\};\n", text, flags=re.S)
+          app = [b for b in blocks if "PRODUCT_BUNDLE_IDENTIFIER = " + os.environ["BUNDLE_ID"] + ";" in b]
+          assert len(app) == 1, f"expected one Release configuration of the app, found {len(app)}"
+          assert "\t\t\t\tCODE_SIGN_STYLE = Automatic;\n" in app[0], "the app's Release configuration has no CODE_SIGN_STYLE line"
+          name = os.environ["PROFILE_NAME"].replace('"', '')
+          signing = (
+              "\t\t\t\tCODE_SIGN_STYLE = Manual;\n"
+              '\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n'
+              f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{name}";\n'
+          )
+          changed = app[0].replace("\t\t\t\tCODE_SIGN_STYLE = Automatic;\n", signing)
+          open(path, "w").write(text.replace(app[0], changed))
+          PY
+          grep -n -E "CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|PROVISIONING_PROFILE_SPECIFIER|CODE_SIGN_ENTITLEMENTS" ios/App/App.xcodeproj/project.pbxproj | sed -E 's/PROVISIONING_PROFILE_SPECIFIER = .*/PROVISIONING_PROFILE_SPECIFIER = (set)/'
+
       # CFBundleShortVersionString is the version of package.json; CFBundleVersion must grow with every upload of the same version,
-      # so it is the run number (it does not reset). Manual signing is passed on the command line for the app target.
+      # so it is the run number (it does not reset).
       - name: Archive
         run: |
           set -o pipefail
@@ -141,9 +166,6 @@ jobs:
             MARKETING_VERSION="$VERSION" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
             | tee "$RUNNER_TEMP/archive.log" | tail -n 60
 
