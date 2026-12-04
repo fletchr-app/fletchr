@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import AppButton from '@/components/AppButton.vue'
 import ErrorText from '@/components/ErrorText.vue'
@@ -8,9 +7,8 @@ import FormField from '@/components/FormField.vue'
 import { useProof } from '@/composables/useProof'
 import { useLog } from '@/composables/useLog'
 
-const { t } = useI18n()
 const { deleteMyAccount } = useLog()
-const { hasPassword, proof } = useProof()
+const { hasPassword, hint, failed, proof } = useProof()
 const password = ref('')
 const confirm = ref('')
 const busy = ref(false)
@@ -24,7 +22,7 @@ async function erase() {
     const body = await proof(password.value)
     if (body) result.value = await deleteMyAccount(body, confirm.value)
   } catch {
-    result.value = { error: t('privacy.googleFailed'), teams: [] }
+    result.value = { error: failed.value, teams: [] }
   }
   busy.value = false
 }
@@ -36,7 +34,7 @@ async function erase() {
     <p class="m-0">{{ $t('privacy.deleteAccountText1') }}</p>
     <p class="m-0">{{ $t('privacy.deleteAccountText2') }}</p>
     <FormField v-if="hasPassword" v-model="password" :label="$t('privacy.password')" type="password" autocomplete="current-password" />
-    <p v-else class="m-0">{{ $t('privacy.googleProof') }}</p>
+    <p v-else class="m-0">{{ hint }}</p>
     <FormField v-model="confirm" :label="$t('privacy.typeDeleteAccount')" capitalize="characters" @enter="erase" />
     <ErrorText :message="result?.error" />
     <AppButton :busy="busy" @click="erase">{{ $t('privacy.deleteAccount') }}</AppButton>

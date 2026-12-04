@@ -128,7 +128,7 @@ def apple_key(monkeypatch):
 
 def apple_token(key, **over):
     now = int(time.time())
-    claims = {"iss": social.APPLE_ISSUER, "aud": BUNDLE, "sub": "001.abc", "iat": now, "exp": now + 600, "nonce": "raw-nonce", "email": "a@privaterelay.appleid.com", "email_verified": "true", **over}
+    claims = {"iss": social.APPLE_ISSUER, "aud": BUNDLE, "sub": "001.abc", "iat": now, "exp": now + 600, "nonce": hashlib.sha256(b"raw-nonce").hexdigest(), "email": "a@privaterelay.appleid.com", "email_verified": "true", **over}
     return jwt.encode({k: v for k, v in claims.items() if v is not None}, key, algorithm="RS256")
 
 
@@ -143,7 +143,7 @@ def test_email_verified_may_be_a_boolean_or_a_string(apple_key):
     assert not social.verify_apple(apple_token(apple_key, email_verified=None), "raw-nonce").email_verified
 
 
-def test_the_nonce_may_be_in_the_token_hashed(apple_key):
+def test_the_token_carries_the_hash_of_the_nonce(apple_key):
     hashed = hashlib.sha256(b"raw-nonce").hexdigest()
     assert social.verify_apple(apple_token(apple_key, nonce=hashed), "raw-nonce").sub == "001.abc"
 
@@ -155,6 +155,7 @@ def test_the_nonce_may_be_in_the_token_hashed(apple_key):
         ({"iss": "https://evil.example"}, "raw-nonce"),
         ({"exp": int(time.time()) - 10}, "raw-nonce"),
         ({"nonce": "something-else"}, "raw-nonce"),
+        ({"nonce": "raw-nonce"}, "raw-nonce"),  # the plain nonce is not what the app hands Apple
         ({"nonce": None}, "raw-nonce"),
         ({}, ""),
         ({"sub": None}, "raw-nonce"),

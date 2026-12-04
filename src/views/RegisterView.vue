@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppPage from '@/components/AppPage.vue'
-import { onIonViewWillEnter } from '@ionic/vue'
+import { alertController, IonIcon, onIonViewWillEnter } from '@ionic/vue'
+import { logoApple } from 'ionicons/icons'
 import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -16,7 +17,7 @@ import { useServer } from '@/composables/useServer'
 const props = defineProps<{ custom?: boolean }>()
 const { t } = useI18n()
 const { url } = useServer()
-const { register, switchServer, googleAvailable, signInWithGoogle } = useAuth()
+const { register, switchServer, googleAvailable, signInWithGoogle, appleAvailable, signInWithApple, api } = useAuth()
 const { preview, check } = useCodePreview()
 onIonViewWillEnter(() => {
   if (!props.custom) void switchServer(null)
@@ -71,6 +72,51 @@ async function submitGoogle() {
   busy.value = false
 }
 
+// Apple sends the name on the first sign-in only, and the person may have kept it back: the name typed above counts then, and without
+// any name the person is asked once the account exists (the server named it after the address, or "New archer").
+async function submitApple() {
+  busy.value = true
+  error.value = null
+  if (!form.invite_code.trim()) {
+    error.value = t('auth.google.codeFirst')
+    busy.value = false
+    return
+  }
+  if (preview.value?.kind !== 'claim') {
+    const found = await check(form.invite_code)
+    if ('error' in found) {
+      error.value = found.error
+      busy.value = false
+      return
+    }
+    if (found.preview.kind === 'claim') {
+      busy.value = false // shown below, to confirm
+      return
+    }
+  }
+  const result = await signInWithApple(form.invite_code, form.name)
+  error.value = result.error
+  busy.value = false
+  if (result.askName) await askName()
+}
+
+async function askName() {
+  const alert = await alertController.create({
+    header: t('auth.apple.nameTitle'),
+    message: t('auth.apple.nameText'),
+    backdropDismiss: false,
+    inputs: [{ name: 'name', type: 'text', placeholder: t('auth.register.name'), attributes: { autocapitalize: 'words', maxlength: 150 } }],
+    buttons: [
+      { text: t('common.later'), role: 'cancel' },
+      { text: t('common.save'), role: 'confirm' },
+    ],
+  })
+  await alert.present()
+  const { data, role } = await alert.onDidDismiss()
+  const name = String(data?.values?.name ?? '').trim()
+  if (role === 'confirm' && name) await api.PATCH('/api/me/', { body: { profile: { name } } }).catch(() => undefined)
+}
+
 function change() {
   preview.value = null
   error.value = null
@@ -93,6 +139,7 @@ function change() {
       <AppButton :busy="busy" @click="submit">
         {{ preview?.kind === 'claim' ? $t('auth.register.createAndLink', { profile: preview.profile_name }) : $t('auth.register.createAccount') }}
       </AppButton>
+      <AppButton v-if="appleAvailable" secondary :busy="busy" @click="submitApple"><IonIcon slot="start" :icon="logoApple" />{{ $t('auth.apple.register') }}</AppButton>
       <AppButton v-if="googleAvailable" secondary :busy="busy" @click="submitGoogle">{{ $t('auth.google.register') }}</AppButton>
     </div>
   </AppPage>

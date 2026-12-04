@@ -24,7 +24,7 @@ function summary(d: DeletedCounts) {
 }
 
 const { deleteMyData } = useLog()
-const { hasPassword, proof } = useProof()
+const { hasPassword, hint, failed, proof } = useProof()
 const { discardAll } = useMedia()
 const password = ref('')
 const confirm = ref('')
@@ -40,11 +40,11 @@ async function erase() {
     const body = await proof(password.value)
     if (!body) {
       busy.value = false
-      return // cancelled the Google chooser
+      return // cancelled the Google or Apple sheet
     }
     result = await deleteMyData(body, confirm.value)
   } catch {
-    result = { error: t('privacy.googleFailed') }
+    result = { error: failed.value }
   }
   if ('error' in result) error.value = result.error
   else {
@@ -66,7 +66,7 @@ async function erase() {
     <div v-if="done" class="fw-semibold">{{ $t('privacy.deletedSummary', { summary: summary(done) }) }}</div>
     <template v-else>
       <FormField v-if="hasPassword" v-model="password" :label="$t('privacy.password')" type="password" autocomplete="current-password" />
-      <p v-else class="m-0">{{ $t('privacy.googleProof') }}</p>
+      <p v-else class="m-0">{{ hint }}</p>
       <FormField v-model="confirm" :label="$t('privacy.typeDelete')" capitalize="characters" @enter="erase" />
       <ErrorText :message="error" />
       <AppButton :busy="busy" @click="erase">{{ $t('privacy.deleteData') }}</AppButton>

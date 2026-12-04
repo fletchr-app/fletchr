@@ -89,11 +89,11 @@ def _apple_signing_key(id_token):
 
 
 def _nonce_matches(token_nonce, nonce) -> bool:
-    """The app generates a random nonce and hands Apple either the nonce itself or its SHA-256 (hex); the token carries what Apple was given."""
+    """The app generates a random nonce, hands Apple its SHA-256 (hex; the iOS plugin passes the string on unchanged) and sends us the
+    nonce itself. The token carries what Apple was given, so it must equal the hash of what we got."""
     if not nonce or not isinstance(token_nonce, str) or not token_nonce:
         return False
-    hashed = hashlib.sha256(nonce.encode()).hexdigest()
-    return hmac.compare_digest(token_nonce, nonce) or hmac.compare_digest(token_nonce, hashed)
+    return hmac.compare_digest(token_nonce, hashlib.sha256(nonce.encode()).hexdigest())
 
 
 def verify_apple(id_token, nonce) -> Claims:

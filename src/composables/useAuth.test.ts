@@ -28,7 +28,7 @@ vi.mock('@/lib/auth-session', () => ({
 }))
 vi.mock('@/composables/useServer', () => ({ useServer: () => ({ url: ref('https://server'), isOverride: ref(false), setUrl: () => {} }) }))
 vi.mock('@/composables/useConnection', () => ({ reportReachable: () => {} }))
-vi.mock('@/lib/social-login', () => ({ GOOGLE_WEB_CLIENT_ID: '', googleIdToken: async () => null }))
+vi.mock('@/lib/social-login', () => ({ GOOGLE_WEB_CLIENT_ID: '', googleIdToken: async () => null, appleCredentials: async () => null }))
 vi.mock('@/lib/uuid', () => ({ newId: () => 'local-owner' }))
 vi.mock('@/lib/local-store', () => ({
   localStore: {
