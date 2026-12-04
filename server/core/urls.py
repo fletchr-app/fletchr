@@ -8,6 +8,7 @@ urlpatterns = [
     path("gone/", gone.GoneListView.as_view()),
     path("register/", views.RegisterView.as_view()),
     path("auth/google/", WebGoogleSignInView.as_view()),
+    path("auth/apple/", views.AppleSignInView.as_view()),
     path("invites/redeem/", views.RedeemInviteView.as_view()),
     path("codes/preview/", views.CodePreviewView.as_view()),
     path("claims/redeem/", views.RedeemClaimView.as_view()),

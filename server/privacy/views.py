@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 
 from rest_framework import status
 
+from core import social
 from core.models import User
 
 from . import media_zip
@@ -56,7 +57,11 @@ class DeleteMyAccountView(APIView):
         serializer = DeleteAccountRequestSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         try:
-            return Response(delete_account(request.user))
+            result = delete_account(request.user)
+            # After the account is gone: the Apple token is revoked, as Apple wants. A failure there does not undo the deletion.
+            if serializer.validated_data.get("provider") == social.APPLE:
+                social.revoke_apple(serializer.validated_data.get("authorization_code", ""))
+            return Response(result)
         except AccountBlocked as blocked:
             teams = [{"id": team.pk, "name": team.name, "members": others} for team, others in blocked.teams]
             names = ", ".join(t["name"] for t in teams)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onIonViewWillEnter } from '@ionic/vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppButton from '@/components/AppButton.vue'
@@ -9,6 +9,7 @@ import ErrorText from '@/components/ErrorText.vue'
 import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
 import { emailFormError, passwordFormError } from '@/lib/account'
+import { providerNames } from '@/lib/proof-provider'
 import { errorMessage } from '@/lib/errors'
 
 // The sign-in of the account: email address and password. Both need the current password.
@@ -16,7 +17,9 @@ const { t } = useI18n()
 const { api, replaceTokens } = useAuth()
 
 const email = ref('')
-const hasPassword = ref(true) // false for an account made with Google: no password, the address is Google's
+const hasPassword = ref(true) // false for an account made with Google or Apple: no password, the address is the provider's
+const providers = ref<string[]>([])
+const providerText = computed(() => providerNames(providers.value).join(' / ') || 'Google')
 
 onIonViewWillEnter(async () => {
   try {
@@ -24,6 +27,7 @@ onIonViewWillEnter(async () => {
     if (data) {
       email.value = data.email
       hasPassword.value = data.has_password
+      providers.value = data.sign_in_providers
     }
   } catch {
     // Offline: the address stays empty.
@@ -81,8 +85,8 @@ const changePassword = () =>
   <AppPage :title="$t('account.title')">
     <div v-if="!hasPassword" class="screen">
       <h2 class="h5 m-0">{{ $t('account.email') }}</h2>
-      <div>{{ $t('account.googleAccount', { email: email || '…' }) }}</div>
-      <div class="muted">{{ $t('account.googleNote') }}</div>
+      <div>{{ $t('account.socialAccount', { provider: providerText, email: email || '…' }) }}</div>
+      <div class="muted">{{ $t('account.socialNote', { provider: providerText }) }}</div>
     </div>
     <div v-else class="screen">
       <h2 class="h5 m-0">{{ $t('account.email') }}</h2>

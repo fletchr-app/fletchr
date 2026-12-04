@@ -294,13 +294,21 @@ FCM_CREDENTIALS = os.environ.get("DJANGO_FCM_CREDENTIALS", "")
 
 GOOGLE_CLIENT_IDS = [x.strip() for x in os.environ.get("DJANGO_GOOGLE_CLIENT_IDS", "").split(",") if x.strip()]
 
+# Sign in with Apple (iOS app, specs/plans/2026-12-04-sign-in-with-apple.md). APPLE_CLIENT_ID is the app's bundle ID (the audience of
+# the identity token); unset, Apple sign-in is off and the endpoint answers 404. The other three are only needed to revoke the
+# person's Apple token when they delete their account: team ID, ID of the Sign in with Apple key, and the path of its .p8 file.
+APPLE_CLIENT_ID = os.environ.get("DJANGO_APPLE_CLIENT_ID", "")
+APPLE_TEAM_ID = os.environ.get("DJANGO_APPLE_TEAM_ID", "")
+APPLE_KEY_ID = os.environ.get("DJANGO_APPLE_KEY_ID", "")
+APPLE_KEY_FILE = os.environ.get("DJANGO_APPLE_KEY_FILE", "")
+
 # The oldest app that still works with this server. `/api/health/` tells the app, which then asks the person to update.
 # Raise it only when a change breaks old apps (specs/steering/releasing.md); a server that keeps serving them needs no raise.
 MIN_APP_VERSION = "0.1.0"
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Fletchr API",
-    "VERSION": "0.36.0",
+    "VERSION": "0.37.0",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "HandEnum": "core.models.Profile.Hand",

@@ -190,7 +190,7 @@ def export_user_data(user) -> dict:
             {"app_id": d.app_id, "language": d.language, "created_at": d.created_at, "last_seen_at": d.last_seen_at}
             for d in user.push_devices.order_by("created_at")
         ],
-        "sign_in": [  # how Google (or another provider) knows this account; no token is kept
+        "sign_in": [  # how Google or Apple knows this account; no token is kept
             {"provider": i.provider, "subject": i.subject, "created_at": i.created_at}
             for i in user.social_identities.order_by("created_at", "id")
         ],

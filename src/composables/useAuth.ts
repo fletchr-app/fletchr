@@ -11,8 +11,8 @@ import { beforeRequest, type ClaimGate, type Decision, decide, enter } from '@/l
 import type { Tokens } from '@/lib/token-storage';
 import { useServer } from '@/composables/useServer';
 import { reportReachable } from '@/composables/useConnection';
-import { googleErrorKey } from '@/lib/google-errors';
-import { GOOGLE_WEB_CLIENT_ID, googleIdToken } from '@/lib/social-login';
+import { appleErrorKey, googleErrorKey } from '@/lib/google-errors';
+import { appleCredentials, GOOGLE_WEB_CLIENT_ID, googleIdToken } from '@/lib/social-login';
 import { useLocalMode } from '@/composables/useLocalMode';
 import type { StoreOwner } from '@/lib/store-owner';
 
@@ -178,7 +178,7 @@ async function register(body: RegisterBody): Promise<string | null> {
 }
 
 /** Google sign-in is offered by the official server only (its Google project is tied to the app): not with another server address, not in the browser. */
-const googleAvailable = computed(() => GOOGLE_WEB_CLIENT_ID !== '' && !isOverride.value && Capacitor.isNativePlatform());
+const googleAvailable = computed(() => GOOGLE_WEB_CLIENT_ID !== '' && !isOverride.value && Capacitor.getPlatform() === 'android');
 
 export type GoogleResult = { error: string | null; noAccount?: boolean };
 
@@ -206,6 +206,40 @@ async function signInWithGoogle(inviteCode?: string): Promise<GoogleResult> {
   }
 }
 
+/** Sign in with Apple is offered by the official server only (like Google), and only on iOS: not with another server address, not on Android, not in the browser. */
+const appleAvailable = computed(() => !isOverride.value && Capacitor.getPlatform() === 'ios');
+
+/** `askName`: a new account was made and neither Apple nor the person gave a name, so the screen should ask for one. */
+export type AppleResult = { error: string | null; noAccount?: boolean; askName?: boolean };
+
+/** Sign in with Apple, or register with an invite or claim code. `name` is what the person typed, used when Apple sends none (Apple sends the name on the first sign-in only). */
+async function signInWithApple(inviteCode?: string, name?: string): Promise<AppleResult> {
+  try {
+    const creds = await appleCredentials();
+    if (!creds) return { error: null };
+    const code = inviteCode?.trim();
+    const shownName = (creds.name || name || '').trim();
+    const post = () =>
+      api.POST('/api/auth/apple/', {
+        body: { id_token: creds.idToken, nonce: creds.nonce, ...(shownName ? { name: shownName } : {}), ...(code ? { invite_code: code } : {}) },
+      });
+    // Like Google: a code makes it a registration, so ask before the request; without one it can only sign in, so ask after.
+    const sent = code
+      ? await beforeRequest(claimGate ?? NO_GATE, localId.value, async () => String(jwtPayload(creds.idToken)?.email ?? ''), post)
+      : { kind: 'sent' as const, result: await post(), decision: null };
+    if (sent.kind === 'cancelled') return { error: null };
+    const { data, error, response } = sent.result;
+    if (!data) {
+      const key = appleErrorKey(error);
+      return { error: key ? t(key) : errorMessage(error), noAccount: key === 'auth.apple.noAccount' };
+    }
+    const failed = await accept({ access: data.access, refresh: data.refresh }, '', sent.decision, !!code);
+    return { error: failed, askName: failed === null && response.status === 201 && !shownName };
+  } catch (e) {
+    return { error: e instanceof TypeError ? t('common.serverNotReachable') : t('auth.apple.failed') };
+  }
+}
+
 // Work to do before the tokens and the owner go, one after the other: `usePush` removes the phone from the server, the
 // schedule copy (with the members of the teams you coach) is removed from the phone.
 const beforeSignOut: (() => Promise<void>)[] = [];
@@ -227,5 +261,5 @@ function replaceTokens(tokens: { access: string; refresh: string }) {
 }
 
 export function useAuth() {
-  return { status, isLocal, switchServer, enterLocal, api, userId, storeOwner, signIn, register, googleAvailable, signInWithGoogle, signOut, replaceTokens };
+  return { status, isLocal, switchServer, enterLocal, api, userId, storeOwner, signIn, register, googleAvailable, signInWithGoogle, appleAvailable, signInWithApple, signOut, replaceTokens };
 }

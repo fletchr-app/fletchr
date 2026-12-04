@@ -1,7 +1,10 @@
-"""Sign in with a provider (Google now, Apple later). One verifier per provider turns a token into `Claims`;
+"""Sign in with a provider (Google, Apple). One verifier per provider turns a token into `Claims`;
 `sign_in` is the same for all of them (ADR 0005: accounts are separate, an unknown subject never signs in to an existing account)."""
 
+import hashlib
+import hmac
 import logging
+import time
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -15,6 +18,13 @@ from .models import SocialIdentity, User
 logger = logging.getLogger("core")
 
 GOOGLE = "google"
+APPLE = "apple"
+PROVIDER_NAMES = {GOOGLE: "Google", APPLE: "Apple"}
+
+APPLE_ISSUER = "https://appleid.apple.com"
+APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
+APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token"
+APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke"
 
 
 class SocialError(Exception):
@@ -36,7 +46,15 @@ class Claims:
 
 
 def enabled(provider=GOOGLE) -> bool:
-    return bool(settings.GOOGLE_CLIENT_IDS) if provider == GOOGLE else False
+    if provider == GOOGLE:
+        return bool(settings.GOOGLE_CLIENT_IDS)
+    if provider == APPLE:
+        return bool(settings.APPLE_CLIENT_ID)
+    return False
+
+
+def _failed(provider) -> SocialError:
+    return SocialError("invalid_token", gettext("%(provider)s sign-in failed. Please try again.") % {"provider": PROVIDER_NAMES[provider]}, 401)
 
 
 def verify_google(id_token) -> Claims:
@@ -48,13 +66,100 @@ def verify_google(id_token) -> Claims:
         info = google_id_token.verify_oauth2_token(id_token, requests.Request(), settings.GOOGLE_CLIENT_IDS)
     except ValueError as e:  # wrong audience, issuer, signature or expired
         logger.info("Google ID token refused: %s", e)
-        raise SocialError("invalid_token", gettext("Google sign-in failed. Please try again."), 401)
+        raise _failed(GOOGLE)
     except Exception:  # certificates not reachable and the like
         logger.exception("Google ID token could not be checked")
-        raise SocialError("invalid_token", gettext("Google sign-in failed. Please try again."), 401)
+        raise _failed(GOOGLE)
     if not info.get("sub"):
-        raise SocialError("invalid_token", gettext("Google sign-in failed. Please try again."), 401)
+        raise _failed(GOOGLE)
     return Claims(sub=info["sub"], email=info.get("email", ""), email_verified=bool(info.get("email_verified")), name=info.get("name", ""))
+
+
+_apple_keys = None
+
+
+def _apple_signing_key(id_token):
+    """Apple's public key for this token (the library fetches the key set and keeps it for an hour)."""
+    global _apple_keys
+    import jwt
+
+    if _apple_keys is None:
+        _apple_keys = jwt.PyJWKClient(APPLE_KEYS_URL, cache_keys=True, lifespan=3600)
+    return _apple_keys.get_signing_key_from_jwt(id_token).key
+
+
+def _nonce_matches(token_nonce, nonce) -> bool:
+    """The app generates a random nonce, hands Apple its SHA-256 (hex; the iOS plugin passes the string on unchanged) and sends us the
+    nonce itself. The token carries what Apple was given, so it must equal the hash of what we got."""
+    if not nonce or not isinstance(token_nonce, str) or not token_nonce:
+        return False
+    return hmac.compare_digest(token_nonce, hashlib.sha256(nonce.encode()).hexdigest())
+
+
+def verify_apple(id_token, nonce) -> Claims:
+    """Check signature, expiry, issuer, audience (the bundle ID) and nonce of an Apple identity token. Apple sends no name in it."""
+    import jwt
+
+    try:
+        key = _apple_signing_key(id_token)
+        info = jwt.decode(
+            id_token,
+            key,
+            algorithms=["RS256"],
+            audience=settings.APPLE_CLIENT_ID,
+            issuer=APPLE_ISSUER,
+            options={"require": ["exp", "iat", "iss", "aud", "sub"]},
+        )
+    except jwt.PyJWTError as e:  # signature, expiry, issuer, audience, or no matching key
+        logger.info("Apple identity token refused: %s", e)
+        raise _failed(APPLE)
+    except Exception:  # keys not reachable and the like
+        logger.exception("Apple identity token could not be checked")
+        raise _failed(APPLE)
+    if not _nonce_matches(info.get("nonce"), nonce):
+        logger.info("Apple identity token refused: nonce")
+        raise _failed(APPLE)
+    # `email_verified` arrives as a boolean or as the string "true".
+    verified = info.get("email_verified") in (True, "true")
+    return Claims(sub=info["sub"], email=info.get("email", ""), email_verified=verified, name="")
+
+
+def _apple_client_secret() -> str:
+    """The client secret for Apple's token calls: a short-lived JWT signed with the Sign in with Apple key (a .p8 of its own)."""
+    import jwt
+
+    with open(settings.APPLE_KEY_FILE) as f:
+        private_key = f.read()
+    now = int(time.time())
+    claims = {"iss": settings.APPLE_TEAM_ID, "iat": now, "exp": now + 300, "aud": APPLE_ISSUER, "sub": settings.APPLE_CLIENT_ID}
+    return jwt.encode(claims, private_key, algorithm="ES256", headers={"kid": settings.APPLE_KEY_ID})
+
+
+def revoke_apple(authorization_code) -> bool:
+    """Take the app's access to the person's Apple ID away, as Apple wants when an account is deleted: exchange the one-time code
+    from the fresh sign-in for a refresh token, then revoke it. Never raises: the account is gone either way. Returns whether Apple revoked it."""
+    import requests
+
+    if not authorization_code:
+        return False
+    if not (settings.APPLE_KEY_FILE and settings.APPLE_TEAM_ID and settings.APPLE_KEY_ID):
+        logger.warning("Apple token not revoked: DJANGO_APPLE_TEAM_ID, DJANGO_APPLE_KEY_ID and DJANGO_APPLE_KEY_FILE are not all set")
+        return False
+    try:
+        secret = _apple_client_secret()
+        data = {"client_id": settings.APPLE_CLIENT_ID, "client_secret": secret}
+        tokens = requests.post(APPLE_TOKEN_URL, data={**data, "code": authorization_code, "grant_type": "authorization_code"}, timeout=10)
+        tokens.raise_for_status()
+        refresh = tokens.json().get("refresh_token")
+        if not refresh:
+            logger.warning("Apple token not revoked: no refresh token in the answer")
+            return False
+        done = requests.post(APPLE_REVOKE_URL, data={**data, "token": refresh, "token_type_hint": "refresh_token"}, timeout=10)
+        done.raise_for_status()
+        return True
+    except Exception:
+        logger.exception("Apple token could not be revoked")
+        return False
 
 
 def _refuse(reason, provider, claims, error):
@@ -74,17 +179,24 @@ def _existing(user):
     return user, False
 
 
+def _fallback_name(email) -> str:
+    """No name from the provider: the part before the @, but not the gibberish of Apple's relay addresses."""
+    local, _, domain = email.partition("@")
+    return gettext("New archer") if domain == "privaterelay.appleid.com" else local
+
+
 def sign_in(provider, claims, invite_code="") -> tuple[User, bool]:
     """The user of this identity, or a new account when a valid code comes with it. Returns (user, created)."""
     user = _user_of(provider, claims.sub)
     if user is not None:
         return _existing(user)
+    who = {"provider": PROVIDER_NAMES.get(provider, provider)}
     if not invite_code:
-        _refuse("no account", provider, claims, SocialError("no_account", gettext("There is no account for this Google sign-in yet. Register with your invite code."), 403))
+        _refuse("no account", provider, claims, SocialError("no_account", gettext("There is no account for this %(provider)s sign-in yet. Register with your invite code.") % who, 403))
     if not claims.email or not claims.email_verified:
-        _refuse("email not verified", provider, claims, SocialError("email_unverified", gettext("Google did not confirm your email address."), 400))
+        _refuse("email not verified", provider, claims, SocialError("email_unverified", gettext("%(provider)s did not confirm your email address.") % who, 400))
     email = claims.email.strip().lower()
-    taken = SocialError("email_taken", gettext("This email address already has an account. Ask an admin to connect it with your Google sign-in."), 409)
+    taken = SocialError("email_taken", gettext("This email address already has an account. Ask an admin to connect it with your %(provider)s sign-in.") % who, 409)
     if User.objects.filter(email__iexact=email).exists():
         _refuse("email taken", provider, claims, taken)
     if full := access.accounts_full_message():
@@ -94,7 +206,7 @@ def sign_in(provider, claims, invite_code="") -> tuple[User, bool]:
             user = User.objects.create_user(email)
             user.set_unusable_password()
             user.save(update_fields=["password"])
-            user.profile.name = claims.name.strip()[:150] or email.split("@")[0]
+            user.profile.name = claims.name.strip()[:150] or _fallback_name(email)
             user.profile.save()
             SocialIdentity.objects.create(user=user, provider=provider, subject=claims.sub)
             claim_codes.redeem_code(invite_code, user)

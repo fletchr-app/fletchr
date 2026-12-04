@@ -1,0 +1,211 @@
+name: Release iOS
+
+# A release tag (vX.Y.Z on main, specs/steering/releasing.md) builds the signed app on a macOS runner and uploads it to
+# TestFlight, after the checks and after a reviewer approved the "release" environment. Releasing to the App Store stays a
+# click in App Store Connect. Plan: specs/plans/2026-12-04-ios-build.md (stage 2).
+#
+# Off until the repository variable IOS_RELEASE_ENABLED is "true" (Settings, Secrets and variables, Variables), so a tag does not
+# fail here before the secrets below exist. The unsigned simulator build is a separate workflow (ios-build.yml) and needs nothing.
+#
+# Never add a pull_request trigger to this workflow: the repository is public and the job gets the signing secrets.
+#
+# Environment "release" (the same one as Release Android; required reviewer, restricted to tags v*):
+#   secrets   IOS_CERTIFICATE_P12_BASE64   base64 of the Apple Distribution certificate with its private key (.p12)
+#             IOS_CERTIFICATE_PASSWORD     the password chosen when the .p12 was exported
+#             IOS_PROVISIONING_PROFILE_BASE64  base64 of the App Store provisioning profile (.mobileprovision) for de.fletchr.app
+#             ASC_API_KEY_P8_BASE64        base64 of AuthKey_<id>.p8, the App Store Connect API key (role App Manager)
+#   variables IOS_TEAM_ID                  the team ID (developer.apple.com, Membership)
+#             ASC_KEY_ID                   the key ID of the API key
+#             ASC_ISSUER_ID                the issuer ID (App Store Connect, Users and Access, Integrations)
+# To upload a tag by hand run this workflow (Actions, Run workflow) and pick the tag as the ref. Every release tag uploads, also
+# one without app changes: TestFlight takes any number of builds, and the runner minutes are free for a public repository.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One upload at a time.
+concurrency:
+  group: release-ios
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: ${{ vars.IOS_RELEASE_ENABLED == 'true' }}
+    uses: ./.github/workflows/ci.yml
+
+  testflight:
+    needs: checks
+    runs-on: macos-latest
+    timeout-minutes: 45
+    environment: release
+    env:
+      BUNDLE_ID: de.fletchr.app
+      TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Releases come from main only, and the tag must name the version in package.json (CFBundleShortVersionString comes from it).
+      - name: Tag matches main and package.json
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          version=$(node -p "require('./package.json').version")
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME, package.json $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # A missing value would fail later with a message that does not name it.
+      - name: The signing secrets and variables are set
+        env:
+          P12: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          API_KEY: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+        run: |
+          missing=""
+          [ -n "$TEAM_ID" ] || missing="$missing IOS_TEAM_ID"
+          [ -n "$KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$P12" ] || missing="$missing IOS_CERTIFICATE_P12_BASE64"
+          [ -n "$P12_PASSWORD" ] || missing="$missing IOS_CERTIFICATE_PASSWORD"
+          [ -n "$PROFILE" ] || missing="$missing IOS_PROVISIONING_PROFILE_BASE64"
+          [ -n "$API_KEY" ] || missing="$missing ASC_API_KEY_P8_BASE64"
+          [ -z "$missing" ] || { echo "::error::set these in the release environment:$missing"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # The TestFlight build talks to the official server. No Google client ID and no push (VITE_PUSH) yet: both need their iOS
+      # parts first (plan, stage 3), and the app hides the Google button on iOS anyway.
+      - name: Build the web app and sync it into ios/
+        env:
+          VITE_SERVER_URL: https://app.fletchr.de
+        run: |
+          npm run build-only
+          npx cap sync ios
+
+      # The certificate goes into a keychain of its own that is deleted at the end; the profile into the place Xcode looks in.
+      - name: Certificate and provisioning profile
+        env:
+          P12: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -base64 24)
+          echo "KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+          (umask 077; printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12")
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security find-identity -v -p codesigning "$keychain"
+
+          (umask 077; printf '%s' "$PROFILE" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision")
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          uuid=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          name=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist")
+          appid=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
+          [ "$appid" = "$TEAM_ID.$BUNDLE_ID" ] || { echo "::error::the profile is for $appid, expected $TEAM_ID.$BUNDLE_ID"; exit 1; }
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+          echo "PROFILE_NAME=$name" >> "$GITHUB_ENV"
+          echo "profile: $name ($uuid), expires $(/usr/libexec/PlistBuddy -c 'Print :ExpirationDate' "$RUNNER_TEMP/profile.plist")"
+
+      # CFBundleShortVersionString is the version of package.json; CFBundleVersion must grow with every upload of the same version,
+      # so it is the run number (it does not reset). Manual signing is passed on the command line for the app target.
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
+            | tee "$RUNNER_TEMP/archive.log" | tail -n 60
+
+      - name: Export the ipa
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          EOF
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            | tee "$RUNNER_TEMP/export.log" | tail -n 40
+          ls -l "$RUNNER_TEMP/export"
+
+      # Kept for a manual upload (Transporter) when the upload step fails.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa-${{ github.ref_name }}
+          path: ${{ runner.temp }}/export/App.ipa
+          retention-days: 14
+
+      # altool takes the key from ~/.appstoreconnect/private_keys/AuthKey_<id>.p8. The upload only hands the build to Apple; it shows
+      # up in TestFlight after Apple's processing (minutes), and an e-mail tells if it was rejected.
+      - name: Upload to TestFlight
+        env:
+          API_KEY: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          (umask 077; printf '%s' "$API_KEY" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8")
+          xcrun altool --upload-app --type ios \
+            --file "$RUNNER_TEMP/export/App.ipa" \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-logs
+          path: |
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/export.log
+          if-no-files-found: ignore
+
+      # The runner is thrown away, but the keychain and the key file are removed anyway.
+      - name: Clean up
+        if: always()
+        run: |
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          rm -f "$HOME"/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP"/profile.* "$RUNNER_TEMP"/certificate.p12

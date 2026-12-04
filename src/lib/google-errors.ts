@@ -12,6 +12,12 @@ export function googleErrorKey(error: unknown): string | null {
   return typeof code === 'string' ? (KEYS[code] ?? null) : null;
 }
 
+/** The same for `/api/auth/apple/`: the text is the one for Apple (`auth.apple.*`). */
+export function appleErrorKey(error: unknown): string | null {
+  const key = googleErrorKey(error);
+  return key === null ? null : key.replace('auth.google.', 'auth.apple.');
+}
+
 /** Whether the server refused because there is no account for this Google sign-in (the person should register). */
 export function isNoAccount(error: unknown): boolean {
   return googleErrorKey(error) === KEYS.no_account;

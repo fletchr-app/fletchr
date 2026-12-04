@@ -14,7 +14,7 @@ import { saveJson } from '@/lib/export-file'
 
 const { t } = useI18n()
 const { api } = useAuth()
-const { hasPassword, proof } = useProof()
+const { hasPassword, hint, proof } = useProof()
 const password = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
@@ -30,7 +30,7 @@ async function download() {
     const body = await proof(password.value)
     if (!body) {
       busy.value = false
-      return // cancelled the Google chooser
+      return // cancelled the Google or Apple sheet
     }
     const { data, error: failure } = await api.POST('/api/me/export/', { body })
     if (!data) error.value = errorMessage(failure)
@@ -54,7 +54,7 @@ async function downloadMedia() {
     const body = await proof(password.value)
     if (!body) {
       mediaBusy.value = false
-      return // cancelled the Google chooser
+      return // cancelled the Google or Apple sheet
     }
     const { data, error: failure } = await api.POST('/api/me/export/media/', { body })
     if (!data) error.value = errorMessage(failure)
@@ -77,7 +77,7 @@ async function downloadMedia() {
     <h2 class="h5 m-0">{{ $t('privacy.exportTitle') }}</h2>
     <p class="m-0">{{ $t('privacy.exportText') }}</p>
     <FormField v-if="hasPassword" v-model="password" :label="$t('privacy.password')" type="password" autocomplete="current-password" @enter="download" />
-    <p v-else class="m-0">{{ $t('privacy.googleProof') }}</p>
+    <p v-else class="m-0">{{ hint }}</p>
     <ErrorText :message="error" />
     <div v-if="done" class="fw-semibold">{{ $t('privacy.exported') }}</div>
     <AppButton :busy="busy" @click="download">{{ $t('privacy.exportButton') }}</AppButton>

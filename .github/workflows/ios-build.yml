@@ -1,0 +1,100 @@
+name: iOS build
+
+# Compiles the iOS app for the simulator, unsigned, on a macOS runner (there is no Mac here, see
+# specs/design/ios-without-an-apple-device.md and specs/plans/2026-12-04-ios-build.md), starts it on an iPhone SE simulator
+# and keeps screenshots and the app's log as the artifact "simulator". It shows whether the native plugins build and the app
+# starts; it needs no secrets and uploads nothing to Apple. Signing and the TestFlight upload come in stage 2 as a separate release job.
+#
+# Never add a pull_request trigger to a workflow that gets signing secrets: the repository is public.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - ios/**
+      - package.json
+      - package-lock.json
+      - capacitor.config.ts
+      - .github/workflows/ios-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # The default server URL of .env.example is enough for a build that is never run.
+      - name: Build the web app and sync it into ios/
+        run: |
+          npm run build-only
+          npx cap sync ios
+
+      - name: Xcode and SDKs
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i simulator
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | tail -n 80
+
+      # The server address is the localhost default, so the app shows its sign-in screen; that is enough to see the launch
+      # image, the layout and the safe areas. The simulator has no camera and no push.
+      - name: Start the app on an iPhone SE simulator
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          runtime=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1]['identifier'])")
+          type=$(xcrun simctl list devicetypes | grep -m1 'iPhone SE' | sed 's/.*(\(com\.apple[^)]*\)).*/\1/')
+          [ -n "$type" ] || type=$(xcrun simctl list devicetypes | grep -m1 'iPhone' | sed 's/.*(\(com\.apple[^)]*\)).*/\1/')
+          echo "runtime $runtime, device type $type"
+          udid=$(xcrun simctl create fletchr "$type" "$runtime")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl launch "$udid" de.fletchr.app
+          sleep 2
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots/1-launch.png"
+          sleep 15
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots/2-app.png"
+          xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/shots/app.log" || true
+          # The process must still run, or the app crashed after the launch.
+          xcrun simctl spawn "$udid" launchctl list | grep -q UIKitApplication:de.fletchr.app || { echo "::error::the app is not running"; exit 1; }
+
+      - name: Simulator screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      - name: Build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log

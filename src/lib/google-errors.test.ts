@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { googleErrorKey, isNoAccount } from './google-errors';
+import { appleErrorKey, googleErrorKey, isNoAccount } from './google-errors';
+
+describe('appleErrorKey', () => {
+  it('maps the same codes to the texts for Apple', () => {
+    expect(appleErrorKey({ code: 'no_account' })).toBe('auth.apple.noAccount');
+    expect(appleErrorKey({ code: 'email_taken' })).toBe('auth.apple.emailTaken');
+    expect(appleErrorKey({ code: 'email_unverified' })).toBe('auth.apple.emailUnverified');
+    expect(appleErrorKey({ code: 'invalid_token' })).toBe('auth.apple.failed');
+    expect(appleErrorKey({ invite_code: ['Invalid'] })).toBeNull();
+  });
+});
 
 describe('googleErrorKey', () => {
   it('maps the codes of the server to message keys', () => {

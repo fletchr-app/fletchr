@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppPage from '@/components/AppPage.vue'
-import { onIonViewWillEnter } from '@ionic/vue'
+import { IonIcon, onIonViewWillEnter } from '@ionic/vue'
+import { logoApple } from 'ionicons/icons'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -11,7 +12,7 @@ import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useServer } from '@/composables/useServer'
 
-const { signIn, googleAvailable, signInWithGoogle, isLocal, switchServer } = useAuth()
+const { signIn, googleAvailable, signInWithGoogle, appleAvailable, signInWithApple, isLocal, switchServer } = useAuth()
 const { url } = useServer()
 
 // This screen always signs in at the official server; a custom address from an earlier visit is dropped.
@@ -32,6 +33,12 @@ async function google() {
   error.value = (await signInWithGoogle()).error
   busy.value = false
 }
+
+async function apple() {
+  busy.value = true
+  error.value = (await signInWithApple()).error
+  busy.value = false
+}
 </script>
 
 <template>
@@ -42,6 +49,7 @@ async function google() {
       <FormField v-model="password" :label="$t('auth.signIn.password')" type="password" autocomplete="current-password" @enter="submit" />
       <ErrorText :message="error" />
       <AppButton :busy="busy" @click="submit">{{ $t('auth.signIn.button') }}</AppButton>
+      <AppButton v-if="appleAvailable" secondary :busy="busy" @click="apple"><IonIcon slot="start" :icon="logoApple" />{{ $t('auth.apple.signIn') }}</AppButton>
       <AppButton v-if="googleAvailable" secondary :busy="busy" @click="google">{{ $t('auth.google.signIn') }}</AppButton>
       <RouterLink to="/reset-password">{{ $t('auth.signIn.forgot') }}</RouterLink>
       <RouterLink to="/register">{{ $t('auth.signIn.haveInvite') }}</RouterLink>
