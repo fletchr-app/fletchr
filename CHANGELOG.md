@@ -4,6 +4,12 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+## 0.37.0 (2026-12-04)
+
+- **Sign in with Apple** (iPhone): on the sign-in and registration screens of the iPhone app, for accounts at the official server. Like Google it signs in to an existing Apple identity and registers a new account only with an invite or claim code; an address that already has an account is not merged (ADR 0005, an admin connects it). Apple sends the name on the first sign-in only: it is used for a new account, else the name typed on the registration screen, else the app asks right after. Export, "delete my data" and "delete account" ask for Apple instead of a password, and deleting the account also revokes the app's access to the Apple ID.
+- **Server: Sign in with Apple**: `POST /api/auth/apple/` (identity token checked against Apple's keys, issuer, bundle ID, expiry and the nonce), `/api/health/` says `apple`, the sign-in texts name the provider. Off until `DJANGO_APPLE_CLIENT_ID` is set; the revoke on deletion needs `DJANGO_APPLE_TEAM_ID`, `DJANGO_APPLE_KEY_ID` and `DJANGO_APPLE_KEY_FILE` (`deploy/.env.prod.example`). `DJANGO_CORS_ORIGINS` needs `capacitor://localhost` for the iPhone app.
+- **iPhone app, first builds**: the iOS project, a simulator build in CI and `release-ios.yml`, which signs the app and uploads it to TestFlight with every release tag (`specs/plans/2026-12-04-ios-build.md`). Google sign-in and video recording stay on Android until their iPhone parts exist.
+
 ## 0.36.0 (2026-12-03)
 
 - **The team's club** (#229, part 2): a team admin sets the team's club (app: team screen; browser: members page), searched like a row's club; the others see it there. The first club gives every archer of the team a membership row with it, and archers who join later (with a code, or added without an account) get one too; the association is filled in when the club has exactly one. When the admin changes the club, Fletchr lists the archers who still have the old one (all ticked; not those whose other team still has it) and moves the ticked ones' rows to the new club, association and licence number unchanged; archers with an account get a notification (setting "Codes used and the team club"). Taking the club away changes no row. A merge in the Django admin moves teams too, without a notification; a confirmed club of a team cannot be deleted. Server: `club` on teams, `club_id` and `move` in `PATCH /api/teams/{id}/`, `GET /api/teams/{id}/club-holders/`, push type `club`.
