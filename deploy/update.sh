@@ -95,6 +95,15 @@ else
     exit 1
 fi
 
+# Old images pile up (about 300 MB a release): keep this one and the one from before, the way back needs it.
+# Best effort: a failure here never fails the update, and an image in use is not removed by docker rmi.
+if [ -n "$image_base" ]; then
+    docker images --format '{{.Repository}}:{{.Tag}}' "$image_base" 2>/dev/null \
+        | grep -vxF -e "$image_base:$tag" ${previous_tag:+-e "$image_base:$previous_tag"} \
+        | xargs -r docker rmi >/dev/null 2>&1 || true
+    docker builder prune -f >/dev/null 2>&1 || true
+fi
+
 if sudo -n true 2>/dev/null; then
     "$repo/deploy/site.sh" --yes || say "the website was not copied (deploy/site.sh failed): run it by hand"
 else

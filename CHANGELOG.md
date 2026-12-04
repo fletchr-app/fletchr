@@ -4,6 +4,8 @@ What changed in each release. The version number and how a release is made: `spe
 
 ## Unreleased
 
+- **Server update: old images are removed**: `deploy/update.sh` removes the older server images and the build cache after a successful update and keeps the new version and the one before it (every release left about 300 MB behind, 45 images had filled 7 GB on the official server). Operators: nothing to do.
+
 ## 0.37.2 (2026-12-04)
 
 - **iPhone app: calendar texts and iPhone only**: Apple refused the TestFlight build 0.37.1 (ITMS-90683): the calendar plugin needs purpose texts in `Info.plist` (`NSCalendarsUsageDescription`, `NSCalendarsWriteOnlyAccessUsageDescription`, `NSCalendarsFullAccessUsageDescription`), now added. The app is built for iPhone only (no iPad build, no iPad screenshots for the store). No change to the server or the Android build.

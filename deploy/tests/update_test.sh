@@ -21,6 +21,8 @@ case " $* " in
   *" up "*)   echo "up $*" >> "$FAKE_LOG"; cp "$PWD/../VERSION" "$FAKE_STATE" ;;
   *" run "*)  echo restore >> "$FAKE_LOG" ;;
   *" stop "*) echo stop >> "$FAKE_LOG"; rm -f "$FAKE_STATE" ;;
+  *" images "*) printf '%s\n' ${FAKE_IMAGES:-} ;;
+  *" rmi "*)  echo "rmi $*" >> "$FAKE_LOG" ;;
 esac
 D
 cat > "$work/bin/curl" <<'C'
@@ -61,6 +63,13 @@ check "the checkout is at the tag" '[ "$(git -C $work/server describe --tags --e
 check "backup before the build" '[ "$(head -n 1 $FAKE_LOG)" = backup ] && grep -q "^up" $FAKE_LOG'
 check "no restore" '! grep -q restore $FAKE_LOG'
 check "the image of the tag is pulled and nothing is built here" 'grep -q "^pull ghcr.io/fletchr-app/fletchr-server:v0.2.0$" $FAKE_LOG && ! grep -q -- "--build" $FAKE_LOG'
+
+echo "-- old images are removed, this one and the one before stay"
+new_server; release 0.2.0 0.2.0
+base=ghcr.io/fletchr-app/fletchr-server
+check "it succeeds" "FAKE_IMAGES='$base:v0.0.9 $base:v0.1.0 $base:v0.2.0' update v0.2.0"
+check "the older one is removed" 'grep "^rmi" $FAKE_LOG | grep -q "$base:v0.0.9$"'
+check "this one and the one before stay" '! grep "^rmi" $FAKE_LOG | grep -q "v0.1.0\|v0.2.0"'
 
 echo "-- no image for the tag: it is built here"
 new_server; release 0.2.0 0.2.0
