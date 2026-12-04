@@ -1,0 +1,223 @@
+# App Store: listing, forms, screenshots
+
+Status: draft, nothing entered in App Store Connect yet
+Date: 2026-12-04
+
+Part of stage 3 of [2026-12-04-ios-build.md](2026-12-04-ios-build.md). The Google side is [specs/steering/play-listing.md](../steering/play-listing.md); the privacy answers are the same data, only Apple's categories differ. Everything marked **[check]** is from memory of App Store Connect and Apple's guidelines, not read in the Console today. Verify it there before submitting.
+
+## Decisions (2026-12-04, with Tim)
+
+- **iPhone only.** `TARGETED_DEVICE_FAMILY = "1,2"` becomes `1` in both configurations of `ios/App/App.xcodeproj/project.pbxproj`. No iPad screenshots, no iPad layout to check. Needs a new build (patch tag) before the first review submission.
+- **Screenshots from the CI simulator**, no Mac. The existing `ios-build.yml` boots a simulator and takes two bare screenshots; it grows into a job that runs the app against a test server with demo data and takes one picture per screen.
+- **Demo account for Apple's review: a fixed account on production** (`app.fletchr.de`), e-mail and password, in the review notes only (not in this repo).
+- **Texts in German and English**, drafted below from the Play listing, for Tim to read through.
+
+## Stage 1: what has to change in the app before review
+
+- [ ] iPhone only (above).
+- [ ] The iOS listing must not promise what iOS lacks: no video recording or conversion (`canRecordVideo` is Android only), no Google sign-in (stage C of the Apple plan). The texts below leave both out. Playing a clip uploaded by a coach probably works **[check on the phone]**.
+- [ ] `PrivacyInfo.xcprivacy` (privacy manifest). Apple wants one for apps that use "required reason" APIs (file timestamps, user defaults, disk space, system boot time) and for the SDKs' own data **[check]**. The app and Capacitor plugins use `UserDefaults` (Preferences) at least. Without it, App Store Connect mails a warning after the upload, so wait for that mail before writing it: it names the missing API categories.
+- [ ] Account deletion in the app (Guideline 5.1.1(v)): exists (Settings, Your data, "Delete my account"), with the Apple token revoke. Name the path in the review notes.
+- [ ] Sign in with Apple visible on the first sign-in screen (Guideline 4.8): done. The button's look is only roughly to Apple's rules **[check the Human Interface Guidelines]**; a rejection over the button is cheap to fix.
+- [ ] Registration is invite-only. Apple's reviewers may reject an app that "requires" an account for everything (Guideline 5.1.1(v), 4.2). Local mode works without one, which is the argument; say so in the review notes, with the invite code or demo account **[check]**.
+
+## Stage 2: screenshots in CI
+
+Apple requires the 6.9 inch iPhone set (1320 x 2868 px, or 1290 x 2796) and scales it down for smaller phones; 6.5 inch only if no 6.9 inch is given **[check the current size table]**. Up to 10 per language. Plan:
+
+- [ ] A workflow `ios-screenshots.yml`, `workflow_dispatch` only (not on every push, it takes a runner and a server): macOS runner, simulator "iPhone 17 Pro Max" (or whatever the image offers at 6.9 inch), light theme, English and German in turn (simulator language via `xcrun simctl spawn booted defaults write -g AppleLanguages`, or the app's own language setting in local storage).
+- [ ] A **test server** for the simulator: the Docker stack from `deploy/` does not run on the macOS runner. Options: (a) run the Django server directly on the runner (`uv run`, SQLite or Postgres from brew) with a management command that creates the demo data, (b) a separate Linux job that starts the server and exposes it to the macOS job through a tunnel. (a) is simpler. A new command `seed_demo` (demo club, coach, archers, sessions with arrows, equipment, an evaluation) is needed in both cases; it also feeds the Play screenshots **[decide when we get there]**.
+- [ ] Driving the app: the signed-out local mode can show most screens without a server, but statistics and the coach views need an account. Tool choice open: **Maestro** (YAML flows, runs on the simulator, `takeScreenshot`) or **XCUITest** (needs a test target in the Xcode project, which has to be edited by hand without a Mac). Recommendation: Maestro, no project edits **[check that it runs on the current macOS image; its iOS driver needs an Xcode build of its own on first start, which costs minutes]**.
+- [ ] Output: a PNG per screen in `screenshots/<lang>/`, uploaded as an artifact. Tim uploads them to App Store Connect by hand (the API route, `fastlane deliver`, is possible later; not worth it for a handful of images).
+- [ ] The same flows later serve as the simulator smoke test (login with e-mail, log a session) that Tim asked about; keep them in `e2e/ios/`.
+- [ ] Demo people and data only, no real archers.
+
+Screens (same as the Play list, minus video): arrow placed on the face, session with ends and group plot, statistics, heatmap, an archer page from the coach's side, an evaluation, equipment, the team schedule.
+
+## Stage 3: texts
+
+Limits **[check]**: name 30, subtitle 30, promotional text 170, description 4000, keywords 100 (comma-separated, no spaces, no words already in name or subtitle), "What's new" 4000. Counts below were measured.
+
+Fields not tied to a language: primary category **Sports** (secondary: Health & Fitness, optional), support URL https://fletchr.de, marketing URL https://fletchr.de, privacy policy URL https://fletchr.de/en/privacy/ (German: https://fletchr.de/datenschutz/), copyright "2026 Tim-Oliver Husser" **[check which name goes there]**, version text from `CHANGELOG.md`.
+
+### English (U.S.)
+
+**Name** (25): `Fletchr: Archery training`
+
+**Subtitle** (24): `Archery log and coaching`
+
+**Promotional text** (157):
+
+```
+Plot every arrow, see where your groups land and keep your equipment in one place. Works on your phone alone; join a team when you want to work with a coach.
+```
+
+**Keywords** (98):
+
+```
+bow,arrow,target,recurve,compound,barebow,coach,score,sight,heatmap,club,field,indoor,groups,diary
+```
+
+**Description**:
+
+```
+Fletchr is a training log for archers and a coaching tool for their coaches. Plot every arrow, see where your groups land, keep your equipment in one place, and work with your coach on photos and notes.
+
+LOG YOUR TRAINING
+• Sessions with ends and arrows: place each arrow on the target face (the view zooms in under your finger) or type in the score
+• Scoring, competition, volume and technique sessions, indoor or outdoor, any distance, 1 to 12 arrows per end
+• World Archery faces: 122, 80, 60 and 40 cm, compound small 10, 6-ring, triple faces (vertical and triangle), field faces, and a blank face
+• Number your arrows to find the one that flies differently
+• Weather, physical and mental form, notes for yourself
+• Add a session afterwards, up to 31 days back
+• Enter arrows without a connection
+
+SEE YOUR PROGRESS
+• Arrows per week, average score per session, arrows per ring
+• Group size and centre, with a hint which way to move the sight
+• Heatmap: where your arrows land over 30 days, 90 days, a year or all time
+• Compare two setups, see how your form ratings relate to your score
+• Per-arrow statistics for numbered arrows
+
+EQUIPMENT
+• Bows (recurve, compound, barebow, longbow, traditional) with riser, limbs, draw weight, brace height, tiller, plunger, sight and more
+• Arrow sets with shaft, spine, length, point weight, nocks and fletching
+• Every change is kept as a revision, so you know what you shot with
+
+NO ACCOUNT NEEDED
+Fletchr works on your phone alone. Sessions, equipment, notes, photos and statistics stay on the phone and nothing is sent anywhere. Back up with an export file. If you join a team later, you choose whether to upload what you logged and who may see it.
+
+FOR COACHES AND TEAMS
+• Teams with archers, coaches and admins; people join with an invite code or link
+• Coach notes about an archer, a session or a single end, with three levels: only me, coaches of the team, or shared with the archer
+• Photos on sessions and archers, shrunk and stripped of their metadata
+• Evaluations with your team's own forms: a rating per criterion, comments and goals. You decide when the archer sees it. Archers can rate themselves too
+• Profiles for archers without an account: keep notes and sessions for them; they take the profile over later with a code
+• Open a session for an archer to attach photos and notes; it merges with the archer's own
+• Team schedule with weekly trainings, competitions and camps
+• An optional ranking of the archers, off by default
+
+YOUR DATA, YOUR CHOICE
+• No ads, no analytics, no tracking
+• Keep a session private from your coaches
+• Download all your data, delete your data or your whole account in the app
+• Server in the EU
+• Sign in with email or Sign in with Apple
+• English and German
+
+Accounts are by invitation: you register with a code from your team. Without one, use the app on your phone alone.
+
+Fletchr is open source (AGPL) and you can run your own server.
+```
+
+**What's new** (first version): `First version for iPhone.`
+
+### Deutsch
+
+**Name** (28): `Fletchr: Bogensport-Training`
+
+**Untertitel** (26): `Trainingsbuch und Coaching`
+
+**Werbetext** (159):
+
+```
+Trag jeden Pfeil ein, sieh, wo deine Gruppen liegen, und behalte deine Ausrüstung im Blick. Funktioniert allein auf dem Handy, im Team auch mit deinem Trainer.
+```
+
+**Schlüsselwörter** (100):
+
+```
+Bogen,Pfeil,Scheibe,Recurve,Compound,Blankbogen,Trainer,Ringe,Visier,Heatmap,Verein,Feld,Halle,Passe
+```
+
+**Beschreibung**:
+
+```
+Fletchr ist ein Trainingstagebuch für Bogenschützen und ein Werkzeug für ihre Trainer. Trag jeden Pfeil ein, sieh, wo deine Gruppen liegen, behalte deine Ausrüstung im Blick und arbeite mit deinem Trainer an Fotos und Notizen.
+
+TRAINING EINTRAGEN
+• Trainings mit Passen und Pfeilen: jeden Pfeil auf der Auflage setzen (die Ansicht zoomt unter dem Finger) oder die Ringzahl eintippen
+• Wertungs-, Wettkampf-, Umfang- und Techniktraining, Halle oder draußen, jede Entfernung, 1 bis 12 Pfeile je Passe
+• World-Archery-Auflagen: 122, 80, 60 und 40 cm, Compound mit kleiner 10, 6-Ring, Dreifachauflagen (senkrecht und Dreieck), Feldauflagen und eine leere Auflage
+• Pfeile nummerieren und den finden, der anders fliegt
+• Wetter, körperliche und mentale Form, Notizen für dich selbst
+• Training nachtragen, bis zu 31 Tage zurück
+• Pfeile ohne Netz eintragen
+
+FORTSCHRITT SEHEN
+• Pfeile pro Woche, Durchschnitt je Training, Pfeile je Ring
+• Gruppengröße und -mitte, mit Hinweis, wohin das Visier soll
+• Heatmap: wo deine Pfeile landen, über 30 Tage, 90 Tage, ein Jahr oder alles
+• Zwei Setups vergleichen, sehen, wie deine Formbewertung mit dem Ergebnis zusammenhängt
+• Statistik je Pfeil für nummerierte Pfeile
+
+AUSRÜSTUNG
+• Bögen (Recurve, Compound, Blankbogen, Langbogen, traditionell) mit Mittelteil, Wurfarmen, Zuggewicht, Standhöhe, Tiller, Button, Visier und mehr
+• Pfeilsätze mit Schaft, Spine, Länge, Spitzengewicht, Nocken und Befiederung
+• Jede Änderung bleibt als Version erhalten, damit du weißt, womit du geschossen hast
+
+OHNE KONTO
+Fletchr funktioniert allein auf deinem Handy. Trainings, Ausrüstung, Notizen, Fotos und Statistik bleiben auf dem Handy, nichts wird verschickt. Sicherung per Exportdatei. Wenn du später einem Team beitrittst, entscheidest du, ob das Eingetragene hochgeladen wird und wer es sehen darf.
+
+FÜR TRAINER UND TEAMS
+• Teams mit Schützen, Trainern und Admins; Beitritt mit Einladungscode oder -link
+• Trainernotizen zu einem Schützen, einem Training oder einer einzelnen Passe, in drei Stufen: nur für mich, Trainer des Teams oder mit dem Schützen geteilt
+• Fotos an Trainings und Schützen, verkleinert und ohne Metadaten
+• Bewertungen mit den eigenen Formularen des Teams: eine Bewertung je Kriterium, Kommentare und Ziele. Du entscheidest, wann der Schütze sie sieht. Schützen können sich auch selbst bewerten
+• Profile für Schützen ohne Konto: Notizen und Trainings für sie führen; sie übernehmen das Profil später mit einem Code
+• Ein Training für einen Schützen eröffnen, um Fotos und Notizen anzuhängen; es wird mit dem eigenen Training des Schützen zusammengeführt
+• Trainingsplan des Teams mit wöchentlichen Trainings, Wettkämpfen und Lehrgängen
+• Eine Rangliste der Schützen, wenn gewünscht, standardmäßig aus
+
+DEINE DATEN, DEINE ENTSCHEIDUNG
+• Keine Werbung, keine Analyse, kein Tracking
+• Ein Training vor den Trainern privat halten
+• Alle Daten herunterladen, deine Daten oder dein ganzes Konto in der App löschen
+• Server in der EU
+• Anmeldung mit E-Mail oder mit Apple
+• Deutsch und Englisch
+
+Konten gibt es auf Einladung: Du registrierst dich mit einem Code deines Teams. Ohne Code nutzt du die App allein auf dem Handy.
+
+Fletchr ist Open Source (AGPL), und du kannst einen eigenen Server betreiben.
+```
+
+**Neu in dieser Version**: `Erste Version für iPhone.`
+
+Notes on the texts:
+
+- Videos are left out on purpose (recording and conversion do not exist on iOS yet). Add them back when the Swift plugin ships.
+- "Server in the EU" as in the Play text; say Germany only after the data centre is confirmed.
+- The name "Fletchr: Archery training" must be free in the App Store; the record "Fletchr" exists, a longer name is set on the version page **[check]**. Apple rejects keyword stuffing in the name; this one is short and matches the Play name.
+
+## Stage 4: forms in App Store Connect
+
+- **App Privacy ("nutrition labels")**: same data as the Play form, Apple's categories. Collected, linked to the user, not used for tracking: Contact info (name, e-mail), Identifiers (user ID), User content (photos, other user content: sessions, notes, evaluations), Health & Fitness (fitness: training data, form ratings; declare to be safe), Other data (date of birth, dominant hand and eye). Purpose for all: App functionality (e-mail, name, user ID also account management). No tracking, no third-party advertising, no analytics. Not collected: location, contacts, browsing history, diagnostics. "Sign in with Apple" adds nothing beyond the e-mail and name already counted. **[check each category's wording in the Console]**
+- **Age rating** (questionnaire): none of violence, sexual content, profanity, drugs, gambling, horror. Archery with targets: answer the weapons question the way the Console words it; expected 4+ or 9+ **[check]**. "Unrestricted web access": No; user-generated content: yes within invite-only teams (the Console asks about moderation and reporting: Apple's Guideline 1.2 asks for a way to report and block content for apps with user content **[check; coach notes and photos are visible to the team only, which may count as private sharing and not UGC]**).
+- **Content rights**: the app contains no third-party content.
+- **Pricing and availability**: free, all countries, or limited to those the privacy text covers (decide).
+- **Export compliance**: already set in `Info.plist` (`ITSAppUsesNonExemptEncryption` false), HTTPS only. France may still ask for documents if distributed there **[check]**.
+- **EU trader status (Digital Services Act)**: required for distribution in the EU; Apple shows address and contact data on the product page **[check what the account already holds]**. Same question as for Play.
+- **Review information**: contact (name, phone, e-mail), demo account (e-mail, password), notes:
+  - Local mode works without any account.
+  - Accounts are invite-only; the demo account is a coach in a team with an archer, a profile without an account, sessions and an evaluation.
+  - Sign in with Apple is offered next to e-mail; account deletion is under Settings, Your data, "Delete my account".
+  - Video recording is not offered on iOS.
+- **Version "What's new"**, **screenshots** per language, **build** (the TestFlight build that passed the checklist).
+
+## Order
+
+1. Wait for Tim's TestFlight run of the [checklist](2026-12-04-ios-build.md); fix what it finds.
+2. Stage 1 (iPhone only, anything the checklist shows), patch tag, new build.
+3. Stage 2 (screenshots in CI), in parallel with 4.
+4. Stage 3 and 4 in App Store Connect, then "Submit for review". Review takes about a day, sometimes more **[check]**.
+
+## Check before submitting
+
+- Current size table for screenshots, the exact field limits, the names of the privacy categories.
+- Whether Apple accepts an invite-only registration with local mode as the free path (Guideline 5.1.1, 4.2).
+- Whether user content needs report and block functions (Guideline 1.2).
+- `PrivacyInfo.xcprivacy`: what App Store Connect's mail after the upload asks for.
+- Hosting location (Cologne and Strasbourg per the privacy page).
+- Name for the copyright line and the trader entry.
+- Maestro on the current macOS runner image.
