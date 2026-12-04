@@ -5,7 +5,7 @@
 """Draws the Fletchr icon and writes every size the app needs: `uv run resources/generate.py`.
 
 The design lives here (one place): a diagonal arrow with orange fletching in front of a target, on navy.
-It writes the SVG sources to resources/ and the PNGs to the Android resources and public/.
+It writes the SVG sources to resources/ and the PNGs to the Android resources, the iOS asset catalog and public/.
 """
 from pathlib import Path
 
@@ -71,6 +71,15 @@ for density, splash in {"mdpi": 240, "hdpi": 360, "xhdpi": 480, "xxhdpi": 720, "
 
 png("icon.svg", "resources/icon.png", 1024)
 png("icon-maskable.svg", "resources/splash.png", 1024)
+# iOS: the store icon is square and has no alpha channel (the system rounds it); the launch image is a navy square with a
+# small mark, because the storyboard fills the screen with it (scale aspect fill) and a phone is much narrower than it is tall.
+ios = "ios/App/App/Assets.xcassets"
+rendered = bytes(resvg_py.svg_to_bytes(svg_string=SOURCES["icon-square.svg"], width=1024, height=1024))
+Image.open(io.BytesIO(rendered)).convert("RGB").save(ROOT / ios / "AppIcon.appiconset" / "AppIcon-512@2x.png")
+launch = svg("-250 -250 700 700", f'<rect x="-250" y="-250" width="700" height="700" fill="{NAVY}"/>{mark()}')
+rendered = bytes(resvg_py.svg_to_bytes(svg_string=launch, width=2732, height=2732))
+for name in ("splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"):
+    Image.open(io.BytesIO(rendered)).convert("RGB").save(ROOT / ios / "Splash.imageset" / name)
 png("icon.svg", "public/icon-512.png", 512)
 png("icon.svg", "public/icon-192.png", 192)
 png("icon-maskable.svg", "public/icon-maskable-512.png", 512)
