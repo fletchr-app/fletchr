@@ -13,7 +13,7 @@ let output = URL(fileURLWithPath: args[2])
 do {
     let info = try await VideoConverter.inspect(input)
     print("inspect: \(info)")
-    print("thumbnail: \(VideoConverter.thumbnail(input)?.count ?? 0) bytes")
+    print("thumbnail: \(await VideoConverter.thumbnail(input)?.count ?? 0) bytes")
     let result = try await VideoConverter().convert(input: input, output: output, height: height, bitrate: bitrate, speed: 1, keyframeSeconds: 10.0 / info.fileFps) { _ in }
     print("convert: \(result)")
 } catch let error as VideoConverterError {

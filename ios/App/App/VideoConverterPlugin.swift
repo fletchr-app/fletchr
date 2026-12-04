@@ -38,7 +38,7 @@ public class VideoConverterPlugin: CAPPlugin, CAPBridgedPlugin {
                     "fileFps": info.fileFps,
                     "captureFps": info.captureFps,
                 ]
-                result["thumbnail"] = VideoConverter.thumbnail(url)?.base64EncodedString() ?? NSNull()
+                result["thumbnail"] = await VideoConverter.thumbnail(url)?.base64EncodedString() ?? NSNull()
                 call.resolve(result)
             } catch let error as VideoConverterError {
                 call.reject(error.message, error.code)

@@ -58,6 +58,15 @@ private struct Source {
     let nominalFps: Double
 }
 
+/// The AVFoundation objects of one conversion. They are used by the pump queue only (and cancelled from outside, which they allow).
+private struct Pump: @unchecked Sendable {
+    let reader: AVAssetReader
+    let readerOutput: AVAssetReaderTrackOutput
+    let writer: AVAssetWriter
+    let writerInput: AVAssetWriterInput
+    let adaptor: AVAssetWriterInputPixelBufferAdaptor
+}
+
 private enum ConvertStep {
     case more
     case finished
@@ -102,6 +111,31 @@ final class VideoConverter: @unchecked Sendable {
     private var reader: AVAssetReader?
     private var writer: AVAssetWriter?
     private var finish: ((Result<ConvertResult, Error>) -> Void)?
+    private var ended = false
+
+    private func hold(_ reader: AVAssetReader?, _ writer: AVAssetWriter?) {
+        lock.lock()
+        self.reader = reader
+        self.writer = writer
+        lock.unlock()
+    }
+
+    private func arm(_ finish: ((Result<ConvertResult, Error>) -> Void)?) {
+        lock.lock()
+        self.finish = finish
+        if finish != nil { ended = false }
+        lock.unlock()
+    }
+
+    /// True for the first caller only: the conversion ends once, by success, failure or cancel.
+    private func claimEnd() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if ended { return false }
+        ended = true
+        finish = nil
+        return true
+    }
 
     // MARK: inspect
 
@@ -136,13 +170,20 @@ final class VideoConverter: @unchecked Sendable {
     }
 
     /// The first frame as a small JPEG, upright, or nil.
-    static func thumbnail(_ url: URL, longSide: CGFloat = 320) -> Data? {
+    static func thumbnail(_ url: URL, longSide: CGFloat = 320) async -> Data? {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: longSide, height: longSide)
         generator.requestedTimeToleranceBefore = .positiveInfinity
         generator.requestedTimeToleranceAfter = .positiveInfinity
-        guard let image = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
+        let image: CGImage
+        if #available(iOS 16, macOS 13, *) {
+            guard let made = try? await generator.image(at: .zero).image else { return nil }
+            image = made
+        } else {
+            guard let made = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
+            image = made
+        }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
@@ -216,10 +257,7 @@ final class VideoConverter: @unchecked Sendable {
         writer.add(writerInput)
         writer.shouldOptimizeForNetworkUse = true // moov first, like the Android output
 
-        lock.lock()
-        self.reader = reader
-        self.writer = writer
-        lock.unlock()
+        hold(reader, writer)
 
         guard reader.startReading() else { throw VideoConverterError.failed("\(reader.error?.localizedDescription ?? "cannot start reading")") }
         guard writer.startWriting() else {
@@ -233,35 +271,25 @@ final class VideoConverter: @unchecked Sendable {
         let turn = orientation(of: source.transform)
         let totalSeconds = source.duration.seconds
         let queue = DispatchQueue(label: "fletchr.video-converter")
+        let pump = Pump(reader: reader, readerOutput: readerOutput, writer: writer, writerInput: writerInput, adaptor: adaptor)
 
         let result: ConvertResult
         do {
             result = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<ConvertResult, Error>) in
-                var done = false
                 let complete: (Result<ConvertResult, Error>) -> Void = { outcome in
-                    self.lock.lock()
-                    if done {
-                        self.lock.unlock()
-                        return
-                    }
-                    done = true
-                    self.finish = nil
-                    self.lock.unlock()
-                    continuation.resume(with: outcome)
+                    if self.claimEnd() { continuation.resume(with: outcome) }
                 }
-                self.lock.lock()
-                self.finish = complete
-                self.lock.unlock()
+                self.arm(complete)
 
                 var firstTime: CMTime?
                 var lastSeconds = 0.0
                 var frames = 0
 
-                writerInput.requestMediaDataWhenReady(on: queue) {
-                    while writerInput.isReadyForMoreMediaData {
+                pump.writerInput.requestMediaDataWhenReady(on: queue) {
+                    while pump.writerInput.isReadyForMoreMediaData {
                         let step: ConvertStep = autoreleasepool {
-                            guard let sample = readerOutput.copyNextSampleBuffer() else {
-                                if reader.status == .failed { return .failed(VideoConverterError.failed("\(reader.error?.localizedDescription ?? "read error")")) }
+                            guard let sample = pump.readerOutput.copyNextSampleBuffer() else {
+                                if pump.reader.status == .failed { return .failed(VideoConverterError.failed("\(pump.reader.error?.localizedDescription ?? "read error")")) }
                                 return .finished
                             }
                             guard let picture = CMSampleBufferGetImageBuffer(sample) else { return .failed(VideoConverterError.failed("a frame without a picture")) }
@@ -271,7 +299,7 @@ final class VideoConverter: @unchecked Sendable {
                             let relative = CMTimeSubtract(time, start).seconds
                             let at = CMTime(seconds: relative / speed, preferredTimescale: 90000)
 
-                            guard let pool = adaptor.pixelBufferPool else { return .failed(VideoConverterError.failed("no buffer pool")) }
+                            guard let pool = pump.adaptor.pixelBufferPool else { return .failed(VideoConverterError.failed("no buffer pool")) }
                             var target: CVPixelBuffer?
                             guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &target) == kCVReturnSuccess, let target else {
                                 return .failed(VideoConverterError.failed("no buffer"))
@@ -281,8 +309,8 @@ final class VideoConverter: @unchecked Sendable {
                             image = image.transformed(by: CGAffineTransform(scaleX: CGFloat(outWidth) / image.extent.width, y: CGFloat(outHeight) / image.extent.height))
                             imageContext.render(image, to: target, bounds: CGRect(x: 0, y: 0, width: outWidth, height: outHeight), colorSpace: colorSpace)
 
-                            guard adaptor.append(target, withPresentationTime: at) else {
-                                return .failed(VideoConverterError.failed("\(writer.error?.localizedDescription ?? "cannot write a frame")"))
+                            guard pump.adaptor.append(target, withPresentationTime: at) else {
+                                return .failed(VideoConverterError.failed("\(pump.writer.error?.localizedDescription ?? "cannot write a frame")"))
                             }
                             frames += 1
                             lastSeconds = at.seconds
@@ -293,18 +321,18 @@ final class VideoConverter: @unchecked Sendable {
                         case .more:
                             continue
                         case .failed(let error):
-                            reader.cancelReading()
-                            writer.cancelWriting()
+                            pump.reader.cancelReading()
+                            pump.writer.cancelWriting()
                             complete(.failure(error))
                             return
                         case .finished:
-                            writerInput.markAsFinished()
-                            writer.finishWriting {
-                                if writer.status == .completed {
+                            pump.writerInput.markAsFinished()
+                            pump.writer.finishWriting {
+                                if pump.writer.status == .completed {
                                     let bytes = ((try? FileManager.default.attributesOfItem(atPath: output.path))?[.size] as? Int) ?? 0
                                     complete(.success(ConvertResult(bytes: bytes, durationMs: lastSeconds * 1000, frames: frames, convertMs: Int(Date().timeIntervalSince(started) * 1000))))
                                 } else {
-                                    complete(.failure(VideoConverterError.failed("\(writer.error?.localizedDescription ?? "cannot finish the file")")))
+                                    complete(.failure(VideoConverterError.failed("\(pump.writer.error?.localizedDescription ?? "cannot finish the file")")))
                                 }
                             }
                             return
@@ -314,16 +342,10 @@ final class VideoConverter: @unchecked Sendable {
             }
         } catch {
             try? FileManager.default.removeItem(at: output) // nothing half-written stays behind
-            lock.lock()
-            self.reader = nil
-            self.writer = nil
-            lock.unlock()
+            hold(nil, nil)
             throw error
         }
-        lock.lock()
-        self.reader = nil
-        self.writer = nil
-        lock.unlock()
+        hold(nil, nil)
         return result
     }
 
