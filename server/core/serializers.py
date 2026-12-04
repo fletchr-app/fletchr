@@ -241,8 +241,8 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 class MeSerializer(serializers.ModelSerializer):
     profile = ProfileSerializer()
-    has_password = serializers.SerializerMethodField(help_text="False for an account made with Google: no password, no email change")
-    sign_in_providers = serializers.SerializerMethodField(help_text="Providers (google) that can sign in to this account")
+    has_password = serializers.SerializerMethodField(help_text="False for an account made with Google or Apple: no password, no email change")
+    sign_in_providers = serializers.SerializerMethodField(help_text="Providers (google, apple) that can sign in to this account")
     can_create_teams = serializers.SerializerMethodField(help_text="Whether this account may create a team on this server")
 
     class Meta:
@@ -589,6 +589,13 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     email = serializers.EmailField()
     code = serializers.CharField(help_text="The code from the mail, with or without the dash")
     new_password = serializers.CharField(write_only=True)
+
+
+class AppleSignInSerializer(serializers.Serializer):
+    id_token = serializers.CharField(write_only=True, help_text="The identity token from the Sign in with Apple on the phone")
+    nonce = serializers.CharField(write_only=True, help_text="The random value the app generated for this sign-in; it must be in the token (as is or as its SHA-256)")
+    name = serializers.CharField(required=False, allow_blank=True, max_length=150, help_text="Apple sends the name only on the first sign-in, and not in the token; only used for a new account")
+    invite_code = serializers.CharField(required=False, allow_blank=True, help_text="Only to register: an invite or claim code")
 
 
 class GoogleSignInSerializer(serializers.Serializer):

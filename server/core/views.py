@@ -1,3 +1,4 @@
+import dataclasses
 import logging
 
 from django.conf import settings
@@ -37,6 +38,7 @@ from .serializers import (
     ClaimCodeSerializer,
     CodePreviewSerializer,
     EmailChangeSerializer,
+    AppleSignInSerializer,
     GoogleSignInSerializer,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
@@ -67,12 +69,12 @@ def google_web_client_id() -> str:
     return settings.GOOGLE_CLIENT_IDS[0] if settings.GOOGLE_CLIENT_IDS else ""
 
 
-@extend_schema(responses=inline_serializer("Health", {"status": serializers.CharField(), "version": serializers.CharField(), "min_app_version": serializers.CharField(), "push": serializers.BooleanField(help_text="Whether the server can send push notifications"), "google_client_id": serializers.CharField(help_text="The Google web client ID for sign-in in the browser; empty when this server offers no Google sign-in")}))
+@extend_schema(responses=inline_serializer("Health", {"status": serializers.CharField(), "version": serializers.CharField(), "min_app_version": serializers.CharField(), "push": serializers.BooleanField(help_text="Whether the server can send push notifications"), "google_client_id": serializers.CharField(help_text="The Google web client ID for sign-in in the browser; empty when this server offers no Google sign-in"), "apple": serializers.BooleanField(help_text="Whether this server offers Sign in with Apple")}))
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
     return Response(
-        {"status": "ok", "version": settings.SPECTACULAR_SETTINGS["VERSION"], "min_app_version": settings.MIN_APP_VERSION, "push": fcm.available(), "google_client_id": google_web_client_id()}
+        {"status": "ok", "version": settings.SPECTACULAR_SETTINGS["VERSION"], "min_app_version": settings.MIN_APP_VERSION, "push": fcm.available(), "google_client_id": google_web_client_id(), "apple": social.enabled(social.APPLE)}
     )
 
 
@@ -122,6 +124,34 @@ class GoogleSignInView(APIView):
         data = serializer.validated_data
         try:
             user, created = social.sign_in(social.GOOGLE, social.verify_google(data["id_token"]), data.get("invite_code", "").strip())
+        except social.SocialError as e:
+            return Response({"code": e.code, "detail": e.message}, status=e.status)
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {"refresh": str(refresh), "access": str(refresh.access_token), "user": MeSerializer(user).data},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class AppleSignInView(APIView):
+    """Sign in with an Apple identity token. With an invite or claim code it registers a new account instead (never without one)."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "social"
+
+    @extend_schema(request=AppleSignInSerializer, responses={200: RegisterResponseSerializer, 201: RegisterResponseSerializer})
+    def post(self, request):
+        if not social.enabled(social.APPLE):
+            raise Http404()  # this server does not offer Apple sign-in
+        serializer = AppleSignInSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            claims = social.verify_apple(data["id_token"], data["nonce"])
+            # Apple's token carries no name: the one the app got on the first sign-in is only used for a new account.
+            claims = dataclasses.replace(claims, name=data.get("name", "").strip())
+            user, created = social.sign_in(social.APPLE, claims, data.get("invite_code", "").strip())
         except social.SocialError as e:
             return Response({"code": e.code, "detail": e.message}, status=e.status)
         refresh = RefreshToken.for_user(user)
@@ -269,7 +299,7 @@ class PasswordNotSet(APIException):
 def refuse_without_password(user):
     """An account made with Google has no password and no email of its own to change."""
     if not user.has_usable_password():
-        raise PasswordNotSet({"code": "password_not_set", "detail": gettext("This account signs in with Google and has no password.")})
+        raise PasswordNotSet({"code": "password_not_set", "detail": gettext("This account signs in with Google or Apple and has no password.")})
 
 
 MAX_TEAMS_PER_USER = 5  # teams one person may administer

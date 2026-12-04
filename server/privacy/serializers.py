@@ -5,10 +5,13 @@ from core import social
 
 
 class PasswordProofMixin(serializers.Serializer):
-    """The proof that it is me at the phone: my password, or for an account made with Google (no password) a fresh Google token of that account."""
+    """The proof that it is me at the phone: my password, or for an account without one (made with Google or Apple) a fresh token of that account."""
 
     password = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    id_token = serializers.CharField(write_only=True, required=False, allow_blank=True, help_text="Instead of the password, for an account that signs in with Google")
+    id_token = serializers.CharField(write_only=True, required=False, allow_blank=True, help_text="Instead of the password, for an account that signs in with Google or Apple")
+    provider = serializers.ChoiceField(choices=[social.GOOGLE, social.APPLE], required=False, help_text="Who issued the id_token; google when left out")
+    nonce = serializers.CharField(write_only=True, required=False, allow_blank=True, help_text="With an Apple id_token: the nonce of that sign-in")
+    authorization_code = serializers.CharField(write_only=True, required=False, allow_blank=True, help_text="With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token")
 
     def validate(self, attrs):
         user = self.context["request"].user
@@ -16,12 +19,15 @@ class PasswordProofMixin(serializers.Serializer):
             if not user.check_password(attrs.get("password", "")):
                 raise serializers.ValidationError({"password": gettext("Wrong password")})
         else:
+            provider = attrs.get("provider", social.GOOGLE)
             try:
-                claims = social.verify_google(attrs["id_token"]) if social.enabled() and attrs.get("id_token") else None
+                claims = None
+                if social.enabled(provider) and attrs.get("id_token"):
+                    claims = social.verify_apple(attrs["id_token"], attrs.get("nonce", "")) if provider == social.APPLE else social.verify_google(attrs["id_token"])
             except social.SocialError:
                 claims = None
-            if claims is None or not user.social_identities.filter(provider=social.GOOGLE, subject=claims.sub).exists():
-                raise serializers.ValidationError({"id_token": gettext("Confirm with Google first")})
+            if claims is None or not user.social_identities.filter(provider=provider, subject=claims.sub).exists():
+                raise serializers.ValidationError({"id_token": gettext("Confirm with %(provider)s first") % {"provider": social.PROVIDER_NAMES[provider]}})
         return attrs
 
 

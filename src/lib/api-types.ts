@@ -109,6 +109,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/apple/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sign in with an Apple identity token. With an invite or claim code it registers a new account instead (never without one). */
+        post: operations["auth_apple_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/google/": {
         parameters: {
             query?: never;
@@ -2229,6 +2246,16 @@ export interface components {
             time_zone: string;
             cancelled: boolean;
         };
+        AppleSignInRequest: {
+            /** @description The identity token from the Sign in with Apple on the phone */
+            id_token: string;
+            /** @description The random value the app generated for this sign-in; it must be in the token (as is or as its SHA-256) */
+            nonce: string;
+            /** @description Apple sends the name only on the first sign-in, and not in the token; only used for a new account */
+            name?: string;
+            /** @description Only to register: an invite or claim code */
+            invite_code?: string;
+        };
         Archer: {
             id: number;
             name: string;
@@ -3013,8 +3040,19 @@ export interface components {
         /** @description Password plus a confirmation word that is typed out, so it cannot be done by accident. */
         DeleteAccountRequestRequest: {
             password?: string;
-            /** @description Instead of the password, for an account that signs in with Google */
+            /** @description Instead of the password, for an account that signs in with Google or Apple */
             id_token?: string;
+            /**
+             * @description Who issued the id_token; google when left out
+             *
+             *     * `google` - google
+             *     * `apple` - apple
+             */
+            provider?: components["schemas"]["ProviderEnum"];
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+            /** @description With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token */
+            authorization_code?: string;
             /** @description The confirmation word shown in the app */
             confirm: string;
         };
@@ -3028,8 +3066,19 @@ export interface components {
         /** @description Password plus a confirmation word that is typed out, so it cannot be done by accident. */
         DeleteDataRequestRequest: {
             password?: string;
-            /** @description Instead of the password, for an account that signs in with Google */
+            /** @description Instead of the password, for an account that signs in with Google or Apple */
             id_token?: string;
+            /**
+             * @description Who issued the id_token; google when left out
+             *
+             *     * `google` - google
+             *     * `apple` - apple
+             */
+            provider?: components["schemas"]["ProviderEnum"];
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+            /** @description With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token */
+            authorization_code?: string;
             /** @description The confirmation word shown in the app */
             confirm: string;
         };
@@ -3283,11 +3332,22 @@ export interface components {
             date?: string | null;
             cancelled?: boolean;
         };
-        /** @description The proof that it is me at the phone: my password, or for an account made with Google (no password) a fresh Google token of that account. */
+        /** @description The proof that it is me at the phone: my password, or for an account without one (made with Google or Apple) a fresh token of that account. */
         ExportRequestRequest: {
             password?: string;
-            /** @description Instead of the password, for an account that signs in with Google */
+            /** @description Instead of the password, for an account that signs in with Google or Apple */
             id_token?: string;
+            /**
+             * @description Who issued the id_token; google when left out
+             *
+             *     * `google` - google
+             *     * `apple` - apple
+             */
+            provider?: components["schemas"]["ProviderEnum"];
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+            /** @description With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token */
+            authorization_code?: string;
         };
         Face: {
             slug: string;
@@ -3383,6 +3443,8 @@ export interface components {
             push: boolean;
             /** @description The Google web client ID for sign-in in the browser; empty when this server offers no Google sign-in */
             google_client_id: string;
+            /** @description Whether this server offers Sign in with Apple */
+            apple: boolean;
         };
         /** @description A badge as it shows next to an archer: on the profile, in the roster. */
         HeldBadge: {
@@ -3518,9 +3580,9 @@ export interface components {
             /** Format: email */
             readonly email: string;
             profile: components["schemas"]["Profile"];
-            /** @description False for an account made with Google: no password, no email change */
+            /** @description False for an account made with Google or Apple: no password, no email change */
             readonly has_password: boolean;
-            /** @description Providers (google) that can sign in to this account */
+            /** @description Providers (google, apple) that can sign in to this account */
             readonly sign_in_providers: string[];
             /** @description Whether this account may create a team on this server */
             readonly can_create_teams: boolean;
@@ -4233,6 +4295,12 @@ export interface components {
              */
             streak_last: string | null;
         };
+        /**
+         * @description * `google` - google
+         *     * `apple` - apple
+         * @enum {string}
+         */
+        ProviderEnum: "google" | "apple";
         Ranking: {
             days: number;
             face: string | null;
@@ -5181,6 +5249,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArrowSet"];
+                };
+            };
+        };
+    };
+    auth_apple_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleSignInRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AppleSignInRequest"];
+                "multipart/form-data": components["schemas"]["AppleSignInRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterResponse"];
                 };
             };
         };

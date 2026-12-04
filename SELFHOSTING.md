@@ -58,7 +58,7 @@ The bucket also needs a **CORS rule**, because the app downloads clips, thumbnai
 
 Files already in `deploy/data/django/media` are not moved by the server. Copy them once with the same names, e.g. `rclone sync deploy/data/django/media remote:<bucket>`, before you switch. The restic backup in section 4 only covers the local `media` folder: with a bucket, the backup of the files is up to the bucket's provider or a copy you make yourself. A bucket in another country than yours needs a data processing agreement (AVV) with the provider, because the files show people.
 
-Google sign-in is not available for self-hosted servers: the Google project it needs is tied to the app's package name and signing key, so only the operator of the app in the Play Store can run it. Leave `DJANGO_GOOGLE_CLIENT_IDS` unset; the app then shows no Google button for your server. Email and password work as always.
+Google sign-in is not available for self-hosted servers: the Google project it needs is tied to the app's package name and signing key, so only the operator of the app in the Play Store can run it. Leave `DJANGO_GOOGLE_CLIENT_IDS` unset; the app then shows no Google button for your server. Email and password work as always. The same goes for Sign in with Apple (`DJANGO_APPLE_*`, unset).
 
 First account (signup is invite-only):
 
