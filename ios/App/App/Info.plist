@@ -32,6 +32,12 @@
 	<string>Fletchr lets you choose photos and videos of your training from your library.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Fletchr can save photos and videos to your library.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Fletchr adds your team's trainings to a calendar of its own when you turn this on in Settings.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Fletchr adds your team's trainings to a calendar of its own when you turn this on in Settings.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Fletchr adds your team's trainings to a calendar of its own and keeps them up to date. It only changes the calendar it created.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
