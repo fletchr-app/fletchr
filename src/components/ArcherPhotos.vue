@@ -20,7 +20,7 @@ defineProps<{ tiles: Tile[]; loaded: boolean; error: string | null; to?: RouteLo
     <ErrorText :message="error" />
     <div v-if="loaded && tiles.length === 0">{{ $t('media.empty') }}</div>
     <div v-else class="grid">
-      <router-link v-for="m in tiles" :key="m.id" :to="m.to" class="cell">
+      <router-link v-for="m in tiles" :key="m.id" :to="m.to" class="cell" :aria-label="m.kind === 'video' ? $t('media.tileVideo') : $t('media.tilePhoto')">
         <img v-if="m.src" :src="m.src" alt="" loading="lazy" />
         <IonIcon v-if="m.kind === 'video'" :icon="playCircleOutline" class="play" />
       </router-link>

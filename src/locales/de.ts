@@ -274,6 +274,8 @@ export default {
     offlineList: 'Keine Verbindung. Das hat das Telefon gespeichert: nur kleine Bilder, Videos und ganze Fotos brauchen eine Verbindung.',
     draw: 'Auf diesem Bild zeichnen',
     actions: 'Aktionen',
+    tilePhoto: 'Foto',
+    tileVideo: 'Video',
     drawPhoto: 'Auf dem Foto zeichnen',
     undo: 'Rückgängig',
     colour: 'Farbe',

@@ -270,6 +270,8 @@ export default {
     offlineList: 'No connection. This is what the phone has kept: small pictures only, videos and full photos need a connection.',
     draw: 'Draw on this frame',
     actions: 'Actions',
+    tilePhoto: 'Photo',
+    tileVideo: 'Video',
     drawPhoto: 'Draw on this photo',
     undo: 'Undo',
     colour: 'Colour',

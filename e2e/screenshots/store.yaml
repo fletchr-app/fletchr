@@ -2,7 +2,7 @@
 # Only opens screens, never saves anything. Run by .github/workflows/store-screenshots.yml, see specs/plans/2026-12-04-app-store-listing.md (stage 2).
 #
 # Environment: APP_ID, EMAIL, PASSWORD, LANGUAGE ("English" or "Deutsch", as in the app's language list), SHOTS_LANG ("en" or "de", for the file names).
-# Labels are matched in both languages ("English|German"); the data (names, places, the clip's id) comes from the demo account.
+# Labels are matched in both languages ("English|German"); the data (names, places, the one video of the archer) comes from the demo account.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -68,10 +68,10 @@ appId: ${APP_ID}
 - takeScreenshot: ${SHOTS_LANG}-06-evaluation
 - runFlow: back.yaml
 
-# 4. The clip with the coach's note on its last frame (ids from the demo data).
+# 4. The clip with the coach's note on its last frame: the video tile among the archer's latest photos (the demo data has one).
 - scrollUntilVisible:
-    element: "bea1a105-5a85-5d28-9310-81a19d1c1ff3.*"
-- tapOn: "bea1a105-5a85-5d28-9310-81a19d1c1ff3.*"
+    element: "Video"
+- tapOn: "Video"
 - tapOn: "Actions|Aktionen"
 - tapOn: "(Notes|Notizen).*"
 - tapOn: "(FRAME|BILD|Frame|Bild) 120.*"
