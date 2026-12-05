@@ -15,11 +15,8 @@ appId: ${APP_ID}
 - inputText: ${EMAIL}
 - tapOn: "Password|Passwort"
 - inputText: ${PASSWORD}
-- hideKeyboard
-- tapOn:
-    text: "SIGN IN|Sign in|ANMELDEN|Anmelden"
-    below: "Password|Passwort"
-    index: 0
+# Enter in the password field submits the form; tapping the button failed on iOS (keyboard or selector).
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Team"
     timeout: 60000
