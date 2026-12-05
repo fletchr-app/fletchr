@@ -71,6 +71,8 @@ jobs:
           DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
           DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
           OUT: ${{ runner.temp }}/shots
+          # The runner is slow: Maestro's XCTest driver missed the default start timeout (milliseconds).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
         run: |
           [ -n "$DEMO_EMAIL" ] && [ -n "$DEMO_PASSWORD" ] || { echo "::error::set the secrets DEMO_EMAIL and DEMO_PASSWORD"; exit 1; }
           e2e/screenshots/ios.sh
