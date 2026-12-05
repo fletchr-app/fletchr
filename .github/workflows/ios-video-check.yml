@@ -1,0 +1,29 @@
+name: iOS video converter
+
+# Compiles ios/App/App/VideoConverter.swift on a macOS runner (no Mac here), converts two generated clips with it and checks the
+# files with ffprobe: size, frame count, keyframes, no B-frames, no audio, upright picture (ios/video-check/). It shows an error
+# before a TestFlight run does. macOS minutes cost more than Linux ones (GitHub's billing page), so it runs only for these paths.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - ios/App/App/VideoConverter.swift
+      - ios/video-check/**
+      - .github/workflows/ios-video-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-video-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  converter:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install ffmpeg
+      - run: ios/video-check/check.sh

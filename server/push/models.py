@@ -3,15 +3,18 @@ from django.db import models
 
 
 class Device(models.Model):
-    """A phone that gets notifications: its Firebase token. One person can have several, up to `MAX_DEVICES`.
+    """A phone that gets notifications: its Firebase or APNs token. One person can have several, up to `MAX_DEVICES`.
 
     The token is an address, not a login: it only lets the server ask Firebase to show a notification on that phone.
     """
 
     MAX_DEVICES = 10
+    ANDROID, IOS = "android", "ios"
+    PLATFORMS = [(ANDROID, "Android (Firebase)"), (IOS, "iOS (APNs)")]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_devices")
-    token = models.CharField(max_length=512, unique=True)
+    token = models.CharField(max_length=512, unique=True, help_text="The Firebase token (Android) or the APNs device token (iOS)")
+    platform = models.CharField(max_length=10, choices=PLATFORMS, default=ANDROID)
     app_id = models.CharField(max_length=100, blank=True, help_text="de.fletchr.app, or de.fletchr.app.dev for the debug app")
     language = models.CharField(max_length=10, default="en", help_text="The language of the notifications on this phone")
     created_at = models.DateTimeField(auto_now_add=True)

@@ -187,7 +187,7 @@ def export_user_data(user) -> dict:
             "video_consent_by": display_name(profile.video_consent_by) if profile.video_consent_by else None,
         },
         "devices": [  # the phones that get notifications; the token is an address, not part of the export
-            {"app_id": d.app_id, "language": d.language, "created_at": d.created_at, "last_seen_at": d.last_seen_at}
+            {"platform": d.platform, "app_id": d.app_id, "language": d.language, "created_at": d.created_at, "last_seen_at": d.last_seen_at}
             for d in user.push_devices.order_by("created_at")
         ],
         "sign_in": [  # how Google or Apple knows this account; no token is kept

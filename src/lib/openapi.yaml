@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Fletchr API
-  version: 0.37.2
+  version: 0.38.0
 paths:
   /api/archers/{user_id}/:
     get:
@@ -6994,8 +6994,17 @@ components:
         token:
           type: string
           minLength: 1
-          description: The Firebase token of this phone
+          description: The Firebase token of this phone (Android) or its APNs device
+            token (iOS)
           maxLength: 512
+        platform:
+          allOf:
+          - $ref: '#/components/schemas/PlatformEnum'
+          description: |-
+            `android` (the default, what apps before 0.38 mean) or `ios`
+
+            * `android` - android
+            * `ios` - ios
         replaces:
           type: string
           description: The token this one replaces (Firebase changed it)
@@ -7671,7 +7680,12 @@ components:
         apple:
           type: boolean
           description: Whether this server offers Sign in with Apple
+        apns:
+          type: boolean
+          description: Whether the server can send push notifications to iPhones (`push`
+            is the same for Android)
       required:
+      - apns
       - apple
       - google_client_id
       - min_app_version
@@ -9058,6 +9072,14 @@ components:
       - relation
       - request
       - state
+    PlatformEnum:
+      enum:
+      - android
+      - ios
+      type: string
+      description: |-
+        * `android` - android
+        * `ios` - ios
     Positions:
       type: object
       properties:

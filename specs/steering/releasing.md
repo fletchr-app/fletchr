@@ -37,13 +37,20 @@ git switch develop && git merge main      # keeps develop level with the merge c
 
 A fix to a released version that cannot wait for the work on `develop`: branch from `main` (`hotfix/…`), fix, bump PATCH, merge into `main`, tag, then merge `main` into `develop`.
 
-## Server-only and app-only releases
+## Releases that change only one part
 
-The tag `vX.Y.Z` is always the trigger, for both sides, and the version stays one number. A patch may change only one side:
+The tag `vX.Y.Z` is always the trigger, for all three workflows, and the version stays one number. A patch may change only one part, and each workflow skips itself when its part did not change (the job `changes`, which runs `.github/scripts/release_areas.py`: it compares the tag with the previous release tag, ignores the version lines every release changes, and counts a path it does not know for all three, so a new folder errs towards releasing):
 
-- **Server only:** `release-android.yml` compares the tag with the previous release tag and skips itself when nothing in the app changed (the job `changes`). Play stays on the older version; the app only warns at a minor version or more behind. To upload anyway, run the workflow by hand with the tag as the ref.
-- **App only:** the server redeploys unchanged under the new tag (`deploy/update.sh` backs up first and goes back on failure).
+| Workflow | Runs when this changed |
+|---|---|
+| `release-android.yml` (Google Play) | `android/`, `resources/`, `capacitor.config.ts`, the app code (`src/`, `shared/`, `public/`, `package.json` and the like) |
+| `release-ios.yml` (TestFlight) | `ios/`, `resources/`, `capacitor.config.ts`, the app code |
+| `deploy.yml` (server) | `server/`, `deploy/`, `site/`, `worker/`, the app code (the image builds the web coach tools from it), and every MINOR or MAJOR step (the app warns when the server is a minor version behind) |
+
+Not counted: `specs/`, `.github/`, `.claude/`, `*.md`, `LICENSE`. To release a skipped part anyway, run its workflow by hand (Actions, Run workflow) with the tag as the ref; that skips the comparison. A run that you reject in the `release` environment is not made up by the next tag: its changes were in the earlier release, so start it by hand.
+
 - An app change tolerates the previous minor of the server (servers of other operators lag); a server change tolerates every app from `MIN_APP_VERSION` on. The server deploys at once but phones update over weeks, so if an app change needs a server change, release the server first.
+- Play and TestFlight can be on different versions after such a release; the app shows the version it was built from.
 
 ## How long old apps are served
 

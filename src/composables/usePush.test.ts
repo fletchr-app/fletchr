@@ -8,6 +8,7 @@ type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'local';
 let authStatus = ref<AuthStatus>('signedIn');
 let serverPush = ref(true);
 let isOverride = ref(false);
+let platform = 'android';
 const calls: string[] = []; // the order of what happens
 const PUT = vi.fn();
 const DELETE = vi.fn();
@@ -24,7 +25,7 @@ let onRegistration: (token: { value: string }) => void = () => {};
 let addBeforeSignOut: (hook: () => Promise<void>) => void = () => {};
 let signOutHook: (() => Promise<void>) | null = null;
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => platform } }));
 vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove: () => {} }), getInfo: async () => ({ id: 'de.fletchr.app' }) } }));
 vi.mock('@capacitor/push-notifications', () => ({
   PushNotifications: {
@@ -73,6 +74,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   vi.stubEnv('VITE_PUSH', '1');
+  platform = 'android';
   disk.clear();
   calls.length = 0;
   signOutHook = null;
@@ -253,4 +255,16 @@ test('turning a type switch on asks nothing, the main switch did that', async ()
   await push.setPref('notes', true);
   assert.equal(plugin.requestPermissions.mock.calls.length, 0);
   assert.equal(PATCH.mock.calls.length, 1);
+});
+
+test('on an iPhone no Firebase build is needed, there are no channels, and the server hears the platform', async () => {
+  platform = 'ios';
+  vi.stubEnv('VITE_PUSH', '');
+  await load();
+  await tick();
+  assert.equal(plugin.register.mock.calls.length, 1);
+  assert.equal(plugin.createChannel.mock.calls.length, 0);
+  onRegistration({ value: 'ABCDEF' });
+  await tick();
+  assert.deepEqual(PUT.mock.calls[0]![1].body, { token: 'ABCDEF', app_id: 'de.fletchr.app', language: 'en', platform: 'ios' });
 });

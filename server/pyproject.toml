@@ -1,6 +1,6 @@
 [project]
 name = "fletchr-server"
-version = "0.37.2"
+version = "0.38.0"
 requires-python = ">=3.14"
 license = "AGPL-3.0-or-later"
 dependencies = [
@@ -13,6 +13,7 @@ dependencies = [
     "drf-spectacular>=0.30.0",
     "google-auth>=2.62.0",
     "gunicorn>=26.2.0",
+    "httpx[http2]>=0.29.0",
     "pillow>=13.0.0",
     "pyjwt[crypto]>=2.8",
     "requests>=2.34.2",

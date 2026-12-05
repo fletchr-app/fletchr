@@ -2,7 +2,12 @@
 
 What changed in each release. The version number and how a release is made: `specs/steering/releasing.md`.
 
-## Unreleased
+## 0.38.0 (2026-12-05)
+
+- **iPhone app: videos**: record a video or choose one from the gallery; the iPhone converts it like the Android phone does (720p, every frame kept, a keyframe every 10 frames, no location) so the frame player can step through it. Slow motion is treated as a normal clip for now. Written without a Mac, the converter is checked by a macOS job in CI; not yet tried on an iPhone.
+- **iPhone app: push notifications**: the same switches as on Android (Settings, Notifications); the server sends through Apple's push service (APNs) directly, no Firebase. Needs the APNs key on the server (`DJANGO_APNS_KEY_FILE`, `DJANGO_APNS_KEY_ID`, see `SELFHOSTING.md`); without it the server skips iPhones. Written from the plugin's source, not yet tried on an iPhone.
+- **iPhone app: trainings in the phone's calendar**: the switch in Settings now works on iOS as on Android (a calendar "Fletchr" with the trainings and events, reminder choice). It is made in the local calendar source, or in iCloud when the iPhone has no local one, then it shows on the person's other Apple devices too. Written from the plugin's source, not yet tried on an iPhone.
+- **Server update: old images are removed**: `deploy/update.sh` removes the older server images and the build cache after a successful update and keeps the new version and the one before it (every release left about 300 MB behind, 45 images had filled 7 GB on the official server). Operators: nothing to do.
 
 ## 0.37.2 (2026-12-04)
 

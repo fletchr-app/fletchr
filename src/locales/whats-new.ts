@@ -5,6 +5,19 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.38.0',
+    en: [
+      'iPhone: notifications from your coaches and team, with the same switches as on Android (Settings, Notifications).',
+      'iPhone: record videos or choose them from the gallery. The frame-by-frame player works with them.',
+      'iPhone: your trainings and events can go into a calendar of their own on the phone (Settings).',
+    ],
+    de: [
+      'iPhone: Benachrichtigungen von deinen Coaches und deinem Team, mit denselben Schaltern wie auf Android (Einstellungen, Benachrichtigungen).',
+      'iPhone: Videos aufnehmen oder aus der Galerie wählen. Der Einzelbild-Player funktioniert damit.',
+      'iPhone: Deine Trainings und Termine können in einen eigenen Kalender auf dem Handy (Einstellungen).',
+    ],
+  },
+  {
     version: '0.36.0',
     en: [
       'Homework: coaches give exercises, you tick them off on Start, without a connection too.',

@@ -11,6 +11,11 @@ describe('shouldRegister', () => {
     expect(shouldRegister({ ...all, signedIn: false })).toBe(false);
     expect(shouldRegister({ ...all, granted: false })).toBe(false);
   });
+
+  it('names the platform for an iPhone only', () => {
+    expect(registrationBody('t', null, 'de.fletchr.app', 'de', 'ios')).toEqual({ token: 't', app_id: 'de.fletchr.app', language: 'de', platform: 'ios' });
+    expect(registrationBody('t', null, 'de.fletchr.app', 'de', 'android')).not.toHaveProperty('platform');
+  });
 });
 
 describe('registrationBody', () => {
@@ -18,5 +23,10 @@ describe('registrationBody', () => {
     expect(registrationBody('new', 'old', 'de.fletchr.app', 'de')).toEqual({ token: 'new', app_id: 'de.fletchr.app', language: 'de', replaces: 'old' });
     expect(registrationBody('same', 'same', 'de.fletchr.app', 'en')).toEqual({ token: 'same', app_id: 'de.fletchr.app', language: 'en' });
     expect(registrationBody('first', null, 'de.fletchr.app.dev', 'en')).toEqual({ token: 'first', app_id: 'de.fletchr.app.dev', language: 'en' });
+  });
+
+  it('names the platform for an iPhone only', () => {
+    expect(registrationBody('t', null, 'de.fletchr.app', 'de', 'ios')).toEqual({ token: 't', app_id: 'de.fletchr.app', language: 'de', platform: 'ios' });
+    expect(registrationBody('t', null, 'de.fletchr.app', 'de', 'android')).not.toHaveProperty('platform');
   });
 });

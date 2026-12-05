@@ -10,8 +10,8 @@ export type Picked = { kind: 'photo'; blob: Blob; takenAt: string | null } | { k
 const LONG_SIDE = 2560;
 const CANCELLED = ['OS-PLUG-CAMR-0006', 'OS-PLUG-CAMR-0017', 'OS-PLUG-CAMR-0020']; // take photo, record video, choose from gallery
 
-/** Can the camera app record a video here? Not in the browser, and not on iOS until the native video converter exists. */
-export const canRecordVideo = () => Capacitor.getPlatform() === 'android';
+/** Can the camera app record a video here? Not in the browser; the phones have the native video converter (the plugin of the same name). */
+export const canRecordVideo = () => Capacitor.getPlatform() === 'android' || Capacitor.getPlatform() === 'ios';
 
 async function toPicked(result: MediaResult): Promise<Picked | null> {
   const takenAt = result.metadata?.creationDate ?? null;
