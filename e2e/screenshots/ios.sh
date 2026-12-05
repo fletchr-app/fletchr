@@ -2,7 +2,7 @@
 # Store screenshots on an iOS simulator (the largest Pro Max the runner has, for Apple's 6.9 inch set), English and German.
 # Called by .github/workflows/store-screenshots.yml.
 #
-# Environment: APP (path to the simulator build App.app), DEMO_EMAIL, DEMO_PASSWORD, OUT (folder for the PNGs). Maestro on the PATH.
+# Environment: APP (path to the simulator build App.app), DEMO_EMAIL, DEMO_PASSWORD, OUT (folder for the PNGs), optional DEBUG_OUT (the screen of a failed run). Maestro on the PATH.
 # Maestro's own output records the typed text, the password included: it goes to a temporary folder that is deleted.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -33,8 +33,16 @@ for pair in en:en_US:English de:de_DE:Deutsch; do
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
   xcrun simctl install "$udid" "$APP"
 
-  maestro --device "$udid" test "$here/store.yaml" --test-output-dir "$raw/$lang" \
-    -e APP_ID=de.fletchr.app -e EMAIL="$DEMO_EMAIL" -e PASSWORD="$DEMO_PASSWORD" -e LANGUAGE="$language" -e SHOTS_LANG="$lang"
+  if ! maestro --device "$udid" test "$here/store.yaml" --test-output-dir "$raw/$lang" \
+    -e APP_ID=de.fletchr.app -e EMAIL="$DEMO_EMAIL" -e PASSWORD="$DEMO_PASSWORD" -e LANGUAGE="$language" -e SHOTS_LANG="$lang"; then
+    # The screen as it was when the flow failed (the UI tree only, not Maestro's command log), for the next fix.
+    if [ -n "${DEBUG_OUT:-}" ]; then
+      mkdir -p "$DEBUG_OUT"
+      maestro --device "$udid" hierarchy > "$DEBUG_OUT/hierarchy-$lang.json" || true
+      xcrun simctl io "$udid" screenshot "$DEBUG_OUT/failed-$lang.png" || true
+    fi
+    exit 1
+  fi
 
   mkdir -p "$OUT/$lang"
   find "$raw/$lang" -path '*/takeScreenshot/*.png' -exec cp {} "$OUT/$lang/" \;

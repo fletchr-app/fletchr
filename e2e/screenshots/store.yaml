@@ -26,7 +26,7 @@ appId: ${APP_ID}
 - scroll
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-01-session
-- back
+- runFlow: back.yaml
 
 # 2. Statistics.
 - tapOn: "Statistics|Statistik"
@@ -39,7 +39,7 @@ appId: ${APP_ID}
 - tapOn: "Where the arrows land|Wo die Pfeile landen"
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-07-heatmap
-- back
+- runFlow: back.yaml
 
 # 3. The team's schedule.
 - tapOn: "Team"
@@ -49,7 +49,7 @@ appId: ${APP_ID}
     index: 0
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-03-schedule
-- back
+- runFlow: back.yaml
 
 # 5. The archer's page, seen by the coach.
 - tapOn:
@@ -66,7 +66,7 @@ appId: ${APP_ID}
     index: 0
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-06-evaluation
-- back
+- runFlow: back.yaml
 
 # 4. The clip with the coach's note on its last frame (ids from the demo data).
 - scrollUntilVisible:
@@ -77,8 +77,8 @@ appId: ${APP_ID}
 - tapOn: "(FRAME|BILD|Frame|Bild) 120.*"
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-04-clip
-- back
-- back
+- runFlow: back.yaml
+- runFlow: back.yaml
 
 # 8. Equipment and 9. the training list, from the own page.
 - tapOn: "You|Du"
@@ -88,7 +88,7 @@ appId: ${APP_ID}
     index: 2
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-08-equipment
-- back
+- runFlow: back.yaml
 - tapOn:
     text: "Show all|Alle anzeigen"
     index: 3
