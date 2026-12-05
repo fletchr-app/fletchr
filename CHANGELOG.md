@@ -2,6 +2,11 @@
 
 What changed in each release. The version number and how a release is made: `specs/steering/releasing.md`.
 
+## Unreleased
+
+- **Sheet for a new note on a photo or clip**: as tall as its content instead of a fixed 27 % of the screen; on the iPhone the save button was cut off by the home indicator. Also in local mode.
+- **iPhone app tried on a phone**: push notifications (delivered through Apple's production push service, locked screen and background), the calendar, recording and choosing videos (portrait, landscape, slow motion) work on Tim's iPhone with 0.38.0 from TestFlight.
+
 ## 0.38.0 (2026-12-05)
 
 - **iPhone app: videos**: record a video or choose one from the gallery; the iPhone converts it like the Android phone does (720p, every frame kept, a keyframe every 10 frames, no location) so the frame player can step through it. Slow motion is treated as a normal clip for now. Written without a Mac, the converter is checked by a macOS job in CI; not yet tried on an iPhone.

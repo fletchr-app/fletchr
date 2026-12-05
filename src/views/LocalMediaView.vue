@@ -184,7 +184,7 @@ function remove() {
         </div>
       </div>
     </IonModal>
-    <IonModal :is-open="addOpen" :initial-breakpoint="0.27" :breakpoints="[0, 0.27, 1]" @did-dismiss="addOpen = false">
+    <IonModal :is-open="addOpen" class="auto-height" :initial-breakpoint="1" :breakpoints="[0, 1]" @did-dismiss="addOpen = false">
       <div class="screen sheet">
         <h2 class="h5 m-0">{{ $t('media.addNote') }}</h2>
         <div v-if="attached.length > 0" class="d-flex align-items-center justify-content-between gap-2">

@@ -194,6 +194,10 @@ h2.h4,
 .key.selected { border: 3px solid #ff00ff; }
 .key.outline { background: transparent; }
 
+/* A sheet as tall as its content (the form for a new note): fits every screen height, the home indicator included (.screen pads for it). */
+ion-modal.auto-height { --height: auto; }
+ion-modal.auto-height .sheet { height: auto; }
+
 /* Lists inside a .screen line up with the other content. */
 .screen ion-list { margin: 0; }
 
