@@ -11,8 +11,15 @@ appId: ${APP_ID}
 - tapOn: "Settings|Einstellungen"
 - scrollUntilVisible:
     element: "(Language|Sprache).*"
-- tapOn: "(Language|Sprache).*"
-- tapOn: ${LANGUAGE}
+# On the CI runners the sheet sometimes did not open or closed again: wait for it explicitly and try again.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: "(Language|Sprache).*"
+      - extendedWaitUntil:
+          visible: "Cancel|Abbrechen"
+          timeout: 10000
+      - tapOn: ${LANGUAGE}
 - waitForAnimationToEnd
 
 # 1. A session with its group: the newest session of the coach with a place (the feed's first one).
