@@ -2,7 +2,7 @@
 
 What changed in each release. The version number and how a release is made: `specs/steering/releasing.md`.
 
-## Unreleased
+## 0.38.0 (2026-12-05)
 
 - **iPhone app: videos**: record a video or choose one from the gallery; the iPhone converts it like the Android phone does (720p, every frame kept, a keyframe every 10 frames, no location) so the frame player can step through it. Slow motion is treated as a normal clip for now. Written without a Mac, the converter is checked by a macOS job in CI; not yet tried on an iPhone.
 - **iPhone app: push notifications**: the same switches as on Android (Settings, Notifications); the server sends through Apple's push service (APNs) directly, no Firebase. Needs the APNs key on the server (`DJANGO_APNS_KEY_FILE`, `DJANGO_APNS_KEY_ID`, see `SELFHOSTING.md`); without it the server skips iPhones. Written from the plugin's source, not yet tried on an iPhone.
