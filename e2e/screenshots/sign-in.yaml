@@ -20,3 +20,8 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Team"
     timeout: 60000
+# The app still jumps to the feed after the sign-in and would close a sheet opened meanwhile (the language list in store.yaml).
+- extendedWaitUntil:
+    visible: "Anna Trainer.*"
+    timeout: 60000
+- waitForAnimationToEnd
