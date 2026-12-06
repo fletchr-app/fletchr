@@ -6,8 +6,14 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     version: '0.39.0',
-    en: ['New accounts share trainings and equipment with team and friends. Under 18 it stays with your coaches. Change it any time in Settings.'],
-    de: ['Neue Konten teilen Trainings und Ausrüstung mit Team und Freunden. Unter 18 bleibt es bei deinen Coaches. Ändern kannst du das jederzeit in den Einstellungen.'],
+    en: [
+      'New accounts share trainings and equipment with team and friends. Under 18 it stays with your coaches. Change it any time in Settings.',
+      'Your competition class (DSB or World Archery) is on your profile, from your date of birth and details. Coaches can set another one for the season.',
+    ],
+    de: [
+      'Neue Konten teilen Trainings und Ausrüstung mit Team und Freunden. Unter 18 bleibt es bei deinen Coaches. Ändern kannst du das jederzeit in den Einstellungen.',
+      'Deine Wettkampfklasse (DSB oder World Archery) steht im Profil, aus Geburtsdatum und Wettkampfangaben. Coaches können für die Saison eine andere festlegen.',
+    ],
   },
   {
     version: '0.38.0',

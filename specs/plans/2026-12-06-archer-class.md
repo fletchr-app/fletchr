@@ -1,6 +1,6 @@
 # Archer class
 
-Status: stages A (server) and B (app, browser) implemented 2026-12-06, not tried on a phone
+Status: implemented 2026-12-06, tried on an Android phone
 Date: 2026-12-06
 
 Issue [#230](https://github.com/fletchr-app/fletchr/issues/230). Uses the details of [2026-12-02-archer-details.md](2026-12-02-archer-details.md) (#228): affiliations, bow types, gender, date of birth. Tournaments with their own class lists stay with #173.
@@ -47,10 +47,10 @@ Proposed by Claude, taken over by Tim:
 
 ## Stage C: docs and test
 
-- [ ] `specs/design/archer-class.md` (and the index): tables, season start, who sees it, override.
-- [ ] Privacy pages (`site/datenschutz`, `site/en/privacy`): the class is derived from the date of birth and seen by the coaches.
-- [ ] What's new entry.
-- [ ] Phone test: own class, coach override, the season change by setting the device date is not possible (server date), so tested in pytest only.
+- [x] `specs/design/archer-class.md` (and the index): tables, season start, who sees it, override.
+- [x] Privacy pages (`site/datenschutz`, `site/en/privacy`): the class is derived from the date of birth and seen by the coaches.
+- [x] What's new entry (0.39.0).
+- [x] Phone test (Dev app, dev server, 2026-12-06): own class without gender ("Master", no number), coach's view "Jugend m · 30 / 230", set Junioren and back to the suggestion. The season change depends on the server date, so it is tested in pytest only. Not tried: the browser table, the coach's view of an archer with an account.
 
 ## Risks
 
