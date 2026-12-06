@@ -1,6 +1,6 @@
 # Archer class
 
-Status: stage A (server) implemented 2026-12-06, app planned
+Status: stages A (server) and B (app, browser) implemented 2026-12-06, not tried on a phone
 Date: 2026-12-06
 
 Issue [#230](https://github.com/fletchr-app/fletchr/issues/230). Uses the details of [2026-12-02-archer-details.md](2026-12-02-archer-details.md) (#228): affiliations, bow types, gender, date of birth. Tournaments with their own class lists stay with #173.
@@ -17,7 +17,7 @@ Issue [#230](https://github.com/fletchr-app/fletchr/issues/230). Uses the detail
 Proposed by Claude, taken over by Tim:
 
 - The class goes into `details` (`details_of`, `core/serializers.py`), so it follows the rule of #228: the archer and the coaches of their teams, nobody else. Coaches do not see the date of birth of an archer with an account today; the class shows them an age range ("Jugend" is 15 to 17). Accepted as the price of the override.
-- No class without a date of birth, and none below the youngest class (DSB: under 11). The coach's override still works there. Built differently: without a gender the age class is shown with its name for both ("Herren/Damen", "U18") and without numbers, since the age class does not depend on the gender; to confirm with Tim.
+- No class without a date of birth, and none below the youngest class (DSB: under 11). The coach's override still works there. Built differently: without a gender the age class is shown with its name for both ("Herren/Damen", "U18") and without numbers, since the age class does not depend on the gender; confirmed by Tim 2026-12-06.
 - One age class per archer and season, combined with each bow type in `bow_types`: "Jugend m, 30 / 230" for recurve and barebow. Longbow and traditional get the age class without a number (the DSB table of part 6 has no numbers for them; *to check* in the table PDF).
 - The class is computed on the server only: coaches do not get the date of birth, so the app cannot compute it for them, and one place keeps the rules.
 - Class names stay as the association writes them (German for DSB, English for WA), in both app languages.
@@ -38,12 +38,12 @@ Proposed by Claude, taken over by Tim:
 
 ## Stage B: app and browser
 
-- [ ] `src/lib/archer-class.ts`: formatting only ("Jugend m, 30 / 230"), with Vitest.
-- [ ] Own profile (`ArcherDetailsView.vue`): the class under the details, read only, with the season ("Sportjahr 2027" / "Season 2027") and a hint when a coach set it.
-- [ ] Coach's view of an archer (`ArcherProfile.vue`): the class and "Change class for this season" (a list of the table's classes, "Back to suggestion").
-- [ ] Members table in the browser (`MembersPage.vue`): a class column for coaches.
-- [ ] i18n (en, de) for the labels; class names come from the table.
-- [ ] `npm run type-check`, `npm test`.
+- [x] `src/lib/archer-class.ts`: formatting only ("Jugend m, 30 / 230"), with Vitest.
+- [x] Own profile: the class under the details, read only, with the season ("Sportjahr 2027" / "Season 2027") and a hint when a coach set it. Built differently: in `CompetitionSummary.vue`, which the own profile and the coach's view share (`ArcherDetailsView.vue` is the coach's form for a profile without an account).
+- [x] Coach's view of an archer: the class and "Change" (a dialog with the table's classes, the calculated one marked, "Back to the suggestion" while a coach's class is set).
+- [x] Members table in the browser (`MembersPage.vue`): the class in the competitions cell, a star when a coach set it, season and coach in the tooltip. Changed in the app only.
+- [x] i18n (en, de) for the labels; class names come from the table.
+- [x] `npm run type-check`, `npm test`.
 
 ## Stage C: docs and test
 

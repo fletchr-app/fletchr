@@ -1,3 +1,4 @@
+import type { ArcherClass } from './archer-class.ts';
 import { cleanRows, doubled, type AffiliationRow, type SentRow } from './associations.ts';
 import { drawLengthField, parseDrawLength, type Units } from './units.ts';
 
@@ -5,7 +6,7 @@ import { drawLengthField, parseDrawLength, type Units } from './units.ts';
 // typed in the profile's units; each row remembers its association as loaded, for the hint when it changes, and the
 // associations of a chosen club still to pick from (#229).
 export type Gender = '' | 'male' | 'female';
-export type Details = { affiliations: AffiliationRow[]; bow_types: string[]; gender: Gender; draw_length: string | null };
+export type Details = { affiliations: AffiliationRow[]; bow_types: string[]; gender: Gender; draw_length: string | null; archer_class?: ArcherClass | null };
 export type EditRow = AffiliationRow & { was?: string; choices?: string[] };
 export type DetailsForm = { affiliations: EditRow[]; bow_types: string[]; gender: Gender; drawLength: string };
 
