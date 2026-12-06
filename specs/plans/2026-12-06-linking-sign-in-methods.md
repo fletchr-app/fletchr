@@ -1,6 +1,6 @@
 # Linking sign-in methods in Settings
 
-Status: stages A and B implemented 2026-12-06 (server tests, app type-check and Vitest; email change tried in the browser against a local server). Not tried on a phone; prod check for duplicate identities open
+Status: stages A and B implemented 2026-12-06 (server tests, app type-check and Vitest; email change tried in the browser against a local server). Not tried on a phone
 Date: 2026-12-06
 
 Issue [#239](https://github.com/fletchr-app/fletchr/issues/239). Decision: [ADR 0013](../adrs/0013-linking-sign-in-methods.md) (supersedes the "no linking" part of ADR 0005). Accounts today: [accounts.md](../design/accounts.md). Stage D of [2026-12-04-sign-in-with-apple.md](2026-12-04-sign-in-with-apple.md).
@@ -16,7 +16,7 @@ Issue [#239](https://github.com/fletchr-app/fletchr/issues/239). Decision: [ADR 
 
 ## Stage A: server
 
-- [ ] Check prod and dev for accounts with two identities of the same provider (admin attach could have made them) before the migration: `SocialIdentity.objects.values("user", "provider").annotate(n=Count("id")).filter(n__gt=1)`.
+- [x] Check prod and dev for accounts with two identities of the same provider (admin attach could have made them) before the migration: `SocialIdentity.objects.values("user", "provider").annotate(n=Count("id")).filter(n__gt=1)`. Prod checked 2026-12-06 (v0.38.0, 5 identities): none, migration 0028 can run. Dev not checked (stack not running).
 - [x] `UniqueConstraint(user, provider)` on `SocialIdentity`, migration.
 - [x] `PasswordProofMixin` (`server/privacy/serializers.py`): for an account with a password and identities, the password stays the proof; for one without, any linked provider (the app says which). Move it to `core` if the new views would import from `privacy` (check the import direction).
 - [x] `social.link(user, provider, claims)`: refuses `identity_taken` (409, the `sub` is on another account, logged like `_refuse` without the email of the other account in the answer) and `already_linked` (409, the account has this provider). An inactive other account counts as taken.
