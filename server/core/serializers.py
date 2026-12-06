@@ -12,7 +12,9 @@ from badges.serializers import HeldBadgeSerializer, held_by
 from equipment.models import BowFields
 
 from .friends import is_minor
-from . import access, associations, audience, clubs
+from . import access, associations, audience, clubs, social
+from .email_changes import CHANGE_LIFETIME
+from .proof import PasswordProofMixin
 from .avatar import sign_link
 from .models import COACH_ROLES, MAX_AFFILIATIONS, Affiliation, ClaimCode, Club, Invite, Profile, Role, Team, TeamMember, User, display_name
 
@@ -241,13 +243,14 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 class MeSerializer(serializers.ModelSerializer):
     profile = ProfileSerializer()
-    has_password = serializers.SerializerMethodField(help_text="False for an account made with Google or Apple: no password, no email change")
+    has_password = serializers.SerializerMethodField(help_text="False for an account made with Google or Apple until it sets one (POST /api/me/password/set/)")
     sign_in_providers = serializers.SerializerMethodField(help_text="Providers (google, apple) that can sign in to this account")
+    pending_email = serializers.SerializerMethodField(help_text="A new address waiting for the code mailed to it, or null")
     can_create_teams = serializers.SerializerMethodField(help_text="Whether this account may create a team on this server")
 
     class Meta:
         model = User
-        fields = ["id", "email", "profile", "has_password", "sign_in_providers", "can_create_teams"]
+        fields = ["id", "email", "profile", "has_password", "sign_in_providers", "pending_email", "can_create_teams"]
         read_only_fields = ["id", "email"]
 
     def get_has_password(self, user) -> bool:
@@ -255,6 +258,10 @@ class MeSerializer(serializers.ModelSerializer):
 
     def get_sign_in_providers(self, user) -> list[str]:
         return sorted(user.social_identities.values_list("provider", flat=True))
+
+    def get_pending_email(self, user) -> str | None:
+        change = user.email_changes.filter(created_at__gt=timezone.now() - CHANGE_LIFETIME).order_by("-created_at").first()
+        return change.new_email if change else None
 
     def get_can_create_teams(self, user) -> bool:
         return access.can_create_teams(user)
@@ -566,13 +573,50 @@ class PasswordChangeSerializer(CurrentPasswordMixin):
         return value
 
 
-class EmailChangeSerializer(CurrentPasswordMixin):
+class EmailChangeSerializer(PasswordProofMixin):
     new_email = serializers.EmailField()
+    current_password = serializers.CharField(write_only=True, required=False, help_text="Old name of `password`, sent by apps before 0.39")
 
     def validate_new_email(self, value):
         value = value.strip().lower()
         if User.objects.filter(email__iexact=value).exclude(pk=self.context["request"].user.pk).exists():
             raise serializers.ValidationError(gettext("This address is not available"))
+        return value
+
+    def validate(self, attrs):
+        if "current_password" in attrs and not attrs.get("password"):
+            attrs["password"] = attrs.pop("current_password")
+        return super().validate(attrs)
+
+
+class EmailConfirmSerializer(serializers.Serializer):
+    code = serializers.CharField(help_text="The code mailed to the new address, with or without the dash")
+
+
+class LinkTokenSerializer(serializers.Serializer):
+    provider = serializers.ChoiceField(choices=[social.GOOGLE, social.APPLE])
+    id_token = serializers.CharField(write_only=True, help_text="A fresh token of the provider to link")
+    nonce = serializers.CharField(write_only=True, required=False, allow_blank=True, help_text="With an Apple id_token: the nonce of that sign-in")
+
+
+class LinkIdentitySerializer(PasswordProofMixin):
+    """The proof of the account (password, or a fresh token of a provider already on it) and the token of the one to link."""
+
+    link = LinkTokenSerializer()
+
+
+class RemoveIdentitySerializer(PasswordProofMixin):
+    pass
+
+
+class SetPasswordSerializer(PasswordProofMixin):
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value):
+        try:
+            validate_password(value, self.context["request"].user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(list(e.messages))
         return value
 
 

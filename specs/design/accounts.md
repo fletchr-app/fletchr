@@ -1,16 +1,27 @@
 # Accounts and sign-in methods
 
-status: implemented (Google sign-in and account transfer, #78)
-Decision: [ADR 0005](../adrs/0005-sign-in-methods-are-separate.md). Plan: [2026-10-28-google-sign-in.md](../plans/2026-10-28-google-sign-in.md).
+status: implemented (Google sign-in and account transfer, #78; linking in Settings, #239)
+Decisions: [ADR 0005](../adrs/0005-sign-in-methods-are-separate.md), its "no linking" part superseded by [ADR 0013](../adrs/0013-linking-sign-in-methods.md). Plans: [2026-10-28-google-sign-in.md](../plans/2026-10-28-google-sign-in.md), [2026-12-06-linking-sign-in-methods.md](../plans/2026-12-06-linking-sign-in-methods.md).
 
 ## How people sign in
 
 - **Email and password**: `/api/token/`, register with an invite or claim code.
 - **Google** (Android, official server only): `POST /api/auth/google/` with `{id_token, invite_code?}`. The server verifies the Google ID token (`google-auth`, audience = `DJANGO_GOOGLE_CLIENT_IDS`) and answers like the login (`access`, `refresh`, `user`), 200 for a known identity and 201 for a new account. Errors carry a `code`: `no_account` (unknown `sub`, no code), `email_taken`, `email_unverified`, `invalid_token`; a bad invite or claim code is the usual `invite_code` error. The endpoint answers 404 when `DJANGO_GOOGLE_CLIENT_IDS` is unset (self-hosted servers).
 - **Apple** (iOS, official server only, server and app done 2026-12-04, not tried on a phone): `POST /api/auth/apple/` with `{id_token, nonce, name?, invite_code?}`, answers and error codes like Google's. `verify_apple` checks the signature against Apple's key set (PyJWT), issuer, audience (`DJANGO_APPLE_CLIENT_ID`, the bundle ID), expiry and the nonce (the token may carry the nonce as is or its SHA-256). The token has no name: the app sends the one Apple gave on the first sign-in, used only for a new account; without one the profile is named after the address, or "New archer" for a relay address (`@privaterelay.appleid.com`). 404 when `DJANGO_APPLE_CLIENT_ID` is unset; `/api/health/` has `apple: true/false`. Export, "delete my data" and "delete account" take `provider: "apple"` with `id_token` and `nonce`; deleting the account also sends `authorization_code` (from the same sign-in), and the server exchanges it and revokes the Apple token (`social.revoke_apple`; the app sends the code because the plugin runs with `useProperTokenExchange`, `src/lib/social-login.ts`; needs `DJANGO_APPLE_TEAM_ID`, `DJANGO_APPLE_KEY_ID`, `DJANGO_APPLE_KEY_FILE`; a failure is logged and does not undo the deletion). Plan: [2026-12-04-sign-in-with-apple.md](../plans/2026-12-04-sign-in-with-apple.md).
-- The two are separate accounts. `SocialIdentity(user, provider, subject)` is unique on provider and subject. An unknown `sub` never signs in to an existing account, even with the same email. The app has no linking.
-- A new Google account gets the verified email of the token, a name from the token, an unusable password and the team of the code. It cannot set a password or change its email (`has_password` is false in `/api/me/`; the endpoints answer `password_not_set`). Reset sends no mail for it. Export, "delete my data" and "delete account" take a fresh Google token (`id_token`) instead of the password.
-- Code: `server/core/social.py` (one verifier per provider, `sign_in` for all), app: `src/lib/social-login.ts`, `useAuth().signInWithGoogle`, `useProof`.
+- `SocialIdentity(user, provider, subject)` is unique on provider and subject, and on user and provider (one Google and one Apple per account). An unknown `sub` never signs in to an existing account, even with the same email; the `email_taken` and `no_account` messages point to linking in Settings.
+- A new Google or Apple account gets the verified email of the token, a name, an unusable password and the team of the code (`has_password` is false in `/api/me/`). Reset sends no mail for it until it sets a password. Export, "delete my data", "delete account" and the changes below take a fresh token of a linked provider (`id_token`, with `provider: "apple"` and `nonce` for Apple) instead of the password (`core/proof.py`, `PasswordProofMixin`).
+- Code: `server/core/social.py` (one verifier per provider, `sign_in` for all, `link`, `unlink`), app: `src/lib/social-login.ts`, `useAuth().signInWithGoogle`, `useProof`, `AccountView.vue` with `src/lib/sign-in-methods.ts`.
+
+## Linking in Settings (ADR 0013)
+
+Settings, Sign-in (`/account`) lists the ways in. Every change takes the proof of the account: the password, or for an account without one a fresh token of a linked provider that has a button on this phone (`proofProviderHere`; an Apple-only account on Android can change nothing there).
+
+- `POST /api/me/identities/` with the proof and `link: {provider, id_token, nonce?}`: the fresh token of the provider to add. Refused with `identity_taken` (409, the `sub` is on another account; logged as "Social sign-in refused (identity taken)") and `already_linked` (409). 404 when the provider is off on this server.
+- `POST /api/me/identities/<provider>/remove/` with the proof. `last_method` (409) when it is the only way in left (checked after the delete in the same transaction). Apple's token is not revoked: Apple asks for that when an account is deleted (TN3194), the account stays here. The person can remove Fletchr under their Apple ID's "Sign in with Apple" list.
+- `POST /api/me/password/set/` with the proof and `new_password`: only without a usable password (else `password_set`). The sessions stay. A password once set cannot be removed.
+- Email change for every account: `POST /api/me/email/` with the proof and `new_email` mails an 8-character code to the new address (`core/email_changes.py`, rules as for a reset: one hour, five wrong tries, three requests an hour) and answers 202 with `pending_email` in the account; `POST /api/me/email/confirm/` with `code` makes it the login. Old apps send `current_password`; it is taken as `password`. Same address: 200, nothing mailed.
+- Notice mails to the account's address on link, removal and first password, and to the old address on an email change. Mail to an Apple relay address arrives only once the server's domain is registered with Apple (setup step 3 of the Apple plan).
+- A transfer leaves pending email changes with the old account (dead after the move).
 
 ## Password reset by mail
 
@@ -28,7 +39,9 @@ The app can be used without an account or server: a phone with no account starts
 
 ## Admin: a person changes how they sign in
 
-Cheap, nothing moves: change the email in the User admin (a password account), or add the Google identity in the "Social identities" inline of the User admin. The `sub` comes from the server log after the person tried to sign in:
+Most people can do this themselves now (Linking in Settings above). For two accounts that already exist, or someone who cannot reach Settings:
+
+Cheap, nothing moves: change the email in the User admin, or add the Google or Apple identity in the "Social identities" inline of the User admin. The `sub` comes from the server log after the person tried to sign in:
 
 ```bash
 docker compose logs django | grep "Social sign-in refused"

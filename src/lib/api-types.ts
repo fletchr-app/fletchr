@@ -1059,8 +1059,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Set a new email address (it is the login name). Takes effect at once: the server cannot send mail yet. */
+        /**
+         * @description Ask for a new email address (it is the login name). A code goes to the new address; the address changes only with
+         *     `/api/me/email/confirm/` (ADR 0013). Answers 202 with `pending_email` set, or 200 when the address is the current one.
+         */
         post: operations["me_email_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/email/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Type the code mailed to the new address: it becomes the login. A notice goes to the old one. */
+        post: operations["me_email_confirm_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1118,6 +1138,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/identities/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Link Google or Apple to the signed-in account (ADR 0013): the proof of the account plus a fresh token of the new provider. */
+        post: operations["me_identities_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/identities/{provider}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Take Google or Apple off the account, unless it is the last way in (`last_method`). */
+        post: operations["me_identities_remove_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/password/": {
         parameters: {
             query?: never;
@@ -1129,6 +1183,23 @@ export interface paths {
         put?: never;
         /** @description Set a new password. Every other session of the account is signed out; this one gets new tokens. */
         post: operations["me_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/password/set/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give an account made with Google or Apple a password (ADR 0013). The proof is a fresh token of a linked provider; the sessions stay. */
+        post: operations["me_password_set_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3149,11 +3220,30 @@ export interface components {
             /** @description The app's language, for the text of the notifications: `en` or `de` */
             language?: string;
         };
-        /** @description Changing the login needs the current password, even when signed in: a stolen phone must not be enough. */
+        /** @description My password, or for an account without one (made with Google or Apple) a fresh token of a provider linked to it. */
         EmailChangeRequest: {
-            current_password: string;
+            password?: string;
+            /** @description Instead of the password, for an account that signs in with Google or Apple */
+            id_token?: string;
+            /**
+             * @description Who issued the id_token; google when left out
+             *
+             *     * `google` - google
+             *     * `apple` - apple
+             */
+            provider?: components["schemas"]["ProviderEnum"];
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+            /** @description With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token */
+            authorization_code?: string;
             /** Format: email */
             new_email: string;
+            /** @description Old name of `password`, sent by apps before 0.39 */
+            current_password?: string;
+        };
+        EmailConfirmRequest: {
+            /** @description The code mailed to the new address, with or without the dash */
+            code: string;
         };
         End: {
             /** Format: uuid */
@@ -3339,7 +3429,7 @@ export interface components {
             date?: string | null;
             cancelled?: boolean;
         };
-        /** @description The proof that it is me at the phone: my password, or for an account without one (made with Google or Apple) a fresh token of that account. */
+        /** @description My password, or for an account without one (made with Google or Apple) a fresh token of a provider linked to it. */
         ExportRequestRequest: {
             password?: string;
             /** @description Instead of the password, for an account that signs in with Google or Apple */
@@ -3584,15 +3674,42 @@ export interface components {
             /** @description The beginning of the comment; the card cuts it to one line */
             text: string;
         };
+        /** @description The proof of the account (password, or a fresh token of a provider already on it) and the token of the one to link. */
+        LinkIdentityRequest: {
+            password?: string;
+            /** @description Instead of the password, for an account that signs in with Google or Apple */
+            id_token?: string;
+            /**
+             * @description Who issued the id_token; google when left out
+             *
+             *     * `google` - google
+             *     * `apple` - apple
+             */
+            provider?: components["schemas"]["ProviderEnum"];
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+            /** @description With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token */
+            authorization_code?: string;
+            link: components["schemas"]["LinkTokenRequest"];
+        };
+        LinkTokenRequest: {
+            provider: components["schemas"]["ProviderEnum"];
+            /** @description A fresh token of the provider to link */
+            id_token: string;
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+        };
         Me: {
             readonly id: number;
             /** Format: email */
             readonly email: string;
             profile: components["schemas"]["Profile"];
-            /** @description False for an account made with Google or Apple: no password, no email change */
+            /** @description False for an account made with Google or Apple until it sets one (POST /api/me/password/set/) */
             readonly has_password: boolean;
             /** @description Providers (google, apple) that can sign in to this account */
             readonly sign_in_providers: string[];
+            /** @description A new address waiting for the code mailed to it, or null */
+            readonly pending_email: string | null;
             /** @description Whether this account may create a team on this server */
             readonly can_create_teams: boolean;
         };
@@ -4371,6 +4488,23 @@ export interface components {
          * @enum {string}
          */
         RelationEnum: "me" | "coaches" | "team" | "friends";
+        /** @description My password, or for an account without one (made with Google or Apple) a fresh token of a provider linked to it. */
+        RemoveIdentityRequest: {
+            password?: string;
+            /** @description Instead of the password, for an account that signs in with Google or Apple */
+            id_token?: string;
+            /**
+             * @description Who issued the id_token; google when left out
+             *
+             *     * `google` - google
+             *     * `apple` - apple
+             */
+            provider?: components["schemas"]["ProviderEnum"];
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+            /** @description With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token */
+            authorization_code?: string;
+        };
         Ring: {
             value: number;
             /**
@@ -4635,6 +4769,24 @@ export interface components {
              *     * `everyone` - everyone
              */
             visibility?: components["schemas"]["EquipmentVisibilityEnum"];
+        };
+        /** @description My password, or for an account without one (made with Google or Apple) a fresh token of a provider linked to it. */
+        SetPasswordRequest: {
+            password?: string;
+            /** @description Instead of the password, for an account that signs in with Google or Apple */
+            id_token?: string;
+            /**
+             * @description Who issued the id_token; google when left out
+             *
+             *     * `google` - google
+             *     * `apple` - apple
+             */
+            provider?: components["schemas"]["ProviderEnum"];
+            /** @description With an Apple id_token: the nonce of that sign-in */
+            nonce?: string;
+            /** @description With an Apple id_token when deleting the account: the one-time code of that sign-in, so the server can revoke the Apple token */
+            authorization_code?: string;
+            new_password: string;
         };
         Setup: {
             readonly id: number;
@@ -7251,6 +7403,39 @@ export interface operations {
                     "application/json": components["schemas"]["Me"];
                 };
             };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_email_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailConfirmRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmailConfirmRequest"];
+                "multipart/form-data": components["schemas"]["EmailConfirmRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
         };
     };
     me_export_create: {
@@ -7327,6 +7512,58 @@ export interface operations {
             };
         };
     };
+    me_identities_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIdentityRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LinkIdentityRequest"];
+                "multipart/form-data": components["schemas"]["LinkIdentityRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_identities_remove_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RemoveIdentityRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RemoveIdentityRequest"];
+                "multipart/form-data": components["schemas"]["RemoveIdentityRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
     me_password_create: {
         parameters: {
             query?: never;
@@ -7348,6 +7585,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+        };
+    };
+    me_password_set_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPasswordRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SetPasswordRequest"];
+                "multipart/form-data": components["schemas"]["SetPasswordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
                 };
             };
         };

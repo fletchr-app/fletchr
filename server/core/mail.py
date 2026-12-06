@@ -56,3 +56,54 @@ def send_password_changed(user):
             "(Sign in, then Forgot password?) and check who else knows your email password."
         ),
     )
+
+
+def send_email_code(address, code):
+    shown = f"{code[:4]}-{code[4:]}"
+    body = gettext(
+        "Someone wants to use this address for a Fletchr account.\n\n"
+        "Your code: %(code)s\n\n"
+        "Type it in the app. It works for one hour. If this was not you, ignore this mail: "
+        "nothing changes."
+    ) % {"code": shown}
+    send(address, gettext("Fletchr: confirm your email address"), body)
+
+
+def _not_you():
+    return gettext(
+        "If this was you, there is nothing to do. If not, sign in, look at Settings, Sign-in, "
+        "and tell the operator of the server."
+    )
+
+
+def send_email_changed(old_address, new_address):
+    send(
+        old_address,
+        gettext("Fletchr: your email address was changed"),
+        gettext("Your Fletchr account now signs in with %(address)s instead of this address.\n\n") % {"address": new_address} + _not_you(),
+    )
+
+
+def send_method_linked(user, provider_name):
+    send(
+        user.email,
+        gettext("Fletchr: a new way to sign in"),
+        gettext("%(provider)s can now sign in to your Fletchr account.\n\n") % {"provider": provider_name} + _not_you(),
+    )
+
+
+def send_method_removed(user, provider_name):
+    send(
+        user.email,
+        gettext("Fletchr: a way to sign in was removed"),
+        gettext("%(provider)s can no longer sign in to your Fletchr account.\n\n") % {"provider": provider_name} + _not_you(),
+    )
+
+
+def send_password_set(user):
+    send(
+        user.email,
+        gettext("Fletchr: your account has a password now"),
+        gettext("Your Fletchr account can now also sign in with this email address and a password.\n\n") + _not_you(),
+    )
+

@@ -1,5 +1,6 @@
 """Sign in with a provider (Google, Apple). One verifier per provider turns a token into `Claims`;
-`sign_in` is the same for all of them (ADR 0005: accounts are separate, an unknown subject never signs in to an existing account)."""
+`sign_in` is the same for all of them: an unknown subject never signs in to an existing account (ADR 0005). Linking a provider to an account
+happens only while signed in, with a second proof (`link`, `unlink`, ADR 0013)."""
 
 import hashlib
 import hmac
@@ -192,11 +193,11 @@ def sign_in(provider, claims, invite_code="") -> tuple[User, bool]:
         return _existing(user)
     who = {"provider": PROVIDER_NAMES.get(provider, provider)}
     if not invite_code:
-        _refuse("no account", provider, claims, SocialError("no_account", gettext("There is no account for this %(provider)s sign-in yet. Register with your invite code.") % who, 403))
+        _refuse("no account", provider, claims, SocialError("no_account", gettext("There is no account for this %(provider)s sign-in yet. Register with your invite code, or sign in to your account and link %(provider)s in Settings.") % who, 403))
     if not claims.email or not claims.email_verified:
         _refuse("email not verified", provider, claims, SocialError("email_unverified", gettext("%(provider)s did not confirm your email address.") % who, 400))
     email = claims.email.strip().lower()
-    taken = SocialError("email_taken", gettext("This email address already has an account. Ask an admin to connect it with your %(provider)s sign-in.") % who, 409)
+    taken = SocialError("email_taken", gettext("This email address already has an account. Sign in the way you did before and link %(provider)s in Settings.") % who, 409)
     if User.objects.filter(email__iexact=email).exists():
         _refuse("email taken", provider, claims, taken)
     if full := access.accounts_full_message():
@@ -217,3 +218,32 @@ def sign_in(provider, claims, invite_code="") -> tuple[User, bool]:
             _refuse("email taken", provider, claims, taken)
         return _existing(winner)
     return user, True
+
+
+def link(user, provider, claims):
+    """Attach the identity of a fresh token to the signed-in account (the caller has checked the second proof). Never merges two accounts."""
+    who = {"provider": PROVIDER_NAMES.get(provider, provider)}
+    owner = _user_of(provider, claims.sub)
+    if owner is not None and owner.pk != user.pk:
+        _refuse("identity taken", provider, claims, SocialError("identity_taken", gettext("This %(provider)s sign-in belongs to another account.") % who, 409))
+    if user.social_identities.filter(provider=provider).exists():
+        raise SocialError("already_linked", gettext("%(provider)s is already linked to this account.") % who, 409)
+    try:
+        with transaction.atomic():
+            SocialIdentity.objects.create(user=user, provider=provider, subject=claims.sub)
+    except IntegrityError:  # the same subject or provider in a request at the same time
+        raise SocialError("identity_taken", gettext("This %(provider)s sign-in belongs to another account.") % who, 409)
+    logger.info("Sign-in method linked: %s %s to user %s", provider, claims.sub, user.pk)
+
+
+def unlink(user, provider):
+    """Take a provider off the account, unless it is the last way in. Apple's token is not revoked: the account stays (ADR 0013)."""
+    who = {"provider": PROVIDER_NAMES.get(provider, provider)}
+    with transaction.atomic():
+        deleted, _ = user.social_identities.filter(provider=provider).delete()
+        if not deleted:
+            raise SocialError("not_linked", gettext("%(provider)s is not linked to this account.") % who, 404)
+        # Checked after the delete, in the same transaction (the error rolls it back): two removals at once cannot both take the last ones.
+        if not user.has_usable_password() and not user.social_identities.exists():
+            raise SocialError("last_method", gettext("This is the last way to sign in to your account. Link another one first."), 409)
+    logger.info("Sign-in method removed: %s from user %s", provider, user.pk)

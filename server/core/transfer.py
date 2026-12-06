@@ -72,6 +72,7 @@ HANDLERS: dict[str, object] = {
     "push.Device.user": (IGNORE, "the source is deactivated and sends skip inactive users; the target registers its own phones"),
     "core.SocialIdentity.user": (IGNORE, "stays with the old account: its Google ID then points at a deactivated user and cannot sign in"),
     "core.PasswordReset.user": (IGNORE, "dead after the move"),
+    "core.EmailChange.user": (IGNORE, "dead after the move: a pending address of the old account"),
     "token_blacklist.OutstandingToken.user": (IGNORE, "the tokens are blacklisted"),
     "admin.LogEntry.user": (IGNORE, "history of the admin site"),
     "core.User.groups": (IGNORE, "set by the admin; staff cannot be transferred"),

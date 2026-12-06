@@ -1,6 +1,6 @@
 # Sign-in methods are separate accounts, no linking and no email matching
 
-status: accepted
+status: accepted, the "no linking" part superseded by [ADR 0013](0013-linking-sign-in-methods.md) (2026-12-06)
 date: 2026-10-28
 
 ## Context and Problem Statement
