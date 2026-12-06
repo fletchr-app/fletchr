@@ -26,6 +26,22 @@ appId: ${APP_ID}
       - tapOn: ${LANGUAGE}
 - waitForAnimationToEnd
 
+# Dark theme, set in the app as well: the Android emulator's night mode alone left the app light (iOS followed the device).
+# The list is on the same page, so the row is just above the language.
+- retry:
+    maxRetries: 3
+    commands:
+      - scrollUntilVisible:
+          element: "(Theme|Design).*"
+          centerElement: true
+      - waitForAnimationToEnd
+      - tapOn: "(Theme|Design).*"
+      - extendedWaitUntil:
+          visible: "Cancel|Abbrechen"
+          timeout: 10000
+      - tapOn: "Dark|Dunkel"
+- waitForAnimationToEnd
+
 # 1. A session with its group: the newest session of the coach with a place (the feed's first one).
 - tapOn: "Home|Start"
 - tapOn:
@@ -34,7 +50,6 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*WA 40 cm.*"
     timeout: 20000
-- scroll
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-01-session
 - runFlow: back.yaml
@@ -86,6 +101,9 @@ appId: ${APP_ID}
 - tapOn: "Actions|Aktionen"
 - tapOn: "(Notes|Notizen).*"
 - tapOn: "(FRAME|BILD|Frame|Bild) 120.*"
+# The frame loads from the server: the spinner keeps the screen moving, so this waits until it is gone (iOS took the picture too early).
+- waitForAnimationToEnd:
+    timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: ${SHOTS_LANG}-04-clip
 - runFlow: back.yaml
