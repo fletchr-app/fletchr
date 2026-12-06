@@ -1523,6 +1523,12 @@ export default {
     imprint: 'Imprint',
     contact: 'Contact',
   },
+  friendsDefault: {
+    title: 'Share with your friends?',
+    text: 'Only you and your coaches see your trainings and equipment. New archers now share them with their team and friends. Do the same for your new trainings and your equipment? Trainings you already have stay as they are. You can change this in Settings.',
+    yes: 'Make visible to friends',
+    no: 'Keep it',
+  },
   visibility: {
     me: 'Only me',
     coaches: 'Me and my coaches',

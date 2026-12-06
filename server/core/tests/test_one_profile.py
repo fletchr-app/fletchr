@@ -27,7 +27,7 @@ def bow(club, client_for):
 # --- the equipment level ---------------------------------------------------------------------------------------------
 
 
-def test_the_default_shows_the_equipment_to_coaches_only(club, client_for, bow):
+def test_the_coaches_level_shows_the_equipment_to_coaches_only(club, client_for, bow):
     me = club["archer1"]
     assert client_for(me).get("/api/me/").data["profile"]["equipment_visibility"] == "coaches"
     assert bows(client_for(club["coach"]), me) == [me.pk]

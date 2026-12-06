@@ -1527,6 +1527,12 @@ export default {
     imprint: 'Impressum',
     contact: 'Kontakt',
   },
+  friendsDefault: {
+    title: 'Mit Freunden teilen?',
+    text: 'Deine Trainings und Ausrüstung sehen nur du und deine Trainer. Neue Schützen teilen sie jetzt mit Team und Freunden. Für deine neuen Trainings und deine Ausrüstung auch? Trainings, die du schon hast, bleiben, wie sie sind. Du kannst das in den Einstellungen ändern.',
+    yes: 'Für Freunde sichtbar machen',
+    no: 'So lassen',
+  },
   visibility: {
     me: 'Nur ich',
     coaches: 'Ich und meine Trainer',

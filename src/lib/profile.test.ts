@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BOW_FIELDS } from './equipment-fields.ts';
-import { ageOn, currentGear, gearSummary, latestTiles, sectionLinks } from './profile.ts';
+import { ageOn, currentGear, gearSummary, latestTiles, offersFriendsDefault, sectionLinks } from './profile.ts';
 
 describe('currentGear', () => {
   it('takes the first active item of the device shape', () => {
@@ -86,5 +86,25 @@ describe('ageOn', () => {
     expect(ageOn('2000-06-15', new Date(2026, 5, 14))).toBe(25);
     expect(ageOn('2000-06-15', new Date(2026, 5, 15))).toBe(26);
     expect(ageOn(null, new Date())).toBeNull();
+  });
+});
+
+describe('offersFriendsDefault', () => {
+  const now = new Date(2026, 11, 6);
+  const old = { training_visibility: 'coaches', equipment_visibility: 'coaches' };
+
+  it('asks an adult or an archer of unknown age who kept both at coaches', () => {
+    expect(offersFriendsDefault({ ...old, date_of_birth: null }, now)).toBe(true);
+    expect(offersFriendsDefault({ ...old, date_of_birth: '1990-05-01' }, now)).toBe(true);
+    expect(offersFriendsDefault({ ...old, date_of_birth: '2008-12-06' }, now)).toBe(true);
+  });
+
+  it('never asks an archer under 18', () => {
+    expect(offersFriendsDefault({ ...old, date_of_birth: '2008-12-07' }, now)).toBe(false);
+  });
+
+  it('does not ask when either level was changed', () => {
+    expect(offersFriendsDefault({ ...old, training_visibility: 'me' }, now)).toBe(false);
+    expect(offersFriendsDefault({ ...old, equipment_visibility: 'team' }, now)).toBe(false);
   });
 });

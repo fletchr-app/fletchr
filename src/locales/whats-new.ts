@@ -5,6 +5,11 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.39.0',
+    en: ['New accounts share trainings and equipment with team and friends. Under 18 it stays with your coaches. Change it any time in Settings.'],
+    de: ['Neue Konten teilen Trainings und Ausrüstung mit Team und Freunden. Unter 18 bleibt es bei deinen Coaches. Ändern kannst du das jederzeit in den Einstellungen.'],
+  },
+  {
     version: '0.38.0',
     en: [
       'iPhone: notifications from your coaches and team, with the same switches as on Android (Settings, Notifications).',

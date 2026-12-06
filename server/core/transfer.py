@@ -82,7 +82,7 @@ HANDLERS: dict[str, object] = {
 }
 
 # Profile fields: copied from the source (the source wins), or left alone. A field in neither list fails the guard test.
-COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "bow_types", "gender", "draw_length", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "push_homework", "video_consent_at", "video_consent_by"]
+COPY_FIELDS = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "bow_types", "gender", "draw_length", "units", "training_visibility", "training_visibility_chosen", "visibility", "equipment_visibility", "equipment_visibility_chosen", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "push_homework", "video_consent_at", "video_consent_by"]
 SKIP_FIELDS = ["id", "user", "avatar", "avatar_updated_at", "media_quota_mb"]  # an admin sets the quota of the account, it does not move with the data; the avatar is a file: see FILE_FIELDS
 
 # Every FileField of the project and what happens to its file.

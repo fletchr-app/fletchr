@@ -272,6 +272,8 @@ class MeSerializer(serializers.ModelSerializer):
         rows = profile.pop("user", {}).get("affiliations")  # the source is `user.affiliations`
         for field, value in profile.items():
             setattr(instance.profile, field, value)
+            if field in ("training_visibility", "equipment_visibility"):
+                setattr(instance.profile, f"{field}_chosen", True)  # kept when a date of birth under 18 comes later
         instance.profile.save()
         if rows is not None:
             set_affiliations(instance, rows)

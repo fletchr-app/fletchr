@@ -93,6 +93,19 @@ export function ageOn(dateOfBirth: string | null | undefined, now: Date): number
   return now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? years - 1 : years;
 }
 
+/**
+ * Whether to suggest friends as the default for an existing archer (#232): both levels still at the old default
+ * `coaches`, and not under 18 (an unknown age counts as adult, as on the server). Remove a few releases after 0.39.
+ */
+export function offersFriendsDefault(
+  profile: { training_visibility?: string; equipment_visibility?: string; date_of_birth?: string | null },
+  now: Date,
+): boolean {
+  if (profile.training_visibility !== 'coaches' || profile.equipment_visibility !== 'coaches') return false;
+  const age = ageOn(profile.date_of_birth, now);
+  return age === null || age >= 18;
+}
+
 export function timeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
