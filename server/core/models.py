@@ -314,7 +314,10 @@ class SocialIdentity(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["provider", "subject"], name="one_account_per_identity")]
+        constraints = [
+            models.UniqueConstraint(fields=["provider", "subject"], name="one_account_per_identity"),
+            models.UniqueConstraint(fields=["user", "provider"], name="one_identity_per_provider"),  # ADR 0013
+        ]
 
     def __str__(self):
         return f"{self.provider} {self.subject} -> {self.user}"
@@ -330,6 +333,19 @@ class PasswordReset(models.Model):
 
     def __str__(self):
         return f"reset for {self.user} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class EmailChange(models.Model):
+    """A new address waiting for its code (ADR 0013): it becomes the login only once the code mailed to it is typed. Only a hash of the code is kept."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_changes")
+    new_email = models.EmailField()
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    attempts = models.PositiveSmallIntegerField(default=0, help_text="Wrong codes typed for this account since it was created")
+
+    def __str__(self):
+        return f"{self.user} -> {self.new_email} ({self.created_at:%Y-%m-%d %H:%M})"
 
 
 class Tombstone(models.Model):

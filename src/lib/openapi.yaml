@@ -2428,8 +2428,9 @@ paths:
   /api/me/email/:
     post:
       operationId: me_email_create
-      description: 'Set a new email address (it is the login name). Takes effect at
-        once: the server cannot send mail yet.'
+      description: |-
+        Ask for a new email address (it is the login name). A code goes to the new address; the address changes only with
+        `/api/me/email/confirm/` (ADR 0013). Answers 202 with `pending_email` set, or 200 when the address is the current one.
       tags:
       - me
       requestBody:
@@ -2443,6 +2444,40 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/EmailChangeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/me/email/confirm/:
+    post:
+      operationId: me_email_confirm_create
+      description: 'Type the code mailed to the new address: it becomes the login.
+        A notice goes to the old one.'
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailConfirmRequest'
         required: true
       security:
       - jwtAuth: []
@@ -2532,6 +2567,67 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/me/identities/:
+    post:
+      operationId: me_identities_create
+      description: 'Link Google or Apple to the signed-in account (ADR 0013): the
+        proof of the account plus a fresh token of the new provider.'
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkIdentityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LinkIdentityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LinkIdentityRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/me/identities/{provider}/remove/:
+    post:
+      operationId: me_identities_remove_create
+      description: Take Google or Apple off the account, unless it is the last way
+        in (`last_method`).
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveIdentityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RemoveIdentityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RemoveIdentityRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
   /api/me/password/:
     post:
       operationId: me_password_create
@@ -2559,6 +2655,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenPair'
+          description: ''
+  /api/me/password/set/:
+    post:
+      operationId: me_password_set_create
+      description: Give an account made with Google or Apple a password (ADR 0013).
+        The proof is a fresh token of a linked provider; the sessions stay.
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
           description: ''
   /api/me/social/:
     get:
@@ -7022,20 +7146,54 @@ components:
       - token
     EmailChangeRequest:
       type: object
-      description: 'Changing the login needs the current password, even when signed
-        in: a stolen phone must not be enough.'
+      description: My password, or for an account without one (made with Google or
+        Apple) a fresh token of a provider linked to it.
       properties:
-        current_password:
+        password:
           type: string
           writeOnly: true
-          minLength: 1
+        id_token:
+          type: string
+          writeOnly: true
+          description: Instead of the password, for an account that signs in with
+            Google or Apple
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/ProviderEnum'
+          description: |-
+            Who issued the id_token; google when left out
+
+            * `google` - google
+            * `apple` - apple
+        nonce:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token: the nonce of that sign-in'
+        authorization_code:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token when deleting the account: the one-time
+            code of that sign-in, so the server can revoke the Apple token'
         new_email:
           type: string
           format: email
           minLength: 1
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: Old name of `password`, sent by apps before 0.39
       required:
-      - current_password
       - new_email
+    EmailConfirmRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: The code mailed to the new address, with or without the dash
+      required:
+      - code
     End:
       type: object
       properties:
@@ -7433,8 +7591,8 @@ components:
           type: boolean
     ExportRequestRequest:
       type: object
-      description: 'The proof that it is me at the phone: my password, or for an account
-        without one (made with Google or Apple) a fresh token of that account.'
+      description: My password, or for an account without one (made with Google or
+        Apple) a fresh token of a provider linked to it.
       properties:
         password:
           type: string
@@ -7987,6 +8145,57 @@ components:
       required:
       - author_name
       - text
+    LinkIdentityRequest:
+      type: object
+      description: The proof of the account (password, or a fresh token of a provider
+        already on it) and the token of the one to link.
+      properties:
+        password:
+          type: string
+          writeOnly: true
+        id_token:
+          type: string
+          writeOnly: true
+          description: Instead of the password, for an account that signs in with
+            Google or Apple
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/ProviderEnum'
+          description: |-
+            Who issued the id_token; google when left out
+
+            * `google` - google
+            * `apple` - apple
+        nonce:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token: the nonce of that sign-in'
+        authorization_code:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token when deleting the account: the one-time
+            code of that sign-in, so the server can revoke the Apple token'
+        link:
+          $ref: '#/components/schemas/LinkTokenRequest'
+      required:
+      - link
+    LinkTokenRequest:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/ProviderEnum'
+        id_token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: A fresh token of the provider to link
+        nonce:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token: the nonce of that sign-in'
+      required:
+      - id_token
+      - provider
     Me:
       type: object
       properties:
@@ -8002,14 +8211,19 @@ components:
         has_password:
           type: boolean
           readOnly: true
-          description: 'False for an account made with Google or Apple: no password,
-            no email change'
+          description: False for an account made with Google or Apple until it sets
+            one (POST /api/me/password/set/)
         sign_in_providers:
           type: array
           items:
             type: string
           readOnly: true
           description: Providers (google, apple) that can sign in to this account
+        pending_email:
+          type: string
+          nullable: true
+          readOnly: true
+          description: A new address waiting for the code mailed to it, or null
         can_create_teams:
           type: boolean
           readOnly: true
@@ -8019,6 +8233,7 @@ components:
       - email
       - has_password
       - id
+      - pending_email
       - profile
       - sign_in_providers
     Media:
@@ -9534,6 +9749,36 @@ components:
         * `coaches` - coaches
         * `team` - team
         * `friends` - friends
+    RemoveIdentityRequest:
+      type: object
+      description: My password, or for an account without one (made with Google or
+        Apple) a fresh token of a provider linked to it.
+      properties:
+        password:
+          type: string
+          writeOnly: true
+        id_token:
+          type: string
+          writeOnly: true
+          description: Instead of the password, for an account that signs in with
+            Google or Apple
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/ProviderEnum'
+          description: |-
+            Who issued the id_token; google when left out
+
+            * `google` - google
+            * `apple` - apple
+        nonce:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token: the nonce of that sign-in'
+        authorization_code:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token when deleting the account: the one-time
+            code of that sign-in, so the server can revoke the Apple token'
     Ring:
       type: object
       properties:
@@ -10116,6 +10361,42 @@ components:
             * `everyone` - everyone
       required:
       - started_at
+    SetPasswordRequest:
+      type: object
+      description: My password, or for an account without one (made with Google or
+        Apple) a fresh token of a provider linked to it.
+      properties:
+        password:
+          type: string
+          writeOnly: true
+        id_token:
+          type: string
+          writeOnly: true
+          description: Instead of the password, for an account that signs in with
+            Google or Apple
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/ProviderEnum'
+          description: |-
+            Who issued the id_token; google when left out
+
+            * `google` - google
+            * `apple` - apple
+        nonce:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token: the nonce of that sign-in'
+        authorization_code:
+          type: string
+          writeOnly: true
+          description: 'With an Apple id_token when deleting the account: the one-time
+            code of that sign-in, so the server can revoke the Apple token'
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - new_password
     Setup:
       type: object
       properties:

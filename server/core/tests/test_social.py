@@ -163,12 +163,12 @@ def google_user(make_user):
     return user
 
 
-def test_change_password_and_email_are_refused_for_a_google_account(client_for, google_user):
+def test_changing_a_password_is_refused_for_a_google_account(client_for, google_user):
     c = client_for(google_user)
     res = c.post("/api/me/password/", {"current_password": "x", "new_password": "a-better-password-9"}, format="json")
     assert res.status_code == 400 and res.data["code"] == "password_not_set"
     res = c.post("/api/me/email/", {"current_password": "x", "new_email": "z@x.test"}, format="json")
-    assert res.status_code == 400 and res.data["code"] == "password_not_set"
+    assert res.status_code == 400 and "id_token" in res.data  # an email change takes a fresh Google token instead (ADR 0013)
     google_user.refresh_from_db()
     assert google_user.email == "g@gmail.test"
 
@@ -177,7 +177,7 @@ def test_a_hybrid_account_keeps_both(client_for, make_user):
     user = make_user("h@x.test")
     SocialIdentity.objects.create(user=user, provider="google", subject="sub-h")
     c = client_for(user)
-    assert c.post("/api/me/email/", {"current_password": PASSWORD, "new_email": "h2@x.test"}, format="json").status_code == 200
+    assert c.post("/api/me/email/", {"current_password": PASSWORD, "new_email": "h2@x.test"}, format="json").status_code == 202
     me = c.get("/api/me/").data
     assert me["has_password"] is True and me["sign_in_providers"] == ["google"]
 
