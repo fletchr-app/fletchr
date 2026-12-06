@@ -9,10 +9,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     en: [
       'New accounts share trainings and equipment with team and friends. Under 18 it stays with your coaches. Change it any time in Settings.',
       'Your competition class (DSB or World Archery) is on your profile, from your date of birth and details. Coaches can set another one for the season.',
+      'Settings, Sign-in: link email, Google and Apple to one account and sign in with any of them.',
     ],
     de: [
       'Neue Konten teilen Trainings und Ausrüstung mit Team und Freunden. Unter 18 bleibt es bei deinen Coaches. Ändern kannst du das jederzeit in den Einstellungen.',
       'Deine Wettkampfklasse (DSB oder World Archery) steht im Profil, aus Geburtsdatum und Wettkampfangaben. Coaches können für die Saison eine andere festlegen.',
+      'Einstellungen, Anmeldung: E-Mail, Google und Apple mit einem Konto verknüpfen und dich mit jedem davon anmelden.',
     ],
   },
   {
