@@ -51,10 +51,11 @@ Issue [#239](https://github.com/fletchr-app/fletchr/issues/239). Decision: [ADR 
 - [x] Browser coach tools: no linking there for now; check that their account page does not offer the immediate email change any more.
 - [ ] Phone test (Dev app against the dev server, Android): password account links Google, signs out, signs in with Google, removes Google. On the iPhone (TestFlight): link Apple to a password account and to a Google account (needs Google on iOS, stage C of the Apple plan).
 - [ ] What's new entry.
+- [ ] `MIN_APP_VERSION` to 0.39.0 (the first app with the code field), in a later release, once 0.39.0 has been on Play (closed track) and TestFlight for a few days. Not with this change: the server deploys at once, and apps on 0.38 would be asked to update before the new version can be downloaded (`specs/steering/releasing.md`). Until then old apps show "address changed" after an email change that waits for a code; the address stays as it was.
 
 ## Risks and open points
 
 - Each linked method is a full way in (ADR 0013, Consequences).
 - Mail to relay addresses depends on Apple's relay setup (Apple plan, setup step 3). Until then an Apple account with a hidden address gets no notices and no confirmation codes for its current address; the email change sends the code to the new address, so that still works.
 - Self-hosted servers without mail: the confirmation code is only in the log.
-- Old apps (0.38.0 and earlier) call `POST /api/me/email/` with `current_password` (still taken) and read `email` from the answer: they get the account with the old address and show "address changed", while the change waits for a code they have no field for. Nothing breaks, the address stays as it was. Raising `min_app_version` would fix the message but forces everyone to update; not done, Tim to decide.
+- Old apps (0.38.0 and earlier) call `POST /api/me/email/` with `current_password` (still taken) and read `email` from the answer: they get the account with the old address and show "address changed", while the change waits for a code they have no field for. Nothing breaks, the address stays as it was. `MIN_APP_VERSION` goes up in a later release (stage C).
