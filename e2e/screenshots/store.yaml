@@ -8,13 +8,14 @@ appId: ${APP_ID}
 - runFlow: sign-in.yaml
 
 # Language: the app's own setting, the same on iOS and Android.
-- tapOn: "Settings|Einstellungen"
-- scrollUntilVisible:
-    element: "(Language|Sprache).*"
-# On the CI runners the sheet sometimes did not open or closed again: wait for it explicitly and try again.
+# Right after the sign-in the app sometimes leaves Settings for the feed by itself and takes the language sheet with it:
+# the whole way (tab, list, sheet) is repeated until the language is chosen.
 - retry:
     maxRetries: 3
     commands:
+      - tapOn: "Settings|Einstellungen"
+      - scrollUntilVisible:
+          element: "(Language|Sprache).*"
       - tapOn: "(Language|Sprache).*"
       - extendedWaitUntil:
           visible: "Cancel|Abbrechen"
