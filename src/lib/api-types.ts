@@ -2074,6 +2074,31 @@ export interface paths {
         patch: operations["teams_members_partial_update"];
         trace?: never;
     };
+    "/api/teams/{team_id}/members/{user_id}/class/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The class of a team member for the current season (#230). The coaches of the team set another one for this
+         *     season, also for an archer with an account (the declaration goes through the club); it ends with the season.
+         */
+        get: operations["teams_members_class_retrieve"];
+        /**
+         * @description The class of a team member for the current season (#230). The coaches of the team set another one for this
+         *     season, also for an archer with an account (the declaration goes through the club); it ends with the season.
+         */
+        put: operations["teams_members_class_update"];
+        post?: never;
+        /** @description Back to the calculated class for this season. */
+        delete: operations["teams_members_class_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/membership/": {
         parameters: {
             query?: never;
@@ -2359,6 +2384,32 @@ export interface components {
             avatar_url: string;
             /** @description Details for competitions; for the archer themselves and the coaches of their teams, else null */
             details: components["schemas"]["Details"] | null;
+        };
+        /** @description The archer's class in the current season (#230), calculated or set by a coach for this season. */
+        ArcherClass: {
+            /**
+             * @description DSB for an archer with a DSB association, else World Archery
+             *
+             *     * `dsb` - dsb
+             *     * `wa` - wa
+             */
+            table: components["schemas"]["TableEnum"];
+            /** @description The year the season is named after; the DSB sport year 2027 starts on 01.10.2026 */
+            season: number;
+            /** @description Key of the class in the table */
+            key: string;
+            /** @description As the association writes it (German for DSB), with the gender if it is known */
+            name: string;
+            /** @description One per bow type the archer competes with */
+            bows: components["schemas"]["ClassBow"][];
+            /** @description The class calculated from the date of birth; null without one */
+            suggested_key: string | null;
+            /** @description A coach set the class for this season */
+            overridden: boolean;
+            /** @description Name of the coach who set it, null if not set or the coach's account is gone */
+            set_by: string | null;
+            /** Format: date-time */
+            set_at: string | null;
         };
         ArcherNameRequest: {
             name: string;
@@ -3000,6 +3051,20 @@ export interface components {
             /** Format: date-time */
             readonly expires_at: string;
         };
+        ClassBow: {
+            bow_type: components["schemas"]["BowTypeEnum"];
+            /** @description The class number for this bow type (DSB); null for WA, longbow, traditional and without a gender */
+            number: number | null;
+        };
+        ClassChoice: {
+            key: string;
+            /** @description Without the gender */
+            name: string;
+        };
+        ClassOverrideRequest: {
+            /** @description Key of a class of the archer's table (`classes` of GET .../class/) */
+            class_key: string;
+        };
         Club: {
             readonly id: number;
             readonly name: string;
@@ -3202,6 +3267,8 @@ export interface components {
              * @description The archer's draw length in inches
              */
             draw_length: string | null;
+            /** @description Null without a date of birth and without a class set by a coach */
+            archer_class: components["schemas"]["ArcherClass"] | null;
         };
         DeviceRequest: {
             /** @description The Firebase token of this phone (Android) or its APNs device token (iOS) */
@@ -3846,6 +3913,12 @@ export interface components {
             /** @description Details for competitions; only for the person themselves and the coaches of the team, else null */
             readonly details: components["schemas"]["Details"] | null;
         };
+        /** @description What a coach needs to change an archer's class: the class now and the classes of the table to choose from. */
+        MemberClass: {
+            archer_class: components["schemas"]["ArcherClass"] | null;
+            /** @description Youngest first */
+            classes: components["schemas"]["ClassChoice"][];
+        };
         MembershipSettings: {
             also_shoots?: boolean;
         };
@@ -4341,6 +4414,8 @@ export interface components {
              * @description My draw length in inches
              */
             draw_length?: string | null;
+            /** @description My class in the current season (#230); null without a date of birth and without a class a coach set */
+            readonly archer_class: components["schemas"]["ArcherClass"] | null;
         };
         ProfileRequest: {
             name?: string;
@@ -4968,6 +5043,12 @@ export interface components {
             volume: components["schemas"]["VolumeStats"];
             scores: components["schemas"]["ScoreStats"][];
         };
+        /**
+         * @description * `dsb` - dsb
+         *     * `wa` - wa
+         * @enum {string}
+         */
+        TableEnum: "dsb" | "wa";
         Team: {
             readonly id: number;
             name: string;
@@ -9385,6 +9466,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Member"];
                 };
+            };
+        };
+    };
+    teams_members_class_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberClass"];
+                };
+            };
+        };
+    };
+    teams_members_class_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassOverrideRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClassOverrideRequest"];
+                "multipart/form-data": components["schemas"]["ClassOverrideRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberClass"];
+                };
+            };
+        };
+    };
+    teams_members_class_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -166,6 +166,10 @@ def export_user_data(user) -> dict:
                 for a in user.affiliations.select_related("club")
             ],
             "clubs_created": [{"name": c.name, "town": c.town, "country": c.country, "confirmed": c.confirmed} for c in Club.objects.filter(created_by=user)],
+            "class_overrides": [
+                {"table": o.table, "season": o.season, "class": o.class_key, "set_at": o.set_at}
+                for o in user.class_overrides.order_by("season", "table")
+            ],
             "bow_types": profile.bow_types,
             "gender": profile.gender,
             "draw_length": profile.draw_length,

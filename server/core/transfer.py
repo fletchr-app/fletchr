@@ -27,6 +27,8 @@ IGNORE = "ignore"  # stays where it is, the reason is the value
 HANDLERS: dict[str, object] = {
     "core.Profile.user": SPECIAL,
     "core.Affiliation.user": SPECIAL,  # the source's list replaces the target's, like the profile fields: see _affiliations
+    "core.ClassOverride.user": SPECIAL,  # one per table and season, the source's wins: see _class_overrides
+    "core.ClassOverride.set_by": MOVE,
     "core.Club.created_by": MOVE,  # an unconfirmed club stays findable for the person who made it
     "core.TeamMember.user": SPECIAL,
     "core.Profile.video_consent_by": MOVE,
@@ -238,6 +240,18 @@ def _affiliations(source, target, report):
         report.moved["core.Affiliation.user"] = Affiliation.objects.filter(user=source).update(user=target)
 
 
+def _class_overrides(source, target, report):
+    """The source's classes for a season replace the target's of the same table and season (the source wins, as for the details)."""
+    from .models import ClassOverride
+
+    mine = ClassOverride.objects.filter(user=source)
+    for table, season in mine.values_list("table", "season"):
+        ClassOverride.objects.filter(user=target, table=table, season=season).delete()
+    count = mine.update(user=target)
+    if count:
+        report.moved["core.ClassOverride.user"] = count
+
+
 def _badges(source, target, report):
     """A badge the target has already is kept once (the target's award); the others move."""
     from badges.models import BadgeAward
@@ -312,6 +326,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         _memberships(source, target, report)
         _profile(source, target, report, dry_run)
         _affiliations(source, target, report)
+        _class_overrides(source, target, report)
         _thumbs(source, target, report)
         _badges(source, target, report)
         _friendships(source, target, report)

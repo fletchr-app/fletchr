@@ -226,6 +226,24 @@ class Affiliation(models.Model):
         return " ".join(str(p) for p in (self.association, self.club, self.licence_number) if p)
 
 
+class ClassOverride(models.Model):
+    """A class a coach set for an archer for one season (#230), instead of the one calculated (core/archer_class.py):
+    an archer who competes in an older class. It ends with the season. Seen like the details: the archer and their coaches."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="class_overrides")
+    table = models.CharField(max_length=10, help_text="Key of the table in shared/archer-classes.json")
+    season = models.PositiveSmallIntegerField(help_text="The year the season is named after (DSB sport year 2027 from 01.10.2026)")
+    class_key = models.CharField(max_length=20, help_text="Key of the class in the table")
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    set_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "table", "season"], name="one_class_per_table_and_season")]
+
+    def __str__(self):
+        return f"{self.table} {self.season} {self.class_key}"
+
+
 @receiver(post_delete, sender=Profile)
 def remove_avatar_file(sender, instance, **kwargs):
     """The file goes when the row goes, however it is deleted (account, team with managed profiles, admin)."""

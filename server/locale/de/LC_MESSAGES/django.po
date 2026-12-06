@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 15:33+0100\n"
+"POT-Creation-Date: 2026-12-06 17:07+0100\n"
 "PO-Revision-Date: 2026-10-23 10:29+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -398,7 +398,7 @@ msgstr "Du bist schon Mitglied dieses Teams"
 msgid "Only the archer can choose who sees this"
 msgstr "Nur der Schütze legt fest, wer das sieht"
 
-#: core/access.py:247 core/serializers.py:222
+#: core/access.py:247 core/serializers.py:260
 msgid "Not available yet"
 msgstr "Noch nicht verfügbar"
 
@@ -422,11 +422,11 @@ msgstr "Für ein Bild eines Schützen unter 18 braucht es die Einwilligung der E
 msgid "The picture is larger than 512 KB"
 msgstr "Das Bild ist größer als 512 KB"
 
-#: core/claims.py:72 core/claims.py:75 core/email_changes.py:56 core/resets.py:57 core/views.py:206
+#: core/claims.py:78 core/claims.py:81 core/email_changes.py:56 core/resets.py:57 core/views.py:208
 msgid "Invalid or expired code"
 msgstr "Ungültiger oder abgelaufener Code"
 
-#: core/claims.py:80
+#: core/claims.py:86
 msgid "You are a coach in this team. A profile of an archer can only be taken over by an archer."
 msgstr ""
 "Du bist in diesem Team Trainer. Das Profil eines Schützen kann nur von einem Schützen übernommen "
@@ -436,7 +436,7 @@ msgstr ""
 msgid "Too many requests. Try again in an hour."
 msgstr "Zu viele Anfragen. Versuche es in einer Stunde noch mal."
 
-#: core/email_changes.py:58 core/email_changes.py:67 core/serializers.py:583
+#: core/email_changes.py:58 core/email_changes.py:67 core/serializers.py:628
 msgid "This address is not available"
 msgstr "Diese Adresse ist nicht verfügbar"
 
@@ -589,7 +589,7 @@ msgstr ""
 "anmelden.\n"
 "\n"
 
-#: core/proof.py:32 core/serializers.py:558
+#: core/proof.py:32 core/serializers.py:603
 msgid "Wrong password"
 msgstr "Falsches Passwort"
 
@@ -631,7 +631,7 @@ msgstr "Höchstens %(n)s Verbände"
 msgid "The same association and club are listed twice"
 msgstr "Derselbe Verband mit demselben Verein steht zweimal in der Liste"
 
-#: core/serializers.py:116 core/views.py:569
+#: core/serializers.py:116 core/views.py:571
 msgid "Unknown club"
 msgstr "Unbekannter Verein"
 
@@ -643,35 +643,35 @@ msgstr "Unbekannte Bogenart"
 msgid "A bow type is listed twice"
 msgstr "Eine Bogenart steht zweimal in der Liste"
 
-#: core/serializers.py:209
+#: core/serializers.py:247
 msgid "Enter your name"
 msgstr "Gib deinen Namen ein"
 
-#: core/serializers.py:224
+#: core/serializers.py:262
 msgid "Archers under 18 cannot be found by people outside their teams"
 msgstr "Unter 18 kannst du nicht von Leuten außerhalb deiner Teams gefunden werden"
 
-#: core/serializers.py:290
+#: core/serializers.py:335
 msgid "An account with this email already exists"
 msgstr "Ein Konto mit dieser E-Mail-Adresse gibt es schon"
 
-#: core/serializers.py:324
+#: core/serializers.py:369
 msgid "A team needs a name"
 msgstr "Ein Team braucht einen Namen"
 
-#: core/serializers.py:344
+#: core/serializers.py:389
 msgid "Give a name, show_ranking or club_id"
 msgstr "Gib einen Namen, show_ranking oder club_id an"
 
-#: core/serializers.py:482 core/serializers.py:501
+#: core/serializers.py:527 core/serializers.py:546
 msgid "An archer needs a name"
 msgstr "Ein Schütze braucht einen Namen"
 
-#: core/serializers.py:568
+#: core/serializers.py:613
 msgid "Choose a different password"
 msgstr "Wähle ein anderes Passwort"
 
-#: core/social.py:58 core/views.py:429
+#: core/social.py:58 core/views.py:431
 #, python-format
 msgid "%(provider)s sign-in failed. Please try again."
 msgstr "Die Anmeldung mit %(provider)s ist fehlgeschlagen. Bitte versuche es noch einmal."
@@ -727,92 +727,104 @@ msgstr "%(provider)s ist nicht mit diesem Konto verbunden."
 msgid "This is the last way to sign in to your account. Link another one first."
 msgstr "Das ist die letzte Art, dich bei deinem Konto anzumelden. Verbinde zuerst eine andere."
 
-#: core/transfer.py:160
+#: core/transfer.py:162
 msgid "Source and target are the same account"
 msgstr "Quelle und Ziel sind dasselbe Konto"
 
-#: core/transfer.py:163
+#: core/transfer.py:165
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr "%(email)s ist ein Profil ohne Konto oder ein Admin der Seite"
 
-#: core/transfer.py:165
+#: core/transfer.py:167
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr "%(email)s ist deaktiviert"
 
-#: core/transfer.py:169
+#: core/transfer.py:171
 #, python-format
 msgid "%(email)s already has data (%(what)s). Only an account without data can receive one."
 msgstr "%(email)s hat schon Daten (%(what)s). Nur ein Konto ohne Daten kann eines übernehmen."
 
-#: core/transfer.py:188
+#: core/transfer.py:190
 #, python-format
 msgid "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one of them first."
 msgstr "Beide sind in %(team)s, mit verschiedenen Rollen (%(a)s und %(b)s). Ändere zuerst eine davon."
 
-#: core/views.py:256
+#: core/views.py:258
 msgid "No picture sent"
 msgstr "Es wurde kein Bild gesendet"
 
-#: core/views.py:307
+#: core/views.py:309
 msgid "This account signs in with Google or Apple and has no password."
 msgstr "Dieses Konto meldet sich mit Google oder Apple an und hat kein Passwort."
 
-#: core/views.py:472
+#: core/views.py:474
 msgid "This account has a password already. Change it instead."
 msgstr "Dieses Konto hat schon ein Passwort. Ändere es stattdessen."
 
-#: core/views.py:496
+#: core/views.py:498
 msgid "Creating teams is not open on this server yet. Ask its operator."
 msgstr "Auf diesem Server können noch nicht alle Teams anlegen. Frag den Betreiber."
 
-#: core/views.py:500
+#: core/views.py:502
 #, python-format
 msgid "You already manage %(n)s teams"
 msgstr "Du verwaltest schon %(n)s Teams"
 
-#: core/views.py:549
+#: core/views.py:551
 msgid "Only team admins can delete the team"
 msgstr "Nur Team-Admins können das Team löschen"
 
-#: core/views.py:561 core/views.py:585
+#: core/views.py:563 core/views.py:587
 msgid "Only team admins can change the team"
 msgstr "Nur Team-Admins können das Team ändern"
 
-#: core/views.py:625
+#: core/views.py:627
 msgid "Only team admins can change roles"
 msgstr "Nur Team-Admins können Rollen ändern"
 
-#: core/views.py:631 core/views.py:651
+#: core/views.py:633 core/views.py:653
 msgid "A team needs at least one admin"
 msgstr "Ein Team braucht mindestens einen Admin"
 
-#: core/views.py:642
+#: core/views.py:644
 msgid "Only team admins can remove members"
 msgstr "Nur Team-Admins können Mitglieder entfernen"
 
-#: core/views.py:647
+#: core/views.py:649
 msgid "An archer without an account is not removed but deleted, with their sessions"
 msgstr "Ein Schütze ohne Konto wird nicht entfernt, sondern mit seinen Einheiten gelöscht"
 
-#: core/views.py:662 core/views.py:682
+#: core/views.py:665
+msgid "Only coaches can change the class"
+msgstr "Nur Trainer können die Klasse ändern"
+
+#: core/views.py:689
+msgid "Unknown class"
+msgstr "Unbekannte Klasse"
+
+#: core/views.py:692
+msgid "The classes of this season are not known yet"
+msgstr "Die Klassen dieser Saison sind noch nicht bekannt"
+
+#: core/views.py:714 core/views.py:734
 msgid "Only team admins can manage invites"
 msgstr "Nur Team-Admins können Einladungen verwalten"
 
-#: core/views.py:690
+#: core/views.py:742
 msgid "Only coaches can manage the archers of a team"
 msgstr "Nur Trainer können die Schützen eines Teams verwalten"
 
-#: core/views.py:827
+#: core/views.py:879
 msgid "Only coaches can choose this: archers' sessions are always visible to their coaches"
 msgstr "Nur Trainer können das wählen: Die Trainings von Schützen sind für ihre Trainer immer sichtbar"
 
-#: core/views.py:839
+#: core/views.py:891
 msgid "You are the only admin. Make someone else an admin first, or delete the team."
 msgstr "Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin oder lösche das Team."
 
-#: core/views.py:851
+#: core/views.py:903
 msgid "This account no longer exists"
 msgstr "Dieses Konto gibt es nicht mehr"
 

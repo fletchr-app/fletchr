@@ -1,6 +1,6 @@
 # Archer class
 
-Status: planned
+Status: stage A (server) implemented 2026-12-06, app planned
 Date: 2026-12-06
 
 Issue [#230](https://github.com/fletchr-app/fletchr/issues/230). Uses the details of [2026-12-02-archer-details.md](2026-12-02-archer-details.md) (#228): affiliations, bow types, gender, date of birth. Tournaments with their own class lists stay with #173.
@@ -17,7 +17,7 @@ Issue [#230](https://github.com/fletchr-app/fletchr/issues/230). Uses the detail
 Proposed by Claude, taken over by Tim:
 
 - The class goes into `details` (`details_of`, `core/serializers.py`), so it follows the rule of #228: the archer and the coaches of their teams, nobody else. Coaches do not see the date of birth of an archer with an account today; the class shows them an age range ("Jugend" is 15 to 17). Accepted as the price of the override.
-- No class without a date of birth or without a gender (the tables know male and female only), and none below the youngest class (DSB: under 11). The coach's override still works there.
+- No class without a date of birth, and none below the youngest class (DSB: under 11). The coach's override still works there. Built differently: without a gender the age class is shown with its name for both ("Herren/Damen", "U18") and without numbers, since the age class does not depend on the gender; to confirm with Tim.
 - One age class per archer and season, combined with each bow type in `bow_types`: "Jugend m, 30 / 230" for recurve and barebow. Longbow and traditional get the age class without a number (the DSB table of part 6 has no numbers for them; *to check* in the table PDF).
 - The class is computed on the server only: coaches do not get the date of birth, so the app cannot compute it for them, and one place keeps the rules.
 - Class names stay as the association writes them (German for DSB, English for WA), in both app languages.
@@ -28,13 +28,13 @@ Proposed by Claude, taken over by Tim:
 
 ## Stage A: server
 
-- [ ] `shared/archer-classes.json` (version, a comment with the sources): per table `key` (`dsb`, `wa`), `season_start` (month, day), `seasons` (first and last year it is valid for), `bow_offsets` (DSB: recurve 0, compound 100, barebow 200; WA none) and `classes` (key, name, number for male and female, min and max age, either open). DSB from part 6, table for 2026-2028 (as of 04.11.2025); WA from Book 2, 4.2 (version 2026-01-27).
-- [ ] `core/archer_class.py`: `table_for(affiliations)`, `season_of(table, day)`, `suggest(profile, affiliations, day)` returning the season, the table, the age class and per bow type the number. A season outside the table's `seasons` gives no class (the table needs an update, logged once).
-- [ ] `ClassOverride(user, table, season, class_key, set_by, set_at)`, unique per user, table and season. Migration. Moved by `transfer_account`, in the export, deleted with the account; on claim taken over where the account has none for that season.
-- [ ] `details_of` adds `archer_class`: `{table, season, class_key, name, numbers: {bow_type: number}, suggested_key, overridden_by}` or null.
-- [ ] `PUT /api/teams/<id>/members/<user_id>/class/` and `DELETE` for the current season, coaches of the team only. Throttle like the other member edits.
-- [ ] Tests: each DSB class at its limits, the season change on October 1 (DSB) and January 1 (WA), DSB over WA, no class without date of birth or gender, under 11, bow offsets, longbow without number, override for the season only and gone the next season, override by a non-coach refused, who sees `archer_class`.
-- [ ] OpenAPI and `npm run types:api`.
+- [x] `shared/archer-classes.json` (version, a comment with the sources): per table `key` (`dsb`, `wa`), `season_start` (month, day), `seasons` (first and last year it is valid for), `bow_offsets` (DSB: recurve 0, compound 100, barebow 200; WA none) and `classes` (key, name, number for male and female, min and max age, either open). DSB from part 6, table for 2026-2028 (as of 04.11.2025); WA from Book 2, 4.2 (version 2026-01-27).
+- [x] `core/archer_class.py`: `table_for(affiliations)`, `season_of(table, day)`, `suggest(profile, affiliations, day)` returning the season, the table, the age class and per bow type the number. A season outside the table's `seasons` gives no class (the table needs an update, logged once).
+- [x] `ClassOverride(user, table, season, class_key, set_by, set_at)`, unique per user, table and season. Migration. Moved by `transfer_account`, in the export, deleted with the account; on claim taken over where the account has none for that season.
+- [x] `details_of` adds `archer_class`: `{table, season, key, name, bows: [{bow_type, number}], suggested_key, overridden, set_by, set_at}` or null. The own profile (`/api/me/`) has it too.
+- [x] `PUT /api/teams/<id>/members/<user_id>/class/` and `DELETE` for the current season, coaches of the team only; `GET` gives the class and the classes of the table to choose from. No throttle (the other member edits have none).
+- [x] Tests: each DSB class at its limits, the season change on October 1 (DSB) and January 1 (WA), DSB over WA, no class without date of birth or gender, under 11, bow offsets, longbow without number, override for the season only and gone the next season, override by a non-coach refused, who sees `archer_class`.
+- [x] OpenAPI and `npm run types:api`.
 
 ## Stage B: app and browser
 

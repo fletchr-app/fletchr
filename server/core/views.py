@@ -27,10 +27,10 @@ from media.files import serve
 from push import apns, fcm
 from push.models import Device
 
-from . import access, avatar, claims, clubs, email_changes, mail, resets, social
+from . import access, archer_class, avatar, claims, clubs, email_changes, mail, resets, social
 from .proof import fresh_claims
 from .serializers import avatar_url
-from .models import COACH_ROLES, ClaimCode, Club, Invite, Role, Team, TeamMember, User, display_name, normalize_code
+from .models import COACH_ROLES, ClaimCode, ClassOverride, Club, Invite, Role, Team, TeamMember, User, display_name, normalize_code
 from .serializers import (
     ArcherNameSerializer,
     ManagedArcherSerializer,
@@ -51,6 +51,8 @@ from .serializers import (
     TokenPairSerializer,
     InviteSerializer,
     MemberSerializer,
+    MemberClassSerializer,
+    ClassOverrideSerializer,
     RosterMemberSerializer,
     MembershipSettingsSerializer,
     MeSerializer,
@@ -651,6 +653,56 @@ class MemberDetailView(APIView):
             raise ValidationError(gettext("A team needs at least one admin"))
         member.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MemberClassView(APIView):
+    """The class of a team member for the current season (#230). The coaches of the team set another one for this
+    season, also for an archer with an account (the declaration goes through the club); it ends with the season."""
+
+    def _member(self, request, team_id, user_id):
+        team = get_my_team(request, team_id)
+        if not access.is_coach_in(request.user, team):
+            raise PermissionDenied(gettext("Only coaches can change the class"))
+        member = get_object_or_404(TeamMember.objects.select_related("user__profile"), team=team, user_id=user_id)
+        return member.user
+
+    def _answer(self, user):
+        table = archer_class.table_for(a.association for a in user.affiliations.all())
+        return Response(
+            MemberClassSerializer(
+                {"archer_class": archer_class.current(user), "classes": [{"key": c["key"], "name": c["name"]} for c in table["classes"]]}
+            ).data
+        )
+
+    @extend_schema(responses=MemberClassSerializer)
+    def get(self, request, team_id, user_id):
+        return self._answer(self._member(request, team_id, user_id))
+
+    @extend_schema(request=ClassOverrideSerializer, responses=MemberClassSerializer)
+    def put(self, request, team_id, user_id):
+        user = self._member(request, team_id, user_id)
+        serializer = ClassOverrideSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        table = archer_class.table_for(a.association for a in user.affiliations.all())
+        key = serializer.validated_data["class_key"]
+        if archer_class.find(table, key) is None:
+            raise ValidationError({"class_key": gettext("Unknown class")})
+        season = archer_class.season_of(table, timezone.localdate())
+        if not archer_class.is_valid_for(table, season):
+            raise ValidationError(gettext("The classes of this season are not known yet"))
+        ClassOverride.objects.update_or_create(
+            user=user, table=table["key"], season=season, defaults={"class_key": key, "set_by": request.user, "set_at": timezone.now()}
+        )
+        logger.info("User %s set class %s %s %s for %s", request.user.pk, table["key"], season, key, user.pk)
+        return self._answer(user)
+
+    @extend_schema(responses=MemberClassSerializer)
+    def delete(self, request, team_id, user_id):
+        """Back to the calculated class for this season."""
+        user = self._member(request, team_id, user_id)
+        table = archer_class.table_for(a.association for a in user.affiliations.all())
+        ClassOverride.objects.filter(user=user, table=table["key"], season=archer_class.season_of(table, timezone.localdate())).delete()
+        return self._answer(user)
 
 
 class InviteListCreateView(generics.ListCreateAPIView):
