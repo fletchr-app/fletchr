@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { emailFormError, newPasswordError, passwordFormError } from './account.ts';
+import { emailAddressError, newPasswordError, passwordFormError } from './account.ts';
 
 test('a password change needs the current password, a long enough new one, twice, and different', () => {
   assert.equal(passwordFormError('old-password', 'new-password-1', 'new-password-1'), null);
@@ -11,12 +11,11 @@ test('a password change needs the current password, a long enough new one, twice
   assert.equal(passwordFormError('same-password', 'same-password', 'same-password')!.key, 'account.errors.sameAsOld');
 });
 
-test('an email change needs the password and a different, plausible address', () => {
-  assert.equal(emailFormError('pw', 'new@x.test', 'old@x.test'), null);
-  assert.equal(emailFormError('pw', ' New@X.test ', 'old@x.test'), null);
-  assert.equal(emailFormError('', 'new@x.test', 'old@x.test')!.key, 'account.errors.currentRequired');
-  assert.equal(emailFormError('pw', 'nope', 'old@x.test')!.key, 'account.errors.emailInvalid');
-  assert.equal(emailFormError('pw', 'OLD@x.test', 'old@x.test')!.key, 'account.errors.emailSame');
+test('an email change needs a different, plausible address', () => {
+  assert.equal(emailAddressError('new@x.test', 'old@x.test'), null);
+  assert.equal(emailAddressError(' New@X.test ', 'old@x.test'), null);
+  assert.equal(emailAddressError('nope', 'old@x.test')!.key, 'account.errors.emailInvalid');
+  assert.equal(emailAddressError('OLD@x.test', 'old@x.test')!.key, 'account.errors.emailSame');
 });
 
 test('a reset needs a long enough new password, typed twice', () => {

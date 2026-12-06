@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onIonViewWillEnter } from '@ionic/vue'
+import { alertController, onIonViewWillEnter } from '@ionic/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -10,7 +10,7 @@ import FormField from '@/components/FormField.vue'
 import { useAuth } from '@/composables/useAuth'
 import type { Proof } from '@/composables/useProof'
 import type { components } from '@/lib/api-types'
-import { emailAddressError, emailFormError, newPasswordError, passwordFormError } from '@/lib/account'
+import { emailAddressError, newPasswordError, passwordFormError } from '@/lib/account'
 import { errorMessage } from '@/lib/errors'
 import type { SocialProvider } from '@/lib/proof-provider'
 import { isRelayAddress, proofProviderHere, providerRows } from '@/lib/sign-in-methods'
@@ -88,9 +88,28 @@ async function tokenOf(provider: SocialProvider): Promise<{ id_token: string; no
   }
 }
 
-/** The proof of the account: the password typed, or the sheet of a linked provider. Null when the person cancels a sheet. */
-async function accountProof(password: string): Promise<Proof | null> {
-  if (me.value.has_password) return { password }
+/** The current password from a dialog, so the page needs no password field per section; null when the person cancels. */
+async function askPassword(): Promise<string | null> {
+  const alert = await alertController.create({
+    header: t('account.passwordPrompt'),
+    inputs: [{ name: 'password', type: 'password', placeholder: t('account.currentPassword'), attributes: { autocomplete: 'current-password' } }],
+    buttons: [
+      { text: t('common.cancel'), role: 'cancel' },
+      // An empty field keeps the dialog open.
+      { text: t('account.confirm'), role: 'confirm', handler: (values: { password: string }) => !!values.password },
+    ],
+  })
+  await alert.present()
+  const { role, data } = await alert.onDidDismiss<{ values: { password: string } }>()
+  return role === 'confirm' && data?.values.password ? data.values.password : null
+}
+
+/** The proof of the account: the password from the dialog, or the sheet of a linked provider. Null when the person cancels either. */
+async function accountProof(): Promise<Proof | null> {
+  if (me.value.has_password) {
+    const password = await askPassword()
+    return password === null ? null : { password }
+  }
   const provider = proofProvider.value
   if (!provider) return null
   const token = await tokenOf(provider)
@@ -100,49 +119,43 @@ async function accountProof(password: string): Promise<Proof | null> {
 
 // --- ways in -----------------------------------------------------------------------------------------
 
-const methodsPassword = ref('')
 const proofHint = computed(() => (proofProvider.value ? t('account.methods.confirmWith', { provider: NAMES[proofProvider.value] }) : ''))
 
 const link = (provider: SocialProvider) =>
   run('methods', async () => {
-    if (me.value.has_password && !methodsPassword.value) return t('account.errors.currentRequired')
-    const proof = await accountProof(methodsPassword.value)
+    const proof = await accountProof()
     if (!proof) return CANCELLED
     const token = await tokenOf(provider)
     if (!token) return CANCELLED
     const { data, error } = await api.POST('/api/me/identities/', { body: { ...proof, link: { provider, ...token } } })
     if (!data) return errorMessage(error)
     take(data)
-    methodsPassword.value = ''
     return null
   }, t('account.methods.linked', { provider: NAMES[provider] }))
 
 const remove = (provider: SocialProvider) =>
   run('methods', async () => {
-    if (me.value.has_password && !methodsPassword.value) return t('account.errors.currentRequired')
-    const proof = await accountProof(methodsPassword.value)
+    const proof = await accountProof()
     if (!proof) return CANCELLED
     const { data, error } = await api.POST('/api/me/identities/{provider}/remove/', { params: { path: { provider } }, body: proof })
     if (!data) return errorMessage(error)
     take(data)
-    methodsPassword.value = ''
     return null
   }, t('account.methods.removed', { provider: NAMES[provider] }))
 
 // --- email -------------------------------------------------------------------------------------------
 
 const newEmail = ref('')
-const emailPassword = ref('')
 const changeEmail = () =>
   run('email', async () => {
-    const problem = me.value.has_password ? emailFormError(emailPassword.value, newEmail.value, me.value.email) : emailAddressError(newEmail.value, me.value.email)
+    const problem = emailAddressError(newEmail.value, me.value.email)
     if (problem) return t(problem.key, problem.params ?? {})
-    const proof = await accountProof(emailPassword.value)
+    const proof = await accountProof()
     if (!proof) return CANCELLED
     const { data, error } = await api.POST('/api/me/email/', { body: { ...proof, new_email: newEmail.value.trim() } })
     if (!data) return errorMessage(error)
     take(data)
-    newEmail.value = emailPassword.value = ''
+    newEmail.value = ''
     return null
   }, t('account.codeSent'))
 
@@ -179,7 +192,7 @@ const setPassword = () =>
   run('password', async () => {
     const problem = newPasswordError(newPassword.value, repeatPassword.value)
     if (problem) return t(problem.key, problem.params ?? {})
-    const proof = await accountProof('')
+    const proof = await accountProof()
     if (!proof) return CANCELLED
     const { data, error } = await api.POST('/api/me/password/set/', { body: { ...proof, new_password: newPassword.value } })
     if (!data) return errorMessage(error)
@@ -200,14 +213,7 @@ const setPassword = () =>
         <AppButton v-if="row.canLink" secondary :busy="sections.methods.value.busy" @click="link(row.provider)">{{ $t('account.methods.link') }}</AppButton>
         <AppButton v-if="row.canRemove" secondary :busy="sections.methods.value.busy" @click="remove(row.provider)">{{ $t('account.methods.remove') }}</AppButton>
       </div>
-      <FormField
-        v-if="me.has_password && rows.some((r) => r.canLink || r.canRemove)"
-        v-model="methodsPassword"
-        :label="$t('account.currentPassword')"
-        type="password"
-        autocomplete="current-password"
-      />
-      <div v-else-if="proofHint" class="muted">{{ proofHint }}</div>
+      <div v-if="!me.has_password && proofHint" class="muted">{{ proofHint }}</div>
       <div v-if="cannotProve" class="muted">{{ $t('account.methods.noProofHere') }}</div>
       <ErrorText :message="sections.methods.value.error" />
       <div v-if="sections.methods.value.done" class="fw-semibold">{{ sections.methods.value.done }}</div>
@@ -219,9 +225,8 @@ const setPassword = () =>
         <FormField v-model="emailCode" :label="$t('account.code')" autocomplete="one-time-code" @enter="confirmEmail" />
         <AppButton :busy="sections.email.value.busy" @click="confirmEmail">{{ $t('account.confirmEmail') }}</AppButton>
       </template>
-      <FormField v-model="newEmail" :label="$t('account.newEmail')" type="email" inputmode="email" autocomplete="email" />
-      <FormField v-if="me.has_password" v-model="emailPassword" :label="$t('account.currentPassword')" type="password" autocomplete="current-password" @enter="changeEmail" />
-      <div v-else-if="proofHint" class="muted">{{ proofHint }}</div>
+      <FormField v-model="newEmail" :label="$t('account.newEmail')" type="email" inputmode="email" autocomplete="email" @enter="changeEmail" />
+      <div v-if="!me.has_password && proofHint" class="muted">{{ proofHint }}</div>
       <ErrorText :message="sections.email.value.error" />
       <div v-if="sections.email.value.done" class="fw-semibold">{{ sections.email.value.done }}</div>
       <AppButton v-if="!cannotProve" :busy="sections.email.value.busy" @click="changeEmail">{{ $t('account.changeEmail') }}</AppButton>

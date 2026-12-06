@@ -939,6 +939,8 @@ export default {
     signInWith: 'You sign in with {email}.',
     newEmail: 'New email address',
     currentPassword: 'Your current password',
+    passwordPrompt: 'Confirm with your password',
+    confirm: 'Confirm',
     changeEmail: 'Change email address',
     emailChanged: 'Your sign-in address is changed.',
     codeSent: 'We sent a code to the new address.',

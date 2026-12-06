@@ -943,6 +943,8 @@ export default {
     signInWith: 'Du meldest dich mit {email} an.',
     newEmail: 'Neue E-Mail-Adresse',
     currentPassword: 'Dein aktuelles Passwort',
+    passwordPrompt: 'Mit deinem Passwort bestätigen',
+    confirm: 'Bestätigen',
     changeEmail: 'E-Mail-Adresse ändern',
     emailChanged: 'Deine Anmelde-Adresse wurde geändert.',
     codeSent: 'Wir haben einen Code an die neue Adresse geschickt.',
