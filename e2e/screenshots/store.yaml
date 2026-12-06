@@ -14,8 +14,11 @@ appId: ${APP_ID}
     maxRetries: 3
     commands:
       - tapOn: "Settings|Einstellungen"
+      # Centered and settled before the tap: a row at the bottom edge was tapped on the tab bar (iOS, German list is longer).
       - scrollUntilVisible:
           element: "(Language|Sprache).*"
+          centerElement: true
+      - waitForAnimationToEnd
       - tapOn: "(Language|Sprache).*"
       - extendedWaitUntil:
           visible: "Cancel|Abbrechen"
