@@ -27,9 +27,10 @@ from media.files import serve
 from push import apns, fcm
 from push.models import Device
 
-from . import access, avatar, claims, clubs, mail, resets, social
+from . import access, archer_class, avatar, claims, clubs, email_changes, mail, resets, social
+from .proof import fresh_claims
 from .serializers import avatar_url
-from .models import COACH_ROLES, ClaimCode, Club, Invite, Role, Team, TeamMember, User, display_name, normalize_code
+from .models import COACH_ROLES, ClaimCode, ClassOverride, Club, Invite, Role, Team, TeamMember, User, display_name, normalize_code
 from .serializers import (
     ArcherNameSerializer,
     ManagedArcherSerializer,
@@ -38,6 +39,10 @@ from .serializers import (
     ClaimCodeSerializer,
     CodePreviewSerializer,
     EmailChangeSerializer,
+    EmailConfirmSerializer,
+    LinkIdentitySerializer,
+    RemoveIdentitySerializer,
+    SetPasswordSerializer,
     AppleSignInSerializer,
     GoogleSignInSerializer,
     PasswordChangeSerializer,
@@ -46,6 +51,8 @@ from .serializers import (
     TokenPairSerializer,
     InviteSerializer,
     MemberSerializer,
+    MemberClassSerializer,
+    ClassOverrideSerializer,
     RosterMemberSerializer,
     MembershipSettingsSerializer,
     MeSerializer,
@@ -297,7 +304,7 @@ class PasswordNotSet(APIException):
 
 
 def refuse_without_password(user):
-    """An account made with Google has no password and no email of its own to change."""
+    """An account made with Google or Apple has no password to change until it sets one (`SetPasswordView`)."""
     if not user.has_usable_password():
         raise PasswordNotSet({"code": "password_not_set", "detail": gettext("This account signs in with Google or Apple and has no password.")})
 
@@ -362,19 +369,114 @@ class PasswordResetConfirmView(APIView):
 
 
 class ChangeEmailView(APIView):
-    """Set a new email address (it is the login name). Takes effect at once: the server cannot send mail yet."""
+    """Ask for a new email address (it is the login name). A code goes to the new address; the address changes only with
+    `/api/me/email/confirm/` (ADR 0013). Answers 202 with `pending_email` set, or 200 when the address is the current one."""
 
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "sensitive"
 
-    @extend_schema(request=EmailChangeSerializer, responses=MeSerializer)
+    @extend_schema(request=EmailChangeSerializer, responses={200: MeSerializer, 202: MeSerializer})
     def post(self, request):
-        refuse_without_password(request.user)
         serializer = EmailChangeSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = request.user
-        user.email = serializer.validated_data["new_email"]
-        user.save(update_fields=["email"])
+        new_email = serializer.validated_data["new_email"]
+        if new_email == user.email.lower():
+            user.email_changes.all().delete()
+            return Response(MeSerializer(user).data)
+        try:
+            email_changes.request_change(user, new_email)
+        except email_changes.EmailChangeError as e:
+            raise ValidationError({e.field: [e.message]})
+        return Response(MeSerializer(user).data, status=status.HTTP_202_ACCEPTED)
+
+
+class ConfirmEmailView(APIView):
+    """Type the code mailed to the new address: it becomes the login. A notice goes to the old one."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "email_confirm"
+
+    @extend_schema(request=EmailConfirmSerializer, responses=MeSerializer)
+    def post(self, request):
+        serializer = EmailConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            email_changes.confirm_change(request.user, serializer.validated_data["code"])
+        except email_changes.EmailChangeError as e:
+            raise ValidationError({e.field: [e.message]})
+        return Response(MeSerializer(request.user).data)
+
+
+def social_error(e):
+    return Response({"code": e.code, "detail": e.message}, status=e.status)
+
+
+class IdentityListView(APIView):
+    """Link Google or Apple to the signed-in account (ADR 0013): the proof of the account plus a fresh token of the new provider."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "sensitive"
+
+    @extend_schema(request=LinkIdentitySerializer, responses=MeSerializer)
+    def post(self, request):
+        serializer = LinkIdentitySerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        link = serializer.validated_data["link"]
+        provider = link["provider"]
+        if not social.enabled(provider):
+            raise Http404()  # this server does not offer the provider
+        claims = fresh_claims(provider, link["id_token"], link.get("nonce", ""))
+        if claims is None:
+            return social_error(social.SocialError("invalid_token", gettext("%(provider)s sign-in failed. Please try again.") % {"provider": social.PROVIDER_NAMES[provider]}, 401))
+        try:
+            social.link(request.user, provider, claims)
+        except social.SocialError as e:
+            return social_error(e)
+        mail.send_method_linked(request.user, social.PROVIDER_NAMES[provider])
+        return Response(MeSerializer(request.user).data)
+
+
+class IdentityRemoveView(APIView):
+    """Take Google or Apple off the account, unless it is the last way in (`last_method`)."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "sensitive"
+
+    @extend_schema(request=RemoveIdentitySerializer, responses=MeSerializer)
+    def post(self, request, provider):
+        if provider not in social.PROVIDER_NAMES:
+            raise Http404()
+        serializer = RemoveIdentitySerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        try:
+            social.unlink(request.user, provider)
+        except social.SocialError as e:
+            return social_error(e)
+        mail.send_method_removed(request.user, social.PROVIDER_NAMES[provider])
+        return Response(MeSerializer(request.user).data)
+
+
+class PasswordSetError(APIException):
+    status_code = 400
+
+
+class SetPasswordView(APIView):
+    """Give an account made with Google or Apple a password (ADR 0013). The proof is a fresh token of a linked provider; the sessions stay."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "sensitive"
+
+    @extend_schema(request=SetPasswordSerializer, responses=MeSerializer)
+    def post(self, request):
+        user = request.user
+        if user.has_usable_password():
+            raise PasswordSetError({"code": "password_set", "detail": gettext("This account has a password already. Change it instead.")})
+        serializer = SetPasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        mail.send_password_set(user)
         return Response(MeSerializer(user).data)
 
 
@@ -551,6 +653,56 @@ class MemberDetailView(APIView):
             raise ValidationError(gettext("A team needs at least one admin"))
         member.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MemberClassView(APIView):
+    """The class of a team member for the current season (#230). The coaches of the team set another one for this
+    season, also for an archer with an account (the declaration goes through the club); it ends with the season."""
+
+    def _member(self, request, team_id, user_id):
+        team = get_my_team(request, team_id)
+        if not access.is_coach_in(request.user, team):
+            raise PermissionDenied(gettext("Only coaches can change the class"))
+        member = get_object_or_404(TeamMember.objects.select_related("user__profile"), team=team, user_id=user_id)
+        return member.user
+
+    def _answer(self, user):
+        table = archer_class.table_for(a.association for a in user.affiliations.all())
+        return Response(
+            MemberClassSerializer(
+                {"archer_class": archer_class.current(user), "classes": [{"key": c["key"], "name": c["name"]} for c in table["classes"]]}
+            ).data
+        )
+
+    @extend_schema(responses=MemberClassSerializer)
+    def get(self, request, team_id, user_id):
+        return self._answer(self._member(request, team_id, user_id))
+
+    @extend_schema(request=ClassOverrideSerializer, responses=MemberClassSerializer)
+    def put(self, request, team_id, user_id):
+        user = self._member(request, team_id, user_id)
+        serializer = ClassOverrideSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        table = archer_class.table_for(a.association for a in user.affiliations.all())
+        key = serializer.validated_data["class_key"]
+        if archer_class.find(table, key) is None:
+            raise ValidationError({"class_key": gettext("Unknown class")})
+        season = archer_class.season_of(table, timezone.localdate())
+        if not archer_class.is_valid_for(table, season):
+            raise ValidationError(gettext("The classes of this season are not known yet"))
+        ClassOverride.objects.update_or_create(
+            user=user, table=table["key"], season=season, defaults={"class_key": key, "set_by": request.user, "set_at": timezone.now()}
+        )
+        logger.info("User %s set class %s %s %s for %s", request.user.pk, table["key"], season, key, user.pk)
+        return self._answer(user)
+
+    @extend_schema(responses=MemberClassSerializer)
+    def delete(self, request, team_id, user_id):
+        """Back to the calculated class for this season."""
+        user = self._member(request, team_id, user_id)
+        table = archer_class.table_for(a.association for a in user.affiliations.all())
+        ClassOverride.objects.filter(user=user, table=table["key"], season=archer_class.season_of(table, timezone.localdate())).delete()
+        return self._answer(user)
 
 
 class InviteListCreateView(generics.ListCreateAPIView):

@@ -54,6 +54,12 @@ def _take_details(profile, user):
     for i, row in enumerate(rows):
         row.user, row.position = user, start + i
         row.save(update_fields=["user", "position"])
+    # Classes the coaches set for a season, unless the account has one for that table and season; the rest goes with the profile.
+    have = set(user.class_overrides.values_list("table", "season"))
+    for override in profile.class_overrides.all():
+        if (override.table, override.season) not in have:
+            override.user = user
+            override.save(update_fields=["user"])
 
 
 @transaction.atomic

@@ -1,0 +1,153 @@
+name: Store screenshots
+
+# Screenshots for the App Store (6.9 inch iPhone) and Google Play (phone, 2:1), English and German, dark theme. Both jobs sign in to
+# the review demo account on production and only open screens (e2e/screenshots/store.yaml); the plan is stage 2 of
+# specs/plans/2026-12-04-app-store-listing.md. Tim uploads the PNGs by hand.
+#
+# Manual start only. Never add a push or pull_request trigger: the jobs get the demo account's password, and the repository is public.
+# Secrets: DEMO_EMAIL, DEMO_PASSWORD. Maestro's own output records the typed text, so only the PNGs are kept (see the scripts).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-screenshots
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: 2.13.0
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+
+      - name: Build the web app against production and sync it into ios/
+        env:
+          VITE_SERVER_URL: https://app.fletchr.de
+        run: |
+          npm run build-only
+          npx cap sync ios
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tail -n 40
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Screenshots
+        env:
+          APP: ${{ runner.temp }}/derived/Build/Products/Debug-iphonesimulator/App.app
+          DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          OUT: ${{ runner.temp }}/shots
+          DEBUG_OUT: ${{ runner.temp }}/debug
+          # The runner is slow: Maestro's XCTest driver missed the default start timeout (milliseconds).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
+        run: |
+          [ -n "$DEMO_EMAIL" ] && [ -n "$DEMO_PASSWORD" ] || { echo "::error::set the secrets DEMO_EMAIL and DEMO_PASSWORD"; exit 1; }
+          e2e/screenshots/ios.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: error
+
+      # Only when the flow failed: the UI tree and a screenshot of the failing screen (demo data only, no command log).
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-debug
+          path: ${{ runner.temp }}/debug
+          if-no-files-found: ignore
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+
+      # The default https scheme: production allows https://localhost only (not CAP_ANDROID_SCHEME=http).
+      - name: Build the web app against production and the debug APK
+        env:
+          VITE_SERVER_URL: https://app.fletchr.de
+        run: |
+          npm run build-only
+          npx cap sync android
+          cd android && ./gradlew assembleDebug --no-daemon
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # The emulator needs KVM, which the runner has but does not open to the user.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Pinned to a commit SHA (v2.38.0) because the step gets the demo password. Update it by hand after reading the diff.
+      # The action runs each line of `script` on its own, so the work is in one script.
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          OUT: ${{ runner.temp }}/shots
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: adb install -r android/app/build/outputs/apk/debug/app-debug.apk && e2e/screenshots/android.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: error

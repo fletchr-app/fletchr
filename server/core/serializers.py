@@ -12,7 +12,9 @@ from badges.serializers import HeldBadgeSerializer, held_by
 from equipment.models import BowFields
 
 from .friends import is_minor
-from . import access, associations, audience, clubs
+from . import access, archer_class, associations, audience, clubs, social
+from .email_changes import CHANGE_LIFETIME
+from .proof import PasswordProofMixin
 from .avatar import sign_link
 from .models import COACH_ROLES, MAX_AFFILIATIONS, Affiliation, ClaimCode, Club, Invite, Profile, Role, Team, TeamMember, User, display_name
 
@@ -135,6 +137,41 @@ def set_affiliations(user, rows):
 DETAIL_FIELDS = ["affiliations", "bow_types", "gender", "draw_length"]
 
 
+class ClassBowSerializer(serializers.Serializer):
+    bow_type = serializers.ChoiceField(choices=BowFields.Type.choices)
+    number = serializers.IntegerField(allow_null=True, help_text="The class number for this bow type (DSB); null for WA, longbow, traditional and without a gender")
+
+
+class ArcherClassSerializer(serializers.Serializer):
+    """The archer's class in the current season (#230), calculated or set by a coach for this season."""
+
+    table = serializers.ChoiceField(choices=["dsb", "wa"], help_text="DSB for an archer with a DSB association, else World Archery")
+    season = serializers.IntegerField(help_text="The year the season is named after; the DSB sport year 2027 starts on 01.10.2026")
+    key = serializers.CharField(help_text="Key of the class in the table")
+    name = serializers.CharField(help_text="As the association writes it (German for DSB), with the gender if it is known")
+    bows = ClassBowSerializer(many=True, help_text="One per bow type the archer competes with")
+    suggested_key = serializers.CharField(allow_null=True, help_text="The class calculated from the date of birth; null without one")
+    overridden = serializers.BooleanField(help_text="A coach set the class for this season")
+    set_by = serializers.CharField(allow_null=True, help_text="Name of the coach who set it, null if not set or the coach's account is gone")
+    set_at = serializers.DateTimeField(allow_null=True)
+
+
+class ClassOverrideSerializer(serializers.Serializer):
+    class_key = serializers.CharField(max_length=20, help_text="Key of a class of the archer's table (`classes` of GET .../class/)")
+
+
+class ClassChoiceSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    name = serializers.CharField(help_text="Without the gender")
+
+
+class MemberClassSerializer(serializers.Serializer):
+    """What a coach needs to change an archer's class: the class now and the classes of the table to choose from."""
+
+    archer_class = ArcherClassSerializer(allow_null=True)
+    classes = ClassChoiceSerializer(many=True, help_text="Youngest first")
+
+
 class DetailsSerializer(serializers.Serializer):
     """The details as they are read by somebody else (members list, archer screen); empty for who may not see them."""
 
@@ -142,6 +179,7 @@ class DetailsSerializer(serializers.Serializer):
     bow_types = serializers.ListField(child=serializers.ChoiceField(choices=BowFields.Type.choices), help_text="Bow types competed with")
     gender = serializers.ChoiceField(choices=Profile.Gender.choices, allow_blank=True, help_text="Empty: not given")
     draw_length = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True, help_text="The archer's draw length in inches")
+    archer_class = ArcherClassSerializer(allow_null=True, help_text="Null without a date of birth and without a class set by a coach")
 
 
 def details_of(user, context=None) -> dict:
@@ -152,6 +190,7 @@ def details_of(user, context=None) -> dict:
         "bow_types": profile.bow_types,
         "gender": profile.gender,
         "draw_length": profile.draw_length,
+        "archer_class": archer_class.current(user),
     }, context=context or {}).data
 
 
@@ -173,6 +212,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     video_allowed = serializers.BooleanField(read_only=True, help_text="False for an archer under 18 whose parents' consent is not on record")
     avatar_allowed = serializers.BooleanField(read_only=True, help_text="False for an archer under 18 whose parents' consent is not on record")
     avatar_url = serializers.SerializerMethodField(help_text="Empty without a picture; opens for an hour, fetch again for a new link")
+    archer_class = serializers.SerializerMethodField(help_text="My class in the current season (#230); null without a date of birth and without a class a coach set")
     media_used_bytes = serializers.IntegerField(read_only=True, help_text="Photos and videos this person uploaded (the file and its preview)")
     media_quota_bytes = serializers.IntegerField(read_only=True, help_text="How much they may upload; new uploads are refused above it")
     affiliations = AffiliationSerializer(
@@ -184,7 +224,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Profile
-        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "push_homework", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes", *DETAIL_FIELDS]
+        fields = ["name", "dominant_hand", "dominant_eye", "date_of_birth", "units", "training_visibility", "visibility", "equipment_visibility", "push_notes", "push_evaluations", "push_team", "push_thumbs", "push_comments", "push_friends", "push_badges", "push_homework", "video_allowed", "avatar_allowed", "avatar_url", "media_used_bytes", "media_quota_bytes", *DETAIL_FIELDS, "archer_class"]
         extra_kwargs = {
             "gender": {"help_text": "`male`, `female`, empty: not given. Only I and the coaches of my teams see it, as all the details for competitions"},
             "draw_length": {"help_text": "My draw length in inches"},
@@ -222,6 +262,11 @@ class ProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(gettext("Archers under 18 cannot be found by people outside their teams"))
         return value
 
+    @extend_schema_field(ArcherClassSerializer(allow_null=True))
+    def get_archer_class(self, profile):
+        found = archer_class.current(profile.user)
+        return found and ArcherClassSerializer(found).data
+
     def get_avatar_url(self, profile) -> str:
         request = self.context.get("request")
         if request is None or not profile.avatar or not profile.avatar_allowed:
@@ -241,13 +286,14 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 class MeSerializer(serializers.ModelSerializer):
     profile = ProfileSerializer()
-    has_password = serializers.SerializerMethodField(help_text="False for an account made with Google or Apple: no password, no email change")
+    has_password = serializers.SerializerMethodField(help_text="False for an account made with Google or Apple until it sets one (POST /api/me/password/set/)")
     sign_in_providers = serializers.SerializerMethodField(help_text="Providers (google, apple) that can sign in to this account")
+    pending_email = serializers.SerializerMethodField(help_text="A new address waiting for the code mailed to it, or null")
     can_create_teams = serializers.SerializerMethodField(help_text="Whether this account may create a team on this server")
 
     class Meta:
         model = User
-        fields = ["id", "email", "profile", "has_password", "sign_in_providers", "can_create_teams"]
+        fields = ["id", "email", "profile", "has_password", "sign_in_providers", "pending_email", "can_create_teams"]
         read_only_fields = ["id", "email"]
 
     def get_has_password(self, user) -> bool:
@@ -255,6 +301,10 @@ class MeSerializer(serializers.ModelSerializer):
 
     def get_sign_in_providers(self, user) -> list[str]:
         return sorted(user.social_identities.values_list("provider", flat=True))
+
+    def get_pending_email(self, user) -> str | None:
+        change = user.email_changes.filter(created_at__gt=timezone.now() - CHANGE_LIFETIME).order_by("-created_at").first()
+        return change.new_email if change else None
 
     def get_can_create_teams(self, user) -> bool:
         return access.can_create_teams(user)
@@ -265,6 +315,8 @@ class MeSerializer(serializers.ModelSerializer):
         rows = profile.pop("user", {}).get("affiliations")  # the source is `user.affiliations`
         for field, value in profile.items():
             setattr(instance.profile, field, value)
+            if field in ("training_visibility", "equipment_visibility"):
+                setattr(instance.profile, f"{field}_chosen", True)  # kept when a date of birth under 18 comes later
         instance.profile.save()
         if rows is not None:
             set_affiliations(instance, rows)
@@ -566,13 +618,50 @@ class PasswordChangeSerializer(CurrentPasswordMixin):
         return value
 
 
-class EmailChangeSerializer(CurrentPasswordMixin):
+class EmailChangeSerializer(PasswordProofMixin):
     new_email = serializers.EmailField()
+    current_password = serializers.CharField(write_only=True, required=False, help_text="Old name of `password`, sent by apps before 0.39")
 
     def validate_new_email(self, value):
         value = value.strip().lower()
         if User.objects.filter(email__iexact=value).exclude(pk=self.context["request"].user.pk).exists():
             raise serializers.ValidationError(gettext("This address is not available"))
+        return value
+
+    def validate(self, attrs):
+        if "current_password" in attrs and not attrs.get("password"):
+            attrs["password"] = attrs.pop("current_password")
+        return super().validate(attrs)
+
+
+class EmailConfirmSerializer(serializers.Serializer):
+    code = serializers.CharField(help_text="The code mailed to the new address, with or without the dash")
+
+
+class LinkTokenSerializer(serializers.Serializer):
+    provider = serializers.ChoiceField(choices=[social.GOOGLE, social.APPLE])
+    id_token = serializers.CharField(write_only=True, help_text="A fresh token of the provider to link")
+    nonce = serializers.CharField(write_only=True, required=False, allow_blank=True, help_text="With an Apple id_token: the nonce of that sign-in")
+
+
+class LinkIdentitySerializer(PasswordProofMixin):
+    """The proof of the account (password, or a fresh token of a provider already on it) and the token of the one to link."""
+
+    link = LinkTokenSerializer()
+
+
+class RemoveIdentitySerializer(PasswordProofMixin):
+    pass
+
+
+class SetPasswordSerializer(PasswordProofMixin):
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value):
+        try:
+            validate_password(value, self.context["request"].user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(list(e.messages))
         return value
 
 

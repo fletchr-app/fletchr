@@ -29,7 +29,7 @@ const emit = defineEmits<{ close: []; removeAttached: []; added: []; changed: []
 </script>
 
 <template>
-  <IonModal :is-open="open" :initial-breakpoint="mode === 'add' ? 0.27 : 0.7" :breakpoints="mode === 'add' ? [0, 0.27, 1] : [0, 0.7, 1]" @did-dismiss="emit('close')">
+  <IonModal :is-open="open" :class="{ 'auto-height': mode === 'add' }" :initial-breakpoint="mode === 'add' ? 1 : 0.7" :breakpoints="mode === 'add' ? [0, 1] : [0, 0.7, 1]" @did-dismiss="emit('close')">
     <div class="screen sheet">
       <h2 class="h5 m-0">{{ title }}</h2>
       <ErrorText :message="error" />

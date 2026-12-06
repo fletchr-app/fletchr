@@ -57,7 +57,9 @@ def client_for():
 
 @pytest.fixture
 def club(make_user, join):
-    """Team A: one admin, one coach, two archers. Team B: its own admin and archer."""
+    """Team A: one admin, one coach, two archers. Team B: its own admin and archer. They all share training and
+    equipment with their coaches only (the default before #232), so the access tests start from the narrowest shared
+    level; tests of the default itself make their own user."""
     a = Team.objects.create(name="Team A")
     b = Team.objects.create(name="Team B")
     people = {
@@ -68,6 +70,9 @@ def club(make_user, join):
         "b_admin": make_user("admin@b.test"),
         "b_archer": make_user("archer@b.test"),
     }
+    for user in people.values():
+        user.profile.training_visibility = user.profile.equipment_visibility = "coaches"
+        user.profile.save()
     join(people["admin"], a, Role.ADMIN)
     join(people["coach"], a, Role.COACH)
     join(people["archer1"], a, Role.ARCHER)

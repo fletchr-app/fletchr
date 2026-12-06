@@ -1,0 +1,27 @@
+# Signs in to the review demo account (EMAIL and PASSWORD come from the environment, never from this repo).
+# The app starts in the device's language, so the labels are matched in English and German.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Settings|Einstellungen"
+    timeout: 90000
+- tapOn: "Settings|Einstellungen"
+- tapOn: "Sign in or register|Anmelden oder registrieren"
+- tapOn: "Email|E-Mail"
+- inputText: ${EMAIL}
+- tapOn: "Password|Passwort"
+- inputText: ${PASSWORD}
+# Enter in the password field submits the form; tapping the button failed on iOS (keyboard or selector).
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Team"
+    timeout: 60000
+# The app still jumps to the feed after the sign-in and would close a sheet opened meanwhile (the language list in store.yaml).
+- extendedWaitUntil:
+    visible: "Anna Trainer.*"
+    timeout: 60000
+- waitForAnimationToEnd

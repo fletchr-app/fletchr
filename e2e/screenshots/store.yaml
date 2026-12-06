@@ -1,0 +1,125 @@
+# Store screenshots: signs in to the review demo account on production, picks the language and takes one picture per screen.
+# Only opens screens, never saves anything. Run by .github/workflows/store-screenshots.yml, see specs/plans/2026-12-04-app-store-listing.md (stage 2).
+#
+# Environment: APP_ID, EMAIL, PASSWORD, LANGUAGE ("English" or "Deutsch", as in the app's language list), SHOTS_LANG ("en" or "de", for the file names).
+# Labels are matched in both languages ("English|German"); the data (names, places, the one video of the archer) comes from the demo account.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+
+# Language: the app's own setting, the same on iOS and Android.
+# Right after the sign-in the app sometimes leaves Settings for the feed by itself and takes the language sheet with it:
+# the whole way (tab, list, sheet) is repeated until the language is chosen.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: "Settings|Einstellungen"
+      # Centered and settled before the tap: a row at the bottom edge was tapped on the tab bar (iOS, German list is longer).
+      - scrollUntilVisible:
+          element: "(Language|Sprache).*"
+          centerElement: true
+      - waitForAnimationToEnd
+      - tapOn: "(Language|Sprache).*"
+      - extendedWaitUntil:
+          visible: "Cancel|Abbrechen"
+          timeout: 10000
+      - tapOn: ${LANGUAGE}
+- waitForAnimationToEnd
+
+# Dark theme, set in the app as well: the Android emulator's night mode alone left the app light (iOS followed the device).
+# The list is on the same page, so the row is just above the language.
+- retry:
+    maxRetries: 3
+    commands:
+      - scrollUntilVisible:
+          element: "(Theme|Design).*"
+          centerElement: true
+      - waitForAnimationToEnd
+      - tapOn: "(Theme|Design).*"
+      - extendedWaitUntil:
+          visible: "Cancel|Abbrechen"
+          timeout: 10000
+      - tapOn: "Dark|Dunkel"
+- waitForAnimationToEnd
+
+# 1. A session with its group: the newest session of the coach with a place (the feed's first one).
+- tapOn: "Home|Start"
+- tapOn:
+    text: "Anna Trainer.*Sports hall.*"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*WA 40 cm.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-01-session
+- runFlow: back.yaml
+
+# 2. Statistics.
+- tapOn: "Statistics|Statistik"
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-02-statistics
+
+# 7. Heatmap.
+- scrollUntilVisible:
+    element: "Where the arrows land|Wo die Pfeile landen"
+- tapOn: "Where the arrows land|Wo die Pfeile landen"
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-07-heatmap
+- runFlow: back.yaml
+
+# 3. The team's schedule.
+- tapOn: "Team"
+# "Show all" sits level with its heading, so pick it by order: the first one on the team page is the schedule's.
+- tapOn:
+    text: "Show all|Alle anzeigen"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-03-schedule
+- runFlow: back.yaml
+
+# 5. The archer's page, seen by the coach.
+- tapOn:
+    text: "Jonas Beispiel.*"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-05-archer
+
+# 6. The newest evaluation.
+- scrollUntilVisible:
+    element: ".*Anna Trainer · Ø.*"
+- tapOn:
+    text: ".*Anna Trainer · Ø.*"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-06-evaluation
+- runFlow: back.yaml
+
+# 4. The clip with the coach's note on its last frame: the video tile among the archer's latest photos (the demo data has one).
+- scrollUntilVisible:
+    element: "Video"
+- tapOn: "Video"
+- tapOn: "Actions|Aktionen"
+- tapOn: "(Notes|Notizen).*"
+- tapOn: "(FRAME|BILD|Frame|Bild) 120.*"
+# The frame loads from the server: the spinner keeps the screen moving, so this waits until it is gone (iOS took the picture too early).
+- waitForAnimationToEnd:
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-04-clip
+- runFlow: back.yaml
+- runFlow: back.yaml
+
+# 8. Equipment and 9. the training list, from the own page.
+- tapOn: "You|Du"
+# By order again: achievements, competitions, equipment, latest training.
+- tapOn:
+    text: "Show all|Alle anzeigen"
+    index: 2
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-08-equipment
+- runFlow: back.yaml
+- tapOn:
+    text: "Show all|Alle anzeigen"
+    index: 3
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS_LANG}-09-training

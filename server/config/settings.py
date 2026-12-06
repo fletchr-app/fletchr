@@ -267,7 +267,7 @@ REST_FRAMEWORK = {
     # Deny by default; endpoints that should be public opt out explicitly.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
-    "DEFAULT_THROTTLE_RATES": {"invite": "20/hour", "sensitive": "5/hour", "team_create": "5/hour", "reset_request": "5/hour", "reset_confirm": "10/hour", "avatar": "30/hour", "social": "10/min", "comment": "30/hour", "friend_request": "30/day", "club_create": "20/day"},
+    "DEFAULT_THROTTLE_RATES": {"invite": "20/hour", "sensitive": "5/hour", "team_create": "5/hour", "reset_request": "5/hour", "reset_confirm": "10/hour", "email_confirm": "10/hour", "avatar": "30/hour", "social": "10/min", "comment": "30/hour", "friend_request": "30/day", "club_create": "20/day"},
     # Behind nginx every request comes from the proxy's address, so the limits would be shared by everybody:
     # with one proxy, the client is the last address in X-Forwarded-For (the one nginx adds, never the one the client sends).
     # Without a proxy, 0 makes Django ignore X-Forwarded-For (unset, DRF would trust any value a client sends).
@@ -313,7 +313,7 @@ MIN_APP_VERSION = "0.1.0"
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Fletchr API",
-    "VERSION": "0.38.0",
+    "VERSION": "0.39.0",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "HandEnum": "core.models.Profile.Hand",

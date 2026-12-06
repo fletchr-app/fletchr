@@ -4,7 +4,7 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 (`status: implemented`), not deleted.
 
 - [roles-and-access.md](roles-and-access.md): roles, teams, claim codes, data export and deletion, access control.
-- [accounts.md](accounts.md): sign-in methods (email, Google), accounts without a password, admin attach, Google Cloud setup.
+- [accounts.md](accounts.md): sign-in methods (email, Google, Apple), linking them in Settings, email change by code, accounts without a password, admin attach, Google Cloud setup.
 - [data-model.md](data-model.md): Django models and what each stores.
 - [screens.md](screens.md): archer and coach screens.
 - [arrow-plotting.md](arrow-plotting.md): end-by-end plotting on the face, built-in faces, scoring rules.
@@ -34,3 +34,4 @@ Living architecture/design docs, one per feature or subsystem. Kept around after
 - [checklists-and-badges.md](checklists-and-badges.md): club checklists ticked by coaches (sections, tick/choice/value items, PDF, offline ticking) and badges with icon and colour (#178, #194). **implemented**
 - [homework.md](homework.md): exercises a coach gives archers, once or x times a week, ticked off by the archer, also offline (#177). **implemented**
 - [web-coach-tools.md](web-coach-tools.md): coach tools in the browser on app.fletchr.de, a second Vite entry, refresh token in an HttpOnly cookie, checklists (editor, assign to many, grid read only), evaluations (form editor, team table, archer history) and badges (editor, award to many, who has which, take back), team statistics, the checklist PDF, members (table, roles, invites, archers without an account typed or pasted as a list), the schedule (month with a panel, one-offs, weekly trainings, training page read only), coach notes and homework (#196, #203, #194, #206, #209, #205, #204, #207, #177). **implemented**
+- [archer-class.md](archer-class.md): the class for the season calculated from date of birth, gender, bow types and association (DSB or World Archery, tables in `shared/archer-classes.json`), DSB sport year from October 1, a coach's class for one season (#230). **implemented**

@@ -85,6 +85,8 @@ export type ProfileData = {
   details: Details | null
   /** Where the details are changed: your own profile, or a profile without an account its coach keeps; none otherwise. */
   detailsTo?: string
+  /** The team in which the viewer coaches the archer, for changing their class (#230); none for yourself and anyone else. */
+  classTeam?: number
   /** Their clubs (#229), for whoever sees their name; the details hold them too, with association and licence number. */
   clubs: RowClub[]
   sessions: SessionRow[]
@@ -225,6 +227,7 @@ export function usePersonProfile(id: number, fallbackName = ''): ProfileData {
     archer,
     details: computed(() => (archer.value?.details as Details | null | undefined) ?? null),
     detailsTo: computed(() => (archer.value?.managed && archer.value.team_id ? `/archers/${id}/details` : undefined)),
+    classTeam: computed(() => archer.value?.team_id ?? undefined),
     clubs: computed<RowClub[]>(() => answer.value?.clubs ?? []),
     sessions: computed(() => (coach.value ? sessions.rows.value : card.value ? [card.value] : [])),
     sessionsLoading: computed(() => (coach.value ? sessions.loading.value : cards.loading.value) && !latest.value),
@@ -366,7 +369,7 @@ export function useOwnProfile(): ProfileData {
     archer: null,
     details: computed<Details | null>(() => {
       const p = profile.data.value?.profile
-      return p ? { affiliations: (p.affiliations ?? []).map((r) => ({ association: r.association, club: r.club, licence_number: r.licence_number ?? '' })), bow_types: p.bow_types ?? [], gender: (p.gender ?? '') as Details['gender'], draw_length: p.draw_length ?? null } : null
+      return p ? { affiliations: (p.affiliations ?? []).map((r) => ({ association: r.association, club: r.club, licence_number: r.licence_number ?? '' })), bow_types: p.bow_types ?? [], gender: (p.gender ?? '') as Details['gender'], draw_length: p.draw_length ?? null, archer_class: p.archer_class ?? null } : null
     }),
     detailsTo: computed(() => (me.value === null ? undefined : '/profile')),
     clubs: computed<RowClub[]>(() => {

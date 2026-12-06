@@ -21,9 +21,8 @@ export function newPasswordError(next: string, repeat: string): Problem | null {
   return null;
 }
 
-/** What is wrong with an email change form, or null when it can be sent. */
-export function emailFormError(current: string, next: string, currentEmail: string): Problem | null {
-  if (!current) return { key: 'account.errors.currentRequired' };
+/** What is wrong with a new address, or null (the proof is asked for when the button is tapped). */
+export function emailAddressError(next: string, currentEmail: string): Problem | null {
   const address = next.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return { key: 'account.errors.emailInvalid' };
   if (address.toLowerCase() === currentEmail.toLowerCase()) return { key: 'account.errors.emailSame' };

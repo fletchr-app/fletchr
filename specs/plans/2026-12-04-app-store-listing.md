@@ -8,7 +8,7 @@ Part of stage 3 of [2026-12-04-ios-build.md](2026-12-04-ios-build.md). The Googl
 ## Decisions (2026-12-04, with Tim)
 
 - **iPhone only.** `TARGETED_DEVICE_FAMILY = "1,2"` becomes `1` in both configurations of `ios/App/App.xcodeproj/project.pbxproj`. No iPad screenshots, no iPad layout to check. Needs a new build (patch tag) before the first review submission.
-- **Screenshots from the CI simulator**, no Mac. The existing `ios-build.yml` boots a simulator and takes two bare screenshots; it grows into a job that runs the app against a test server with demo data and takes one picture per screen.
+- **Screenshots from the CI simulator**, no Mac. A separate workflow runs the app on a 6.9 inch simulator, signed in to the review demo account on production, and takes one picture per screen (decided 2026-12-05, replaces the earlier idea of a test server with `seed_demo`). Dark theme, like the Play screenshots.
 - **Demo account for Apple's review: a fixed account on production** (`app.fletchr.de`), e-mail and password, in the review notes only (not in this repo).
 - **Registration as on Android** (decided 2026-12-04): by invite code, local mode without one. No way for coaches to start a team in the app for the store release. The review notes say so (stage 4).
 - **Copyright line**: `2026 Tim-Oliver Husser` (year and owner, no "@", no "©"; Apple's field gives an example **[check]**). The owner must match the name of the developer account.
@@ -36,16 +36,57 @@ Internal testing is limited to people with a role in the App Store Connect team 
 
 ## Stage 2: screenshots in CI
 
-Apple requires the 6.9 inch iPhone set (1320 x 2868 px, or 1290 x 2796) and scales it down for smaller phones; 6.5 inch only if no 6.9 inch is given **[check the current size table]**. Up to 10 per language. Plan:
+Apple requires the 6.9 inch iPhone set (1320 x 2868 px, or 1290 x 2796) and scales it down for smaller phones; 6.5 inch only if no 6.9 inch is given **[check the current size table]**. Up to 10 per language; the first three show in search results, so the order matters.
 
-- [ ] A workflow `ios-screenshots.yml`, `workflow_dispatch` only (not on every push, it takes a runner and a server): macOS runner, simulator "iPhone 17 Pro Max" (or whatever the image offers at 6.9 inch), light theme, English and German in turn (simulator language via `xcrun simctl spawn booted defaults write -g AppleLanguages`, or the app's own language setting in local storage).
-- [ ] A **test server** for the simulator: the Docker stack from `deploy/` does not run on the macOS runner. Options: (a) run the Django server directly on the runner (`uv run`, SQLite or Postgres from brew) with a management command that creates the demo data, (b) a separate Linux job that starts the server and exposes it to the macOS job through a tunnel. (a) is simpler. A new command `seed_demo` (demo club, coach, archers, sessions with arrows, equipment, an evaluation) is needed in both cases; it also feeds the Play screenshots **[decide when we get there]**.
-- [ ] Driving the app: the signed-out local mode can show most screens without a server, but statistics and the coach views need an account. Tool choice open: **Maestro** (YAML flows, runs on the simulator, `takeScreenshot`) or **XCUITest** (needs a test target in the Xcode project, which has to be edited by hand without a Mac). Recommendation: Maestro, no project edits **[check that it runs on the current macOS image; its iOS driver needs an Xcode build of its own on first start, which costs minutes]**.
-- [ ] Output: a PNG per screen in `screenshots/<lang>/`, uploaded as an artifact. Tim uploads them to App Store Connect by hand (the API route, `fastlane deliver`, is possible later; not worth it for a handful of images).
-- [ ] The same flows later serve as the simulator smoke test (login with e-mail, log a session) that Tim asked about; keep them in `e2e/ios/`.
-- [ ] Demo people and data only, no real archers.
+Decided 2026-12-05 (with Tim): the app signs in to the **review demo account on production** (`app.fletchr.de`, admin with coach rights in the "Play Review Team"), no test server, no `seed_demo`. Dark theme. German and English. The **Play screenshots** are made again in the same run, by a second job on an Android emulator with the same flows, so both stores show the same data from the same day.
 
-Screens (same as the Play list, minus video): arrow placed on the face, session with ends and group plot, statistics, heatmap, an archer page from the coach's side, an evaluation, equipment, the team schedule.
+### Data (added on production by Claude, 2026-12-05)
+
+The demo account had 12 sessions with 247 arrows (2026-10-04 to 12-02), 2 setups, a second archer with 5 sessions, 3 notes and 1 evaluation with one rating. Added with Django shell scripts (fixed ids, each with a script that removes exactly what it added; the scripts are not in the repo):
+
+- [x] Names: account "Anna Trainer", team "BS Musterstadt" (were "Play Reviewer" and "Play Review Team"; the login is unchanged).
+- [x] A rendered **photo** and a rendered 4 s **clip** of a target (no people), both of the second archer, each with a coach note and a drawing; the clip's note is on its last frame.
+- [x] **Schedule**: three weekly slots (Tue, Thu 18:00 to 20:00, Sat 10:00 to 12:00) from 2026-12-07 (the schedule list shows four weeks back, so an earlier start fills the top with past dates), and a competition on 2027-01-16.
+- [x] **Sessions**: 8 scoring sessions of the coach (2026-11-03 to 12-03, 30 or 60 arrows) and 4 of the archer, and a full evaluation of the archer (all 20 criteria of the team's template).
+- [ ] Run the workflow soon: statistics and schedule depend on today's date, so the pictures get emptier as the data ages.
+
+### Workflow `store-screenshots.yml`, job `ios`
+
+- [ ] `workflow_dispatch` only, never on push or pull request (the repository is public, the jobs get a secret).
+- [ ] Two secrets, set by Tim: `DEMO_EMAIL`, `DEMO_PASSWORD`. Claude never sees the values.
+- [ ] Build as in `ios-build.yml` (unsigned, simulator SDK), but with `VITE_SERVER_URL=https://app.fletchr.de` as in `release-ios.yml`.
+- [ ] Simulator: "iPhone 17 Pro Max" or the largest Pro Max the image has; fail if the screenshot is not 1320 x 2868 **[check the device list on the runner image]**. Dark appearance with `xcrun simctl ui <udid> appearance dark` (the app's theme defaults to "system"). Clean status bar with `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`.
+- [ ] Language: one pass per language, simulator language via `defaults write -g AppleLanguages` and `AppleLocale`, then reinstall or relaunch The app follows the device language when nothing is saved (seen on the emulator); the flow also picks it in the app's settings..
+- [ ] Driving: **Maestro** (YAML flows, no Xcode project edits). Flows in `e2e/screenshots/` (`sign-in.yaml`, `store.yaml`), driven by `ios.sh` and `android.sh`: taps by text, every label as `English|German`. Tested on an Android emulator against production, both languages **[not yet run on iOS: how Ionic elements show up in Maestro's view hierarchy there, and Maestro's iOS driver build on first start]**.
+- [ ] Notification permission: launch with notifications denied (`launchApp: permissions`), so no dialog covers a screen and the simulator registers no push token on the demo account.
+- [ ] **Read only on production**: the flows open screens and never tap save, upload or delete. Sign-in creates a token, nothing else.
+- [ ] **Password hygiene**: GitHub masks the secret in the log, but Maestro's own output folder (`~/.maestro/tests`) records the typed text. Upload only the PNGs, never Maestro's debug output.
+- [ ] Output: artifact `ios-screenshots` with `de/NN-name.png` and `en/NN-name.png`. Tim uploads them to App Store Connect by hand (`fastlane deliver` later, if ever). Artifacts of a public repository are visible to others **[check]**; only demo data is in them.
+- [ ] The sign-in flow later doubles as the simulator smoke test.
+
+### Job `android` (Play screenshots)
+
+- [ ] Same workflow, same secrets, same flows in `e2e/screenshots/`. Linux runner with KVM, emulator via `reactivecircus/android-emulator-runner`, a recent API level with Google APIs (not Play Store, so `adb root` works).
+- [ ] Build: `VITE_SERVER_URL=https://app.fletchr.de`, `npx cap sync android` with the default https scheme (not `CAP_ANDROID_SCHEME=http`: production's CORS list has `https://localhost`, which works), `./gradlew assembleDebug`. The debug build is `de.fletchr.app.dev` named "Fletchr Dev"; the name shows only in the launcher, not on the screens.
+- [ ] Size: Play wants the longer side at most twice the shorter **[check the limits in the Play Console]**, modern phones are about 20:9. Either an emulator profile at 1080 x 2160, or crop the status and navigation bars away as for the current Play screenshots (1200 x 2324). Prefer the profile; crop only if the layout looks wrong at 2:1.
+- [ ] Dark with `adb shell cmd uimode night yes`; clean status bar with the System UI demo mode (`sysui_demo_allowed`, clock 09:41, full battery), or cropped away.
+- [ ] Language: the device locale via `adb root` and `setprop persist.sys.locale` (it decides the date formats), and the app's own setting in the flow. One pass per language.
+- [ ] Notifications denied at launch, as on iOS (Android 13 and later ask).
+- [ ] Output: artifact `android-screenshots` with `de/` and `en/`. Tim uploads them in the Play Console by hand and replaces `resources/play-screenshots/` in the repo (commit after his yes).
+
+### Screens (order = order in the store)
+
+1. A session with the group plot (the motif of the first Play screenshot).
+2. Statistics.
+3. The team schedule.
+4. A video with a frame note.
+5. An archer page from the coach's side.
+6. An evaluation.
+7. Heatmap.
+8. Equipment.
+9. Training list.
+
+Placing an arrow on the face (live entry) is left out: it would need a new session, which writes to production. Play takes at most 8 phone screenshots (see `specs/steering/play-listing.md`), so the training list (9) is left out there.
 
 ## Stage 3: texts
 

@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import CompetitionDetails from '@/components/CompetitionDetails.vue'
 import TeamClubSetting from '@/components/TeamClubSetting.vue'
 import type { components } from '@/lib/api-types'
+import { classLine, seasonKey, type ArcherClass } from '@/lib/archer-class'
 import { emptyForm, toBody, toForm, type Details } from '@/lib/archer-details'
 import { findAssociation, NEEDS_WORDS } from '@/lib/associations'
 import { clubApi, clubLabel } from '@/lib/clubs'
@@ -160,6 +161,14 @@ function association(m: Member): { text: string; title: string } {
     .join('\n')
   return { text: [first.club?.name, shortName(first.association), first.licence_number].filter(Boolean).join(' · ') + more, title }
 }
+// The class for the season (#230); a star when a coach set it, who and for which season in the tooltip. Changed in the app.
+const classOf = (m: Member) => (m.details?.archer_class ?? null) as ArcherClass | null
+function classTitle(m: Member): string {
+  const c = classOf(m)
+  if (!c) return ''
+  const season = t(seasonKey(c), { year: c.season })
+  return c.overridden ? `${season}. ${c.set_by ? t('archerClass.setBy', { name: c.set_by }) : t('archerClass.set')}` : season
+}
 const bowTypes = (m: Member) => (m.details?.bow_types ?? []).map((b) => t(`equipment.bowType.${b}`)).join(', ')
 
 // The team's club changed: the team list carries it, the rows of the archers may have it now.
@@ -225,6 +234,7 @@ watch(
             <td class="small web-competition-cell">
               <div v-if="association(m).text" :title="association(m).title">{{ association(m).text }}</div>
               <div v-if="bowTypes(m)" class="web-muted">{{ bowTypes(m) }}</div>
+              <div v-if="classOf(m)" :title="classTitle(m)">{{ classLine(classOf(m)!) }}<span v-if="classOf(m)!.overridden"> *</span></div>
             </td>
             <td class="text-nowrap">{{ date(m.joined_at) }}</td>
             <td class="text-end text-nowrap">

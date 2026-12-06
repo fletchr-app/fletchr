@@ -1,0 +1,22 @@
+# One step back in the app. Maestro's `back` is Android only; on iOS the app's own back button is tapped.
+# The button has no text (IonBackButton with text=""), so its accessibility name is a guess: tried by name first, then by position.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Back|back|Zurück|zurück"
+    commands:
+      - tapOn: "Back|back|Zurück|zurück"
+- runFlow:
+    when:
+      platform: iOS
+      notVisible: "Back|back|Zurück|zurück"
+    commands:
+      - tapOn:
+          point: "7%,7%"

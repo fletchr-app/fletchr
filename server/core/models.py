@@ -41,6 +41,8 @@ class UserManager(BaseUserManager):
         user.set_unusable_password()
         user.save(using=self._db)
         user.profile.name = name
+        # Nobody chooses for a profile without an account: its coaches see it, nobody else (like its sessions).
+        user.profile.training_visibility = user.profile.equipment_visibility = audience.MINOR_DEFAULT
         user.profile.save()
         return user
 
@@ -107,8 +109,12 @@ class Profile(models.Model):
     avatar_updated_at = models.DateTimeField(null=True, blank=True)
     # What this person may upload, in MB (an admin sets it in the Django admin); empty follows the server's `MEDIA_QUOTA_BYTES`.
     media_quota_mb = models.PositiveIntegerField(null=True, blank=True, help_text="Empty: the server's default")
-    # The visibility new sessions start with (specs/design/session-visibility.md). Never above `team` for now.
+    # The visibility new sessions start with (specs/design/session-visibility.md).
     training_visibility = models.CharField(max_length=10, choices=audience.CHOICES, default=audience.DEFAULT)
+    # Whether the person set `training_visibility` / `equipment_visibility` themselves. Until then a date of birth under
+    # 18 lowers the default (`lower_defaults_for_minor`).
+    training_visibility_chosen = models.BooleanField(default=False, db_default=False)
+    equipment_visibility_chosen = models.BooleanField(default=False, db_default=False)
     # Who sees this person's name and picture in the team roster (not their training data, that is `training_visibility`).
     visibility = models.CharField(max_length=10, choices=audience.CHOICES, default=audience.PROFILE_DEFAULT)
     # Who sees their bows, arrows and the equipment on shared sessions (specs/design/one-profile.md). Coaches always do.
@@ -132,6 +138,25 @@ class Profile(models.Model):
 
     def __str__(self):
         return display_name(self.user)
+
+    def save(self, *args, **kwargs):
+        lowered = self.lower_defaults_for_minor()
+        if lowered and kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = {*kwargs["update_fields"], *lowered}
+        super().save(*args, **kwargs)
+
+    def lower_defaults_for_minor(self):
+        """An archer under 18 starts at `audience.MINOR_DEFAULT` for training and equipment: a default above it that
+        they did not choose is lowered, whoever saves the date of birth (Settings, a coach, a claim, the admin).
+        A later adult date does not raise it again. Returns the names of the fields it changed."""
+        if self.age is None or self.age >= 18:
+            return []
+        lowered = []
+        for field in ("training_visibility", "equipment_visibility"):
+            if not getattr(self, f"{field}_chosen") and audience.wider(getattr(self, field), audience.MINOR_DEFAULT):
+                setattr(self, field, audience.MINOR_DEFAULT)
+                lowered.append(field)
+        return lowered
 
     @property
     def age(self):
@@ -199,6 +224,24 @@ class Affiliation(models.Model):
 
     def __str__(self):
         return " ".join(str(p) for p in (self.association, self.club, self.licence_number) if p)
+
+
+class ClassOverride(models.Model):
+    """A class a coach set for an archer for one season (#230), instead of the one calculated (core/archer_class.py):
+    an archer who competes in an older class. It ends with the season. Seen like the details: the archer and their coaches."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="class_overrides")
+    table = models.CharField(max_length=10, help_text="Key of the table in shared/archer-classes.json")
+    season = models.PositiveSmallIntegerField(help_text="The year the season is named after (DSB sport year 2027 from 01.10.2026)")
+    class_key = models.CharField(max_length=20, help_text="Key of the class in the table")
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    set_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "table", "season"], name="one_class_per_table_and_season")]
+
+    def __str__(self):
+        return f"{self.table} {self.season} {self.class_key}"
 
 
 @receiver(post_delete, sender=Profile)
@@ -314,7 +357,10 @@ class SocialIdentity(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["provider", "subject"], name="one_account_per_identity")]
+        constraints = [
+            models.UniqueConstraint(fields=["provider", "subject"], name="one_account_per_identity"),
+            models.UniqueConstraint(fields=["user", "provider"], name="one_identity_per_provider"),  # ADR 0013
+        ]
 
     def __str__(self):
         return f"{self.provider} {self.subject} -> {self.user}"
@@ -330,6 +376,19 @@ class PasswordReset(models.Model):
 
     def __str__(self):
         return f"reset for {self.user} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class EmailChange(models.Model):
+    """A new address waiting for its code (ADR 0013): it becomes the login only once the code mailed to it is typed. Only a hash of the code is kept."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_changes")
+    new_email = models.EmailField()
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    attempts = models.PositiveSmallIntegerField(default=0, help_text="Wrong codes typed for this account since it was created")
+
+    def __str__(self):
+        return f"{self.user} -> {self.new_email} ({self.created_at:%Y-%m-%d %H:%M})"
 
 
 class Tombstone(models.Model):

@@ -13,7 +13,7 @@ Markers: **[fact]** checked in the code, **[check]** verify before relying on it
 - **One page, sections by rights** (decided 2026-11-29). "Hidden" means the server does not send it; the app never receives data it then hides.
 - **Coaches get the social parts too** (decided 2026-11-29): friend buttons, thumbs up and comments on the session cards. The server allows coaches to react already **[fact]** `reactable_sessions` includes `visible_to`.
 - **Sessions** follow their own level, as now (decided 2026-11-29): a coach sees everything from `coaches` up with all fields; team, friends and strangers what `readable_by` gives them, without notes, ratings, goals, weather.
-- **Equipment** gets its own setting in Settings, "Wer sieht meine Ausrüstung", on the usual scale (decided 2026-11-29). Default `coaches`, which is today's behavior (decided). It also governs the equipment on shared session pages (decided), which today is always empty for non-coaches **[fact]** `SharedSessionSerializer.PRIVATE_EMPTY`.
+- **Equipment** gets its own setting in Settings, "Wer sieht meine Ausrüstung", on the usual scale (decided 2026-11-29). Default `coaches`, which is today's behavior (decided); `friends` for new accounts since #232, with the same rule for minors as training ([session-visibility.md](session-visibility.md)). It also governs the equipment on shared session pages (decided), which today is always empty for non-coaches **[fact]** `SharedSessionSerializer.PRIVATE_EMPTY`.
 - **Photos and videos**: those in sessions the viewer may read (decided 2026-11-29: "they have a visibility"). Photos and videos in no session only for the owner and coaches, since their wider levels act as `coaches` **[fact]** `useClipVisibility.ts`. The consent rule for minors stays.
 - **Coach only**: statistics, evaluations, coach notes, the profile line (hand, eye, age), the consent line, the details for competitions (#228; also for yourself), the archer menu (details, video consent, new session for the archer, profiles without an account) (decided 2026-11-29).
 - **Du in the same rebuild** (decided 2026-11-29). Du already uses the same component **[fact]** `YouView` → `ArcherProfile` with `useOwnProfile`; it keeps its device-first data and gets the new session cards.
@@ -47,7 +47,7 @@ For the coach the cards need the coach read: `GET /api/people/<id>/sessions/` gi
 ## Server
 
 - `GET /api/people/<id>/` says which sections the viewer may load: `coach_view` (statistics, evaluations, coach notes, details, menu) and `equipment`. Two flags were enough instead of a list. Each section's own endpoint still checks on its own.
-- `Profile.equipment_visibility` (migration, default `coaches`). Minors at most `friends`, like sessions. In the data export and `PATCH /api/me/`.
+- `Profile.equipment_visibility` (migration, default `coaches`, `friends` since #232). Minors at most `friends`, like sessions. In the data export and `PATCH /api/me/`.
 - Equipment reads (`/api/bows/`, `/api/arrow-sets/`, setups) with `owner`: also for a viewer the owner's `equipment_visibility` reaches (relation `team`, `friends`, or `everyone` when the profile can be opened). Writes stay the owner's and their coach's.
 - Session pages: `setup` and `setup_info` filled for team, friends and strangers when the equipment level reaches them.
 - `GET /api/media/?owner=` includes the owner's public sessions (today only with `session` **[fact]**), so the photo tiles work for strangers too.

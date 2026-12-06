@@ -2,6 +2,15 @@
 
 What changed in each release. The version number and how a release is made: `specs/steering/releasing.md`.
 
+## 0.39.0 (2026-12-06)
+
+- **Link sign-in methods** (#239, ADR 0013): email/password, Google and Apple can be linked to one account under Settings, Sign-in, with a second proof (the password, or a fresh sign-in with a method already on the account). Any method but the last can be removed; Google and Apple accounts can set a password. Every email change is confirmed by a code mailed to the new address, and a notice mail goes out on every change. The password is asked for in one dialog. Server: `POST /api/me/identities/`, `/api/me/identities/<provider>/remove/`, `/api/me/password/set/`, `/api/me/email/confirm/`, `pending_email` in `/api/me/`; one identity per provider (migration 0028). Not yet tried on a phone.
+- **Default visibility of new archers** (#232): new accounts share training and equipment with `friends`; a date of birth under 18 keeps a default the archer did not choose at `coaches`. Profiles without an account start at `coaches`. Existing values are kept; adults whose levels are both still `coaches` are asked once per phone whether to share with team and friends.
+- **Archer class** (#230): the class for the current season, calculated by the server from date of birth, gender, bow types and association: the DSB table (sport year from October 1, numbers per bow type) for archers with a DSB association, World Archery for everybody else. Shown on the profile under "For competitions" and in the members table of the browser; the archer and the coaches of their teams see it. A coach can set another class for one season. Server: `archer_class` in `details` and `/api/me/`, `/api/teams/<id>/members/<user_id>/class/`, model `ClassOverride`, tables in `shared/archer-classes.json`; in claim, account transfer and data export. Privacy texts updated.
+- **Photo tiles** on an archer's page are labelled Photo or Video.
+- **Sheet for a new note on a photo or clip**: as tall as its content instead of a fixed 27 % of the screen; on the iPhone the save button was cut off by the home indicator. Also in local mode.
+- **iPhone app tried on a phone**: push notifications (delivered through Apple's production push service, locked screen and background), the calendar, recording and choosing videos (portrait, landscape, slow motion) work on Tim's iPhone with 0.38.0 from TestFlight.
+
 ## 0.38.0 (2026-12-05)
 
 - **iPhone app: videos**: record a video or choose one from the gallery; the iPhone converts it like the Android phone does (720p, every frame kept, a keyframe every 10 frames, no location) so the frame player can step through it. Slow motion is treated as a normal clip for now. Written without a Mac, the converter is checked by a macOS job in CI; not yet tried on an iPhone.

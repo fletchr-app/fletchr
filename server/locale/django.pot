@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fletchr VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 18:59+0100\n"
+"POT-Creation-Date: 2026-12-06 17:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -393,7 +393,7 @@ msgstr ""
 msgid "Only the archer can choose who sees this"
 msgstr ""
 
-#: core/access.py:247 core/serializers.py:220
+#: core/access.py:247 core/serializers.py:260
 msgid "Not available yet"
 msgstr ""
 
@@ -417,14 +417,23 @@ msgstr ""
 msgid "The picture is larger than 512 KB"
 msgstr ""
 
-#: core/claims.py:72 core/claims.py:75 core/resets.py:57 core/views.py:201
+#: core/claims.py:78 core/claims.py:81 core/email_changes.py:56
+#: core/resets.py:57 core/views.py:208
 msgid "Invalid or expired code"
 msgstr ""
 
-#: core/claims.py:80
+#: core/claims.py:86
 msgid ""
 "You are a coach in this team. A profile of an archer can only be taken "
 "over by an archer."
+msgstr ""
+
+#: core/email_changes.py:43
+msgid "Too many requests. Try again in an hour."
+msgstr ""
+
+#: core/email_changes.py:58 core/email_changes.py:67 core/serializers.py:628
+msgid "This address is not available"
 msgstr ""
 
 #: core/friend_views.py:175
@@ -478,211 +487,314 @@ msgid ""
 "email password."
 msgstr ""
 
-#: core/serializers.py:22
+#: core/mail.py:64
+#, python-format
+msgid ""
+"Someone wants to use this address for a Fletchr account.\n"
+"\n"
+"Your code: %(code)s\n"
+"\n"
+"Type it in the app. It works for one hour. If this was not you, ignore "
+"this mail: nothing changes."
+msgstr ""
+
+#: core/mail.py:69
+msgid "Fletchr: confirm your email address"
+msgstr ""
+
+#: core/mail.py:74
+msgid ""
+"If this was you, there is nothing to do. If not, sign in, look at "
+"Settings, Sign-in, and tell the operator of the server."
+msgstr ""
+
+#: core/mail.py:82
+msgid "Fletchr: your email address was changed"
+msgstr ""
+
+#: core/mail.py:83
+#, python-format
+msgid ""
+"Your Fletchr account now signs in with %(address)s instead of this "
+"address.\n"
+"\n"
+msgstr ""
+
+#: core/mail.py:90
+msgid "Fletchr: a new way to sign in"
+msgstr ""
+
+#: core/mail.py:91
+#, python-format
+msgid ""
+"%(provider)s can now sign in to your Fletchr account.\n"
+"\n"
+msgstr ""
+
+#: core/mail.py:98
+msgid "Fletchr: a way to sign in was removed"
+msgstr ""
+
+#: core/mail.py:99
+#, python-format
+msgid ""
+"%(provider)s can no longer sign in to your Fletchr account.\n"
+"\n"
+msgstr ""
+
+#: core/mail.py:106
+msgid "Fletchr: your account has a password now"
+msgstr ""
+
+#: core/mail.py:107
+msgid ""
+"Your Fletchr account can now also sign in with this email address and a "
+"password.\n"
+"\n"
+msgstr ""
+
+#: core/proof.py:32 core/serializers.py:603
+msgid "Wrong password"
+msgstr ""
+
+#: core/proof.py:37
+#, python-format
+msgid "Confirm with %(provider)s first"
+msgstr ""
+
+#: core/serializers.py:24
 msgid "Enter a date of birth in the past"
 msgstr ""
 
-#: core/serializers.py:50
+#: core/serializers.py:52
 msgid "A club needs a name"
 msgstr ""
 
-#: core/serializers.py:56
+#: core/serializers.py:58
 msgid "Enter the town of the club"
 msgstr ""
 
-#: core/serializers.py:62
+#: core/serializers.py:64
 msgid "Unknown country"
 msgstr ""
 
-#: core/serializers.py:67 core/serializers.py:89
+#: core/serializers.py:69 core/serializers.py:91
 msgid "Unknown association"
 msgstr ""
 
-#: core/serializers.py:97
+#: core/serializers.py:99
 msgid "Choose an association or a club"
 msgstr ""
 
-#: core/serializers.py:105
+#: core/serializers.py:107
 #, python-format
 msgid "At most %(n)s associations"
 msgstr ""
 
-#: core/serializers.py:108
+#: core/serializers.py:110
 msgid "The same association and club are listed twice"
 msgstr ""
 
-#: core/serializers.py:114 core/views.py:469
+#: core/serializers.py:116 core/views.py:571
 msgid "Unknown club"
 msgstr ""
 
-#: core/serializers.py:120
+#: core/serializers.py:122
 msgid "Unknown bow type"
 msgstr ""
 
-#: core/serializers.py:122
+#: core/serializers.py:124
 msgid "A bow type is listed twice"
 msgstr ""
 
-#: core/serializers.py:207
+#: core/serializers.py:247
 msgid "Enter your name"
 msgstr ""
 
-#: core/serializers.py:222
+#: core/serializers.py:262
 msgid "Archers under 18 cannot be found by people outside their teams"
 msgstr ""
 
-#: core/serializers.py:283
+#: core/serializers.py:335
 msgid "An account with this email already exists"
 msgstr ""
 
-#: core/serializers.py:317
+#: core/serializers.py:369
 msgid "A team needs a name"
 msgstr ""
 
-#: core/serializers.py:337
+#: core/serializers.py:389
 msgid "Give a name, show_ranking or club_id"
 msgstr ""
 
-#: core/serializers.py:475 core/serializers.py:494
+#: core/serializers.py:527 core/serializers.py:546
 msgid "An archer needs a name"
 msgstr ""
 
-#: core/serializers.py:551 privacy/serializers.py:20
-msgid "Wrong password"
-msgstr ""
-
-#: core/serializers.py:561
+#: core/serializers.py:613
 msgid "Choose a different password"
 msgstr ""
 
-#: core/serializers.py:575
-msgid "This address is not available"
-msgstr ""
-
-#: core/social.py:57
+#: core/social.py:58 core/views.py:431
 #, python-format
 msgid "%(provider)s sign-in failed. Please try again."
 msgstr ""
 
-#: core/social.py:178
+#: core/social.py:179
 msgid "This account cannot sign in."
 msgstr ""
 
-#: core/social.py:185
+#: core/social.py:186
 msgid "New archer"
 msgstr ""
 
-#: core/social.py:195
+#: core/social.py:196
 #, python-format
 msgid ""
 "There is no account for this %(provider)s sign-in yet. Register with your"
-" invite code."
+" invite code, or sign in to your account and link %(provider)s in "
+"Settings."
 msgstr ""
 
-#: core/social.py:197
+#: core/social.py:198
 #, python-format
 msgid "%(provider)s did not confirm your email address."
 msgstr ""
 
-#: core/social.py:199
+#: core/social.py:200
 #, python-format
 msgid ""
-"This email address already has an account. Ask an admin to connect it "
-"with your %(provider)s sign-in."
+"This email address already has an account. Sign in the way you did before"
+" and link %(provider)s in Settings."
 msgstr ""
 
-#: core/transfer.py:159
-msgid "Source and target are the same account"
+#: core/social.py:228 core/social.py:235
+#, python-format
+msgid "This %(provider)s sign-in belongs to another account."
+msgstr ""
+
+#: core/social.py:230
+#, python-format
+msgid "%(provider)s is already linked to this account."
+msgstr ""
+
+#: core/social.py:245
+#, python-format
+msgid "%(provider)s is not linked to this account."
+msgstr ""
+
+#: core/social.py:248
+msgid "This is the last way to sign in to your account. Link another one first."
 msgstr ""
 
 #: core/transfer.py:162
+msgid "Source and target are the same account"
+msgstr ""
+
+#: core/transfer.py:165
 #, python-format
 msgid "%(email)s is a profile without an account or an admin of the site"
 msgstr ""
 
-#: core/transfer.py:164
+#: core/transfer.py:167
 #, python-format
 msgid "%(email)s is deactivated"
 msgstr ""
 
-#: core/transfer.py:168
+#: core/transfer.py:171
 #, python-format
 msgid ""
 "%(email)s already has data (%(what)s). Only an account without data can "
 "receive one."
 msgstr ""
 
-#: core/transfer.py:187
+#: core/transfer.py:190
 #, python-format
 msgid ""
 "Both are in %(team)s with different roles (%(a)s and %(b)s). Change one "
 "of them first."
 msgstr ""
 
-#: core/views.py:251
+#: core/views.py:258
 msgid "No picture sent"
 msgstr ""
 
-#: core/views.py:302
+#: core/views.py:309
 msgid "This account signs in with Google or Apple and has no password."
 msgstr ""
 
-#: core/views.py:396
+#: core/views.py:474
+msgid "This account has a password already. Change it instead."
+msgstr ""
+
+#: core/views.py:498
 msgid "Creating teams is not open on this server yet. Ask its operator."
 msgstr ""
 
-#: core/views.py:400
+#: core/views.py:502
 #, python-format
 msgid "You already manage %(n)s teams"
 msgstr ""
 
-#: core/views.py:449
+#: core/views.py:551
 msgid "Only team admins can delete the team"
 msgstr ""
 
-#: core/views.py:461 core/views.py:485
+#: core/views.py:563 core/views.py:587
 msgid "Only team admins can change the team"
 msgstr ""
 
-#: core/views.py:525
+#: core/views.py:627
 msgid "Only team admins can change roles"
 msgstr ""
 
-#: core/views.py:531 core/views.py:551
+#: core/views.py:633 core/views.py:653
 msgid "A team needs at least one admin"
 msgstr ""
 
-#: core/views.py:542
+#: core/views.py:644
 msgid "Only team admins can remove members"
 msgstr ""
 
-#: core/views.py:547
+#: core/views.py:649
 msgid ""
 "An archer without an account is not removed but deleted, with their "
 "sessions"
 msgstr ""
 
-#: core/views.py:562 core/views.py:582
+#: core/views.py:665
+msgid "Only coaches can change the class"
+msgstr ""
+
+#: core/views.py:689
+msgid "Unknown class"
+msgstr ""
+
+#: core/views.py:692
+msgid "The classes of this season are not known yet"
+msgstr ""
+
+#: core/views.py:714 core/views.py:734
 msgid "Only team admins can manage invites"
 msgstr ""
 
-#: core/views.py:590
+#: core/views.py:742
 msgid "Only coaches can manage the archers of a team"
 msgstr ""
 
-#: core/views.py:727
+#: core/views.py:879
 msgid ""
 "Only coaches can choose this: archers' sessions are always visible to "
 "their coaches"
 msgstr ""
 
-#: core/views.py:739
+#: core/views.py:891
 msgid ""
 "You are the only admin. Make someone else an admin first, or delete the "
 "team."
 msgstr ""
 
-#: core/views.py:751
+#: core/views.py:903
 msgid "This account no longer exists"
 msgstr ""
 
@@ -1067,12 +1179,7 @@ msgstr ""
 msgid "This clip is from another session"
 msgstr ""
 
-#: privacy/serializers.py:30
-#, python-format
-msgid "Confirm with %(provider)s first"
-msgstr ""
-
-#: privacy/serializers.py:42
+#: privacy/serializers.py:15
 #, python-format
 msgid "Type the words \"%(word)s\" to confirm"
 msgstr ""

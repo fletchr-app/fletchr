@@ -27,7 +27,7 @@ The Training tab goes. The session routes (`/training/new`, `/training/:id`, ...
 
 ## Visibility levels in this step
 
-- `team` is accepted by the server and offered in the app: Nur ich / Coaches / Team, for a session and for the archer's default. The system default stays `coaches`.
+- `team` is accepted by the server and offered in the app: Nur ich / Coaches / Team, for a session and for the archer's default. The system default stays `coaches` (since #232 `friends` for adults, see [session-visibility.md](session-visibility.md)).
 - `everyone` (Alle) is not offered and still refused by the server until there is a place where it does something: searching for archers, profiles of people outside one's teams, friends (decided 2026-11-28).
 
 ## What a teammate sees

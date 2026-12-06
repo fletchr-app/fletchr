@@ -47,9 +47,11 @@ Done 2026-12-04, **not run on a phone or in the simulator** (the simulator build
 - [ ] `googleAvailable` back to `isNativePlatform()`; the iOS release build sets the two variables (`release-ios.yml` gets the client ID check Android has).
 - [ ] `specs/design/accounts.md` section on the Google project: the iOS client.
 
-## Stage D: linking in Settings (not decided)
+## Stage D: linking in Settings
 
-- [ ] ADR (supersedes the "no linking" part of ADR 0005) and a plan, only if Tim wants it after using the app: attach Apple or Google to the signed-in account, second proof from a method already on it, an "unlink" rule that never removes the last way in. Closes the "two accounts by mistake" case without an admin.
+Decided 2026-12-06: [ADR 0013](../adrs/0013-linking-sign-in-methods.md), plan [2026-12-06-linking-sign-in-methods.md](2026-12-06-linking-sign-in-methods.md).
+
+- [x] ADR (supersedes the "no linking" part of ADR 0005) and a plan, only if Tim wants it after using the app: attach Apple or Google to the signed-in account, second proof from a method already on it, an "unlink" rule that never removes the last way in. Closes the "two accounts by mistake" case without an admin.
 
 ## Setup by hand (Apple Developer portal, App Store Connect)
 
