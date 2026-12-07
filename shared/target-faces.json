@@ -368,6 +368,41 @@
    "x_diameter_cm": 4
   },
   {
+   "slug": "wa-80-5ring",
+   "name": "WA 80 cm, 5 ring (rings 6 to 10)",
+   "kind": "wa",
+   "compound": false,
+   "rings": [
+    {
+     "value": 10,
+     "diameter_cm": 8.0
+    },
+    {
+     "value": 9,
+     "diameter_cm": 16.0
+    },
+    {
+     "value": 8,
+     "diameter_cm": 24.0
+    },
+    {
+     "value": 7,
+     "diameter_cm": 32.0
+    },
+    {
+     "value": 6,
+     "diameter_cm": 40.0
+    }
+   ],
+   "spots": [
+    {
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "x_diameter_cm": 4
+  },
+  {
    "slug": "wa-40-triple-vertical",
    "name": "WA 40 cm triple, vertical",
    "kind": "wa",
@@ -535,6 +570,84 @@
     {
      "x": 11.5,
      "y": -9
+    }
+   ],
+   "note": "Spot size and scoring are from the WA rules; the spot positions are approximate and only used for drawing."
+  },
+  {
+   "slug": "wa-40-double-vertical",
+   "name": "WA 40 cm double, vertical",
+   "kind": "wa",
+   "compound": false,
+   "rings": [
+    {
+     "value": 10,
+     "diameter_cm": 4.0
+    },
+    {
+     "value": 9,
+     "diameter_cm": 8.0
+    },
+    {
+     "value": 8,
+     "diameter_cm": 12.0
+    },
+    {
+     "value": 7,
+     "diameter_cm": 16.0
+    },
+    {
+     "value": 6,
+     "diameter_cm": 20.0
+    }
+   ],
+   "spots": [
+    {
+     "x": 0,
+     "y": 11
+    },
+    {
+     "x": 0,
+     "y": -11
+    }
+   ],
+   "note": "Spot size and scoring are from the WA rules; the spot positions are approximate and only used for drawing."
+  },
+  {
+   "slug": "wa-40-double-vertical-compound",
+   "name": "WA 40 cm double, vertical, compound (small 10)",
+   "kind": "wa",
+   "compound": true,
+   "rings": [
+    {
+     "value": 10,
+     "diameter_cm": 2.0
+    },
+    {
+     "value": 9,
+     "diameter_cm": 8.0
+    },
+    {
+     "value": 8,
+     "diameter_cm": 12.0
+    },
+    {
+     "value": 7,
+     "diameter_cm": 16.0
+    },
+    {
+     "value": 6,
+     "diameter_cm": 20.0
+    }
+   ],
+   "spots": [
+    {
+     "x": 0,
+     "y": 11
+    },
+    {
+     "x": 0,
+     "y": -11
     }
    ],
    "note": "Spot size and scoring are from the WA rules; the spot positions are approximate and only used for drawing."
