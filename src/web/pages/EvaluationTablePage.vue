@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 import type { components } from '@/lib/api-types'
-import { canHaveLists } from '@/lib/checklist'
 import { average, type Criterion, groupCriteria, latestByArcher, ratingOf } from '@/lib/evaluation'
 
 import { load } from '../load'
@@ -37,7 +36,7 @@ void Promise.all([
   // The server filters by form; a server older than that filter answers all of the team's, hence the check here too.
   const latest = latestByArcher(evaluations.data.filter((e) => e.template_id === props.template && e.kind === 'coach'))
   // The team's archers (and coaches who shoot), and whoever else was rated with this form (e.g. a former member).
-  const names = new Map(members.data.filter(canHaveLists).map((m) => [m.user_id, m.name]))
+  const names = new Map(members.data.map((m) => [m.user_id, m.name]))
   for (const e of latest.values()) if (!names.has(e.archer)) names.set(e.archer, e.archer_name)
   rows.value = [...names].map(([archer, name]) => ({ archer, name, latest: latest.get(archer) })).sort((a, b) => a.name.localeCompare(b.name))
 })

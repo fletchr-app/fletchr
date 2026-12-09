@@ -92,8 +92,6 @@ export const draftSignature = (d: TemplateDraft) => JSON.stringify([d.name.trim(
 /** The template body for the server. */
 export const draftBody = (d: TemplateDraft) => ({ name: d.name, description: d.description, badge: d.badge, sections: fromEditor(d.sections) });
 
-/** Who a list can be assigned to: archers, and coaches who also shoot (the server's rule, `note_teams`). */
-export const canHaveLists = (m: { role: string; also_shoots?: boolean }) => m.role === 'archer' || !!m.also_shoots;
 
 /** The archers who have a list of this template that is not finished. */
 export function openListArchers(lists: Pick<Checklist, 'archer' | 'template' | 'finished_at'>[], template: number): Set<number> {

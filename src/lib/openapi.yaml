@@ -4879,37 +4879,6 @@ paths:
         '204':
           description: No response body
   /api/teams/{team_id}/membership/:
-    patch:
-      operationId: teams_membership_partial_update
-      description: My own settings in a team. Only I can change them.
-      parameters:
-      - in: path
-        name: team_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - teams
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedMembershipSettingsRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedMembershipSettingsRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedMembershipSettingsRequest'
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MembershipSettings'
-          description: ''
     delete:
       operationId: teams_membership_destroy
       description: Leave the team. Your sessions and equipment stay yours; a team
@@ -8654,8 +8623,6 @@ components:
           description: A profile kept by a coach, without an account
         role:
           $ref: '#/components/schemas/RoleEnum'
-        also_shoots:
-          type: boolean
         joined_at:
           type: string
           format: date-time
@@ -8723,11 +8690,6 @@ components:
       required:
       - archer_class
       - classes
-    MembershipSettings:
-      type: object
-      properties:
-        also_shoots:
-          type: boolean
     MineEvent:
       type: object
       properties:
@@ -9274,11 +9236,6 @@ components:
       properties:
         profile:
           $ref: '#/components/schemas/ProfileRequest'
-    PatchedMembershipSettingsRequest:
-      type: object
-      properties:
-        also_shoots:
-          type: boolean
     PatchedNoteRequest:
       type: object
       description: The fields to link a row to an event. Subclasses call `take_event`
@@ -10981,12 +10938,7 @@ components:
         my_role:
           type: string
           readOnly: true
-        also_shoots:
-          type: boolean
-          readOnly: true
-          description: Whether I share my own training with the other coaches
       required:
-      - also_shoots
       - club
       - id
       - my_role

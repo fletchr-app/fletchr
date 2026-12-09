@@ -81,7 +81,6 @@ def test_nobody_elses_data_is_touched(client_for, club):
 def test_coach_only_notes_about_me_go_too_but_notes_i_wrote_stay(client_for, club):
     Note.objects.create(team=club["a"], author=club["admin"], archer=club["coach"], body="about the coach", visibility="coach_only")
     wrote = Note.objects.create(team=club["a"], author=club["coach"], archer=club["archer1"], body="about an archer")
-    TeamMember.objects.filter(user=club["coach"]).update(also_shoots=True)
     delete(client_for, club["coach"])
     assert list(Note.objects.values_list("pk", flat=True)) == [wrote.pk]
     assert Note.objects.get().author == club["coach"]

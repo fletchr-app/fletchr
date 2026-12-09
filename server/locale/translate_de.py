@@ -64,7 +64,6 @@ DE = {
     "An archer without an account is not removed but deleted, with their sessions": "Ein Schütze ohne Konto wird nicht entfernt, sondern mit seinen Einheiten gelöscht",
     "Only team admins can manage invites": "Nur Team-Admins können Einladungen verwalten",
     "Only coaches can manage the archers of a team": "Nur Trainer können die Schützen eines Teams verwalten",
-    "Only coaches can choose this: archers' sessions are always visible to their coaches": "Nur Trainer können das wählen: Die Trainings von Schützen sind für ihre Trainer immer sichtbar",
     "You are the only admin. Make someone else an admin first, or delete the team.": "Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin oder lösche das Team.",
     "This account no longer exists": "Dieses Konto gibt es nicht mehr",
     "Not your bow": "Das ist nicht dein Bogen",

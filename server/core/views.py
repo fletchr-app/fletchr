@@ -54,7 +54,6 @@ from .serializers import (
     MemberClassSerializer,
     ClassOverrideSerializer,
     RosterMemberSerializer,
-    MembershipSettingsSerializer,
     MeSerializer,
     RoleChangeSerializer,
     TeamNameSerializer,
@@ -183,7 +182,6 @@ class RedeemInviteView(APIView):
         except access.InviteError as e:
             raise ValidationError({"invite_code": str(e)})
         team.my_role = access.role_in(request.user, team)
-        team.also_shoots = False
         return Response(TeamSerializer(team, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
@@ -223,7 +221,6 @@ class RedeemClaimView(APIView):
         except claims.ClaimError as e:
             raise ValidationError({"invite_code": str(e)})
         team.my_role = access.role_in(request.user, team)
-        team.also_shoots = False
         return Response(TeamSerializer(team, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
@@ -503,7 +500,6 @@ class TeamListView(generics.ListAPIView):
         team = Team.objects.create(name=serializer.validated_data["name"])
         TeamMember.objects.create(team=team, user=request.user, role=Role.ADMIN)
         team.my_role = Role.ADMIN
-        team.also_shoots = False
         return Response(TeamSerializer(team, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
     def get_queryset(self):
@@ -512,7 +508,7 @@ class TeamListView(generics.ListAPIView):
         mine = TeamMember.objects.filter(team=OuterRef("pk"), user=self.request.user)
         return (
             access.teams_of(self.request.user)
-            .annotate(my_role=Subquery(mine.values("role")[:1]), also_shoots=Subquery(mine.values("also_shoots")[:1]))
+            .annotate(my_role=Subquery(mine.values("role")[:1]))
             .select_related("club")
             .order_by("name")
         )
@@ -529,7 +525,7 @@ class TeamDetailView(APIView):
         mine = TeamMember.objects.filter(team=OuterRef("pk"), user=request.user)
         return get_object_or_404(
             access.teams_of(request.user)
-            .annotate(my_role=Subquery(mine.values("role")[:1]), also_shoots=Subquery(mine.values("also_shoots")[:1]))
+            .annotate(my_role=Subquery(mine.values("role")[:1]))
             .select_related("club"),
             pk=team_id,
         )
@@ -632,9 +628,7 @@ class MemberDetailView(APIView):
         if member.role == Role.ADMIN and role != Role.ADMIN and not TeamMember.objects.filter(team=team, role=Role.ADMIN).exclude(pk=member.pk).exists():
             raise ValidationError(gettext("A team needs at least one admin"))
         member.role = role
-        if role == Role.ARCHER:
-            member.also_shoots = False  # an archer's sessions are visible to the coaches anyway
-        member.save(update_fields=["role", "also_shoots"])
+        member.save(update_fields=["role"])
         return Response(MemberSerializer(member, context={"request": request}).data)
 
     @extend_schema(responses={204: None})
@@ -869,18 +863,7 @@ class VideoConsentView(APIView):
 
 
 class MyMembershipView(APIView):
-    """My own settings in a team. Only I can change them."""
-
-    @extend_schema(request=MembershipSettingsSerializer, responses=MembershipSettingsSerializer)
-    def patch(self, request, team_id):
-        team = get_my_team(request, team_id)
-        membership = TeamMember.objects.get(team=team, user=request.user)
-        if membership.role not in COACH_ROLES:
-            raise PermissionDenied(gettext("Only coaches can choose this: archers' sessions are always visible to their coaches"))
-        serializer = MembershipSettingsSerializer(membership, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
+    """My own membership in a team."""
 
     @extend_schema(responses={204: None})
     def delete(self, request, team_id):

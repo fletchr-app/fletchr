@@ -26,10 +26,10 @@ def overview(client, club, who="coach"):
     return client(club[who]).get(f"/api/teams/{club['a'].pk}/overview/")
 
 
-def test_lists_the_archers_of_the_team_but_not_the_staff(client_for, club):
+def test_lists_every_member_of_the_team_coaches_included(client_for, club):
     res = overview(client_for, club)
     assert res.status_code == 200
-    assert {r["name"] for r in res.data} == {"archer1", "archer2"}
+    assert {r["name"] for r in res.data} == {"admin", "coach", "archer1", "archer2"}
 
 
 def test_admin_sees_it_too(client_for, club):
@@ -74,10 +74,10 @@ def test_last_session_is_the_newest_and_live_until_finished_or_stale(client_for,
 def test_live_archers_come_first_then_the_most_recent(client_for, club):
     make_session(club["archer2"], started_ago=timedelta(days=1), ended=True)
     make_session(club["archer1"], started_ago=timedelta(minutes=10))
-    assert [r["name"] for r in overview(client_for, club).data] == ["archer1", "archer2"]
+    assert [r["name"] for r in overview(client_for, club).data][:2] == ["archer1", "archer2"]
     TrainingSession.objects.filter(owner=club["archer1"]).update(ended_at=timezone.now())
     make_session(club["archer2"], started_ago=timedelta(minutes=10))
-    assert [r["name"] for r in overview(client_for, club).data] == ["archer2", "archer1"]
+    assert [r["name"] for r in overview(client_for, club).data][:2] == ["archer2", "archer1"]
 
 
 def test_sessions_carry_the_archers_name(client_for, club):

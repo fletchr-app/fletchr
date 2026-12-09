@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import BadgeIcon from '@/components/BadgeIcon.vue'
 import type { components } from '@/lib/api-types'
 import type { Badge } from '@/lib/badges'
-import { canHaveLists, eachInTurn } from '@/lib/checklist'
+import { eachInTurn } from '@/lib/checklist'
 
 import { confirm } from '../confirm'
 import { load } from '../load'
@@ -39,7 +39,7 @@ async function loadAll() {
   if ('error' in members) return void (error.value = members.error)
   badge.value = badges.data.find((b) => b.id === props.badge) ?? null
   if (!badge.value) return void (error.value = t('web.badgeNotFound'))
-  archers.value = members.data.filter(canHaveLists).sort((a, b) => a.name.localeCompare(b.name))
+  archers.value = members.data.slice().sort((a, b) => a.name.localeCompare(b.name))
 }
 void loadAll()
 

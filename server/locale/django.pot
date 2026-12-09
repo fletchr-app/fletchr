@@ -782,12 +782,6 @@ msgstr ""
 msgid "Only coaches can manage the archers of a team"
 msgstr ""
 
-#: core/views.py:879
-msgid ""
-"Only coaches can choose this: archers' sessions are always visible to "
-"their coaches"
-msgstr ""
-
 #: core/views.py:891
 msgid ""
 "You are the only admin. Make someone else an admin first, or delete the "

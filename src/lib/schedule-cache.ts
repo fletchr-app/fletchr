@@ -11,7 +11,7 @@ type RosterMember = components['schemas']['RosterMember'];
 type EvaluationTemplate = components['schemas']['Template'];
 
 /** A member of a team you coach, as much as the phone needs to offer the archer offline (no address, no picture). */
-export type CachedMember = Pick<Member, 'user_id' | 'name' | 'role' | 'also_shoots' | 'managed'>;
+export type CachedMember = Pick<Member, 'user_id' | 'name' | 'role' | 'managed'>;
 
 /** A person in a team as the other members see them: name and role. The picture is a link that runs out, so it is not kept. */
 export type CachedRosterMember = Pick<RosterMember, 'user_id' | 'name' | 'role'>;
@@ -76,11 +76,11 @@ const coaches = (team: Team) => team.my_role !== 'archer';
  */
 export const noteTeams = (state: ScheduleCache, archer: number): { id: number; name: string }[] =>
   state.teams
-    .filter((team) => coaches(team) && (state.members[String(team.id)] ?? []).some((m) => m.user_id === archer && (m.role === 'archer' || m.also_shoots)))
+    .filter((team) => coaches(team) && (state.members[String(team.id)] ?? []).some((m) => m.user_id === archer))
     .map((team) => ({ id: team.id, name: team.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
-const slim = ({ user_id, name, role, also_shoots, managed }: Member): CachedMember => ({ user_id, name, role, also_shoots, managed });
+const slim = ({ user_id, name, role, managed }: Member): CachedMember => ({ user_id, name, role, managed });
 
 /** Teams, then the agenda of all of them in one request, then the members of the teams you coach. Null if any of it failed: the copy stays as it is. */
 export async function pullSchedule(api: ApiClient, at: Date): Promise<SchedulePull | null> {

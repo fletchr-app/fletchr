@@ -115,9 +115,10 @@ def test_it_lists_arrows_per_week_and_the_last_session(client_for, club):
     assert rows["archer1"]["weeks"][-1] == 13 and rows["archer1"]["arrows"] == 13
     assert rows["archer1"]["last_session"]["id"] == str(session.pk) and rows["archer1"]["averages"] is None
     assert rows["archer2"]["arrows"] == 0 and rows["archer2"]["last_session"] is not None
-    assert "coach" not in rows
+    assert rows["coach"]["arrows"] == 0, "coaches are listed like archers"
     assert res.data["face"] is None and res.data["choices"] == []
-    assert client_for(club["coach"]).get(url(club), {"weeks": 26}).data["rows"][1]["arrows"] == 1
+    longer = {r["name"]: r for r in client_for(club["coach"]).get(url(club), {"weeks": 26}).data["rows"]}
+    assert longer["archer2"]["arrows"] == 1
 
 
 def test_with_the_ranking_switch_it_has_averages(client_for, club):

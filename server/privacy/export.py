@@ -199,7 +199,7 @@ def export_user_data(user) -> dict:
             for i in user.social_identities.order_by("created_at", "id")
         ],
         "teams": [
-            {"team": m.team.name, "role": m.role, "also_shoots": m.also_shoots, "joined_at": m.joined_at}
+            {"team": m.team.name, "role": m.role, "joined_at": m.joined_at}
             for m in TeamMember.objects.filter(user=user).select_related("team").order_by("joined_at")
         ],
         "equipment": {

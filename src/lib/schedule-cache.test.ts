@@ -11,7 +11,7 @@ type Team = components['schemas']['Team'];
 const item = (id: string, start: string, end: string, extra: Partial<AgendaItem> = {}): AgendaItem => ({
   id, virtual: true, slot: 's', date: start.slice(0, 10), team: 1, team_name: 'Team A', kind: 'training', name: '', start, end, location: '', time_zone: 'Europe/Berlin', cancelled: false, ...extra,
 });
-const team = (id: number, my_role = 'coach'): Team => ({ id, name: `Team ${id}`, club: null, my_role, also_shoots: false });
+const team = (id: number, my_role = 'coach'): Team => ({ id, name: `Team ${id}`, club: null, my_role });
 const at = new Date('2026-11-05T10:00:00Z');
 const window = windowAt(at);
 const tuesday = item('a', '2026-11-03T17:00:00Z', '2026-11-03T18:30:00Z');
@@ -53,17 +53,17 @@ test('covers says whether a range is on the phone', () => {
   assert.equal(covers(EMPTY_SCHEDULE, '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z'), false);
 });
 
-test('the teams to write notes in come from the coached teams where the person shoots', () => {
+test('the teams to write notes in come from the coached teams where the person is a member', () => {
   const s = state({
     teams: [team(1), team(2, 'archer'), team(3, 'admin')],
     members: {
-      '1': [{ user_id: 7, name: 'Ann', role: 'archer', also_shoots: false, managed: false }, { user_id: 8, name: 'Ben', role: 'coach', also_shoots: false, managed: false }],
-      '2': [{ user_id: 7, name: 'Ann', role: 'archer', also_shoots: false, managed: false }],
-      '3': [{ user_id: 8, name: 'Ben', role: 'coach', also_shoots: true, managed: false }],
+      '1': [{ user_id: 7, name: 'Ann', role: 'archer', managed: false }, { user_id: 8, name: 'Ben', role: 'coach', managed: false }],
+      '2': [{ user_id: 7, name: 'Ann', role: 'archer', managed: false }],
+      '3': [{ user_id: 8, name: 'Ben', role: 'coach', managed: false }],
     },
   });
   assert.deepEqual(noteTeams(s, 7), [{ id: 1, name: 'Team 1' }]); // not team 2: there you are an archer
-  assert.deepEqual(noteTeams(s, 8), [{ id: 3, name: 'Team 3' }]); // a coach who shares their training
+  assert.deepEqual(noteTeams(s, 8), [{ id: 1, name: 'Team 1' }, { id: 3, name: 'Team 3' }]); // a coach counts like an archer
   assert.deepEqual(noteTeams(s, 99), []);
 });
 
@@ -90,13 +90,13 @@ test('a pull asks for teams, the whole agenda in one request, and the members of
       query = q;
       return json(200, [tuesday]);
     }
-    return json(200, [{ user_id: 7, name: 'Ann', email: 'ann@example.org', managed: false, role: 'archer', also_shoots: false, joined_at: 'x', avatar_url: 'http://pic' }]);
+    return json(200, [{ user_id: 7, name: 'Ann', email: 'ann@example.org', managed: false, role: 'archer', joined_at: 'x', avatar_url: 'http://pic' }]);
   });
   const result = await pullSchedule(api, at);
   assert.deepEqual(paths, ['/api/teams/', '/api/events/agenda/', '/api/teams/1/members/', '/api/teams/1/roster/', '/api/teams/2/roster/']);
   assert.equal(query!.get('team'), null);
   assert.equal(query!.get('from'), window.from);
-  assert.deepEqual(result?.members, { '1': [{ user_id: 7, name: 'Ann', role: 'archer', also_shoots: false, managed: false }] }); // no address, no picture
+  assert.deepEqual(result?.members, { '1': [{ user_id: 7, name: 'Ann', role: 'archer', managed: false }] }); // no address, no picture
   // the roster of every team you are in, names and roles only: the picture link runs out
   assert.deepEqual(result?.rosters, { '1': [{ user_id: 7, name: 'Ann', role: 'archer' }], '2': [{ user_id: 7, name: 'Ann', role: 'archer' }] });
 });

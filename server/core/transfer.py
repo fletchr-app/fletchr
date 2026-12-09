@@ -181,8 +181,6 @@ def _memberships(source, target, report):
             m.save(update_fields=["user"])
             report.memberships_moved += 1
         elif mine.role == m.role:
-            mine.also_shoots = mine.also_shoots or m.also_shoots
-            mine.save(update_fields=["also_shoots"])
             m.delete()  # in the team already: keep the target's row
             report.memberships_merged += 1
         else:

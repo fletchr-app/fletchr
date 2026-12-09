@@ -63,7 +63,7 @@ def test_other_people_and_the_team_carry_on(client_for, club):
     assert User.objects.filter(pk=club["archer2"].pk).exists() and TrainingSession.objects.filter(owner=club["archer2"]).exists()
     assert Team.objects.filter(pk=club["a"].pk).exists()
     names = {m["name"] for m in client_for(club["coach"]).get(f"/api/teams/{club['a'].pk}/overview/").data}
-    assert names == {"archer2"}
+    assert names == {"admin", "coach", "archer2"}
 
 
 def test_notes_i_wrote_stay_as_written_by_a_former_coach(client_for, club):

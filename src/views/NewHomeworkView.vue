@@ -34,7 +34,7 @@ if (archer !== null)
   })
 
 const members = computed(() =>
-  (cache.state.value.members[team.value] ?? []).filter((m) => (archer === null ? m.role === 'archer' || m.also_shoots : m.user_id === archer)).sort((a, b) => a.name.localeCompare(b.name)),
+  (cache.state.value.members[team.value] ?? []).filter((m) => (archer === null || m.user_id === archer)).sort((a, b) => a.name.localeCompare(b.name)),
 )
 // Everyone to begin with, except coaches who also shoot.
 const choice = reactive<Record<number, boolean>>({})

@@ -352,12 +352,11 @@ class RedeemSerializer(serializers.Serializer):
 
 class TeamSerializer(serializers.ModelSerializer):
     my_role = serializers.CharField(read_only=True)
-    also_shoots = serializers.BooleanField(read_only=True, help_text="Whether I share my own training with the other coaches")
     club = ClubSerializer(read_only=True, allow_null=True, help_text="The club the team belongs to; its archers get a membership row with it")
 
     class Meta:
         model = Team
-        fields = ["id", "name", "show_ranking", "club", "my_role", "also_shoots"]
+        fields = ["id", "name", "show_ranking", "club", "my_role"]
 
 
 class TeamNameSerializer(serializers.Serializer):
@@ -402,12 +401,6 @@ class RoleChangeSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=Role.choices)
 
 
-class MembershipSettingsSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TeamMember
-        fields = ["also_shoots"]
-
-
 class MemberSerializer(serializers.ModelSerializer):
     user_id = serializers.IntegerField(source="user.id", read_only=True)
     name = serializers.CharField(source="user.profile.name", read_only=True)
@@ -429,7 +422,6 @@ class MemberSerializer(serializers.ModelSerializer):
             "email",
             "managed",
             "role",
-            "also_shoots",
             "joined_at",
             "avatar_url",
             "badges",

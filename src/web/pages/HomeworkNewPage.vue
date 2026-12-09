@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 
 import type { components } from '@/lib/api-types'
-import { canHaveLists } from '@/lib/checklist'
 import { homeworkText, usualLastDay } from '@/lib/homework-form'
 import { dayKey } from '@/lib/schedule'
 import { newId } from '@/lib/uuid'
@@ -28,7 +27,7 @@ const chosen = ref(new Set<number>())
 const error = ref<string | null>(null)
 void load(() => api.GET('/api/teams/{team_id}/members/', { params: { path: { team_id: props.team } } })).then((r) => {
   if ('error' in r) return void (error.value = r.error)
-  archers.value = r.data.filter(canHaveLists).sort((a, b) => a.name.localeCompare(b.name))
+  archers.value = r.data.slice().sort((a, b) => a.name.localeCompare(b.name))
   // Everyone to begin with, except coaches who also shoot (as in the app).
   chosen.value = new Set(archers.value.filter((m) => m.role === 'archer').map((m) => m.user_id))
 })

@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 import type { components } from '@/lib/api-types'
-import { canHaveLists } from '@/lib/checklist'
 
 import ArcherNotes from '../ArcherNotes.vue'
 import { load } from '../load'
@@ -19,7 +18,7 @@ const { api, me } = useWebAuth()
 
 const members = ref<Member[] | null>(null)
 const error = ref<string | null>(null)
-const archers = computed(() => members.value?.filter((m) => canHaveLists(m) && m.user_id !== me.value?.id).sort((a, b) => a.name.localeCompare(b.name)) ?? null)
+const archers = computed(() => members.value?.filter((m) => m.user_id !== me.value?.id).sort((a, b) => a.name.localeCompare(b.name)) ?? null)
 const chosen = computed(() => archers.value?.find((a) => a.user_id === props.archer))
 
 watch(

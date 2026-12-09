@@ -136,7 +136,7 @@ async function save(m: Member) {
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' })
 const birthday = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' })
 function details(m: Member): string {
-  if (!m.managed) return m.also_shoots ? t('teams.sharesTraining') : ''
+  if (!m.managed) return ''
   const parts = [
     m.dominant_hand ? t('archer.handIs', { side: t(`account.${m.dominant_hand}`) }) : '',
     m.dominant_eye ? t('archer.eyeIs', { side: t(`account.${m.dominant_eye}`) }) : '',

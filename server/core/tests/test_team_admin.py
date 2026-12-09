@@ -81,12 +81,6 @@ def test_the_same_role_is_accepted(api, club):
     assert change(api, club, "admin", "archer1", "archer").status_code == 200
 
 
-def test_becoming_an_archer_resets_also_shoots(api, club):
-    TeamMember.objects.filter(user=club["coach"]).update(also_shoots=True)
-    change(api, club, "admin", "coach", "archer")
-    assert TeamMember.objects.get(user=club["coach"]).also_shoots is False
-
-
 def test_roles_in_another_team_are_not_touched(api, club, join):
     join(club["archer1"], club["b"], Role.ARCHER)
     change(api, club, "admin", "archer1", "coach")
@@ -102,18 +96,15 @@ def visible(coach):
 
 def test_a_coach_made_an_archer_becomes_visible_to_the_coaches(api, club):
     session = make_session(club["coach"])
-    assert api(club["admin"]).get(f"/api/sessions/{session.pk}/").status_code == 404
     change(api, club, "admin", "coach", "archer")
     assert "coach@a.test" in visible(club["admin"])
     assert api(club["admin"]).get(f"/api/sessions/{session.pk}/").status_code == 200
 
 
-def test_an_archer_made_a_coach_is_hidden_again_until_they_opt_in(api, club):
+def test_an_archer_made_a_coach_stays_visible_to_the_other_coaches(api, club):
     session = make_session(club["archer1"])
     change(api, club, "admin", "archer1", "coach")
-    assert "archer1@a.test" not in visible(club["admin"])
-    assert api(club["admin"]).get(f"/api/sessions/{session.pk}/").status_code == 404
-    api(club["archer1"]).patch(f"/api/teams/{club['a'].pk}/membership/", {"also_shoots": True}, format="json")
+    assert "archer1@a.test" in visible(club["admin"])
     assert api(club["admin"]).get(f"/api/sessions/{session.pk}/").status_code == 200
 
 
