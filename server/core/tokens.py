@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
-from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer as SimpleJWTRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -23,7 +23,8 @@ class GraceRefreshToken(RefreshToken):
         super().check_blacklist()
 
 
-class GraceRefreshSerializer(TokenRefreshSerializer):
+# Keeps simplejwt's name: the API schema names its component after the class.
+class TokenRefreshSerializer(SimpleJWTRefreshSerializer):
     token_class = GraceRefreshToken
 
     @transaction.atomic

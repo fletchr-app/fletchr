@@ -28,7 +28,7 @@ from push.models import Device
 
 from . import access, archer_class, avatar, claims, clubs, email_changes, mail, resets, social
 from .proof import fresh_claims
-from .tokens import GraceRefreshSerializer, revoke_all
+from .tokens import TokenRefreshSerializer, revoke_all
 from .serializers import avatar_url
 from .models import COACH_ROLES, ClaimCode, ClassOverride, Club, Invite, Role, Team, TeamMember, User, display_name, normalize_code
 from .serializers import (
@@ -879,7 +879,7 @@ class SafeTokenRefreshView(TokenRefreshView):
     """simplejwt crashes (500) when the account behind a refresh token has been deleted: refuse it (401) instead.
     A token that was rotated less than two minutes ago still works once more (core/tokens.py)."""
 
-    serializer_class = GraceRefreshSerializer
+    serializer_class = TokenRefreshSerializer
 
     def post(self, request, *args, **kwargs):
         try:

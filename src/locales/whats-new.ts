@@ -5,6 +5,17 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // du in German. A release adds its entry here (specs/steering/releasing.md).
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '0.40.0',
+    en: [
+      'Coaches and admins always count as archers now: they show up in member lists, overview, ranking and agenda, and other coaches see their sessions and equipment. The switch in Settings is gone.',
+      'A lost answer on a bad connection no longer signs you out of the app.',
+    ],
+    de: [
+      'Coaches und Admins zählen jetzt immer als Schützen: Sie erscheinen in Mitgliederlisten, Übersicht, Rangliste und Agenda, und andere Coaches sehen ihre Trainings und Ausrüstung. Den Schalter in den Einstellungen gibt es nicht mehr.',
+      'Eine verlorene Antwort bei schlechter Verbindung meldet dich nicht mehr aus der App ab.',
+    ],
+  },
+  {
     version: '0.39.0',
     en: [
       'New accounts share trainings and equipment with team and friends. Under 18 it stays with your coaches. Change it any time in Settings.',
