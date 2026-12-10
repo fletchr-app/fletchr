@@ -375,6 +375,18 @@ class PasswordReset(models.Model):
         return f"reset for {self.user} ({self.created_at:%Y-%m-%d %H:%M})"
 
 
+class RotatedRefresh(models.Model):
+    """A refresh token that was just swapped for a new one. It still works once more for a short while (core/tokens.py):
+    the answer to the first refresh can get lost, and the phone would be signed out for good. Gone when the user is signed out everywhere."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="rotated_refreshes")
+    jti = models.CharField(max_length=255, unique=True)
+    rotated_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self):
+        return f"rotated {self.jti[:8]} of {self.user}"
+
+
 class EmailChange(models.Model):
     """A new address waiting for its code (ADR 0013): it becomes the login only once the code mailed to it is typed. Only a hash of the code is kept."""
 

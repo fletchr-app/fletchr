@@ -1,11 +1,15 @@
 """Coach tools in the browser: the refresh token in an HttpOnly cookie, and the page under /web/ (core/web.py)."""
 
+from datetime import timedelta
+
 import pytest
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 
-from core.models import User
+from core.models import RotatedRefresh, User
+from core.tokens import ROTATION_GRACE
 from core.web import COOKIE, COOKIE_PATH
 
 WEB = {"HTTP_X_FLETCHR_CLIENT": "web"}
@@ -53,7 +57,8 @@ def test_refresh_reads_the_cookie_rotates_it_and_revokes_the_old_one(user):
     new = response.cookies[COOKIE].value
     assert new and new != old
     assert BlacklistedToken.objects.filter(token__token=old).exists()
-    # The old cookie no longer works, and the refusal clears the cookie.
+    # The old cookie no longer works once the short grace is over, and the refusal clears the cookie.
+    RotatedRefresh.objects.update(rotated_at=timezone.now() - ROTATION_GRACE - timedelta(seconds=1))
     stale = APIClient()
     stale.cookies[COOKIE] = old
     refused = stale.post("/api/token/refresh/", {}, format="json", **WEB)
