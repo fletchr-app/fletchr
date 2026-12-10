@@ -1,6 +1,5 @@
 import pytest
 
-from core.models import TeamMember
 from notes.models import Note
 from notes.tests.test_frame_notes import DRAWING, clip_of, frame_note
 from privacy.tests.test_media import give
@@ -117,14 +116,13 @@ def test_the_notes_go_when_the_owner_is_deleted(api, club):
     assert Note.objects.filter(media__in=[photo.pk, clip.pk]).count() == 0
 
 
-def test_the_picture_is_empty_when_you_may_no_longer_see_the_media(api, club):
+def test_the_note_goes_when_the_owner_keeps_the_media_from_you(api, club):
     photo = give(club["coach"], "photo")
-    TeamMember.objects.filter(user=club["coach"]).update(also_shoots=True)
     note = photo_note(api, club, photo, about="coach", who="admin", visibility="coach_only").data["id"]
     assert api("coach").get(f"/api/notes/{note}/").data["picture"] is not None
-    TeamMember.objects.filter(user=club["coach"]).update(also_shoots=False)
-    res = api("admin").get(f"/api/notes/{note}/")
-    assert res.status_code == 200 and res.data["picture"] is None
+    photo.visibility = "me"
+    photo.save()
+    assert api("admin").get(f"/api/notes/{note}/").status_code == 404, "the author included"
 
 
 def test_a_list_does_not_ask_the_database_per_photo_note(api, club, django_assert_max_num_queries):

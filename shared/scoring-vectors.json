@@ -2880,6 +2880,690 @@
     "is_miss": true
    },
    "why": "just outside the face is a miss"
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": true,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.1,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": true,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.1001,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.2,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.2001,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.4,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.4001,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.6,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.6001,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.8,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 0.8001,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 1.0,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": "outermost ring is 6"
+  },
+  {
+   "face": "wa-80-5ring",
+   "spot": 0,
+   "x": 1.0001,
+   "y": 0,
+   "expect": {
+    "value": null,
+    "is_x": false,
+    "is_miss": true
+   },
+   "why": "the 5 does not exist on this face"
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.2,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.2001,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.4,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.4001,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.6,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.6001,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.8,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 0.8001,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 1.0,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": "outermost ring is 6"
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 0,
+   "x": 1.0001,
+   "y": 0,
+   "expect": {
+    "value": null,
+    "is_x": false,
+    "is_miss": true
+   },
+   "why": "the 5 does not exist on this face"
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.2,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.2001,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.4,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.4001,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.6,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.6001,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.8,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 0.8001,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 1.0,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": "outermost ring is 6"
+  },
+  {
+   "face": "wa-40-double-vertical",
+   "spot": 1,
+   "x": 1.0001,
+   "y": 0,
+   "expect": {
+    "value": null,
+    "is_x": false,
+    "is_miss": true
+   },
+   "why": "the 5 does not exist on this face"
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.1,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.10010000000000001,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.4,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.4001,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.6,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.6001,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.8,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 0.8001,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 1.0,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": "outermost ring is 6"
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 0,
+   "x": 1.0001,
+   "y": 0,
+   "expect": {
+    "value": null,
+    "is_x": false,
+    "is_miss": true
+   },
+   "why": "the 5 does not exist on this face"
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.1,
+   "y": 0,
+   "expect": {
+    "value": 10,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.10010000000000001,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.4,
+   "y": 0,
+   "expect": {
+    "value": 9,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.4001,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.6,
+   "y": 0,
+   "expect": {
+    "value": 8,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.6001,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.8,
+   "y": 0,
+   "expect": {
+    "value": 7,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 0.8001,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": ""
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 1.0,
+   "y": 0,
+   "expect": {
+    "value": 6,
+    "is_x": false,
+    "is_miss": false
+   },
+   "why": "outermost ring is 6"
+  },
+  {
+   "face": "wa-40-double-vertical-compound",
+   "spot": 1,
+   "x": 1.0001,
+   "y": 0,
+   "expect": {
+    "value": null,
+    "is_x": false,
+    "is_miss": true
+   },
+   "why": "the 5 does not exist on this face"
   }
  ]
 }

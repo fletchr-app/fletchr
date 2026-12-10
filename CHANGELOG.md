@@ -2,6 +2,12 @@
 
 What changed in each release. The version number and how a release is made: `specs/steering/releasing.md`.
 
+## 0.40.0 (2026-12-10)
+
+- **Coaches and admins always count as archers**: other coaches of a team always see a coach's sessions and equipment (the session visibility still applies), and coaches appear in the member lists, overview, ranking and agenda. The membership PATCH, the Settings switch and the column `also_shoots` are removed (migration 0031).
+- **Refresh tokens survive a lost answer**: a refresh token that was just rotated works once more for two minutes (`RotatedRefresh`, migration 0032; `core/tokens.py`). Before, an answer lost on a network switch left the phone with a revoked token and signed it out for good. A new password, a reset, an account transfer and a logout still end every token at once. The app also stores the new tokens before a refresh returns.
+- **Target faces**: data for the WA 80 cm 5-ring and the 40 cm vertical triple face (recurve, compound) in `shared/target-faces.json` and `shared/scoring-vectors.json`.
+
 ## 0.39.0 (2026-12-06)
 
 - **Link sign-in methods** (#239, ADR 0013): email/password, Google and Apple can be linked to one account under Settings, Sign-in, with a second proof (the password, or a fresh sign-in with a method already on the account). Any method but the last can be removed; Google and Apple accounts can set a password. Every email change is confirmed by a code mailed to the new address, and a notice mail goes out on every change. The password is asked for in one dialog. Server: `POST /api/me/identities/`, `/api/me/identities/<provider>/remove/`, `/api/me/password/set/`, `/api/me/email/confirm/`, `pending_email` in `/api/me/`; one identity per provider (migration 0028). Not yet tried on a phone.

@@ -290,9 +290,6 @@ class TeamMember(models.Model):
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")
     role = models.CharField(max_length=10, choices=Role.choices)
-    # A coach or admin who also trains. Off by default: only when the person turns it on do the other
-    # coaches of the team see their sessions, as they see the archers'.
-    also_shoots = models.BooleanField(default=False)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -376,6 +373,18 @@ class PasswordReset(models.Model):
 
     def __str__(self):
         return f"reset for {self.user} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class RotatedRefresh(models.Model):
+    """A refresh token that was just swapped for a new one. It still works once more for a short while (core/tokens.py):
+    the answer to the first refresh can get lost, and the phone would be signed out for good. Gone when the user is signed out everywhere."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="rotated_refreshes")
+    jti = models.CharField(max_length=255, unique=True)
+    rotated_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self):
+        return f"rotated {self.jti[:8]} of {self.user}"
 
 
 class EmailChange(models.Model):

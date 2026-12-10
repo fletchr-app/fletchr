@@ -3,7 +3,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from core.models import EmailChange, User
+from core.models import EmailChange, RotatedRefresh, User
+from core.tokens import ROTATION_GRACE
 
 OLD = "correct-horse-battery"
 NEW = "a-better-password-9"
@@ -134,3 +135,46 @@ def test_keeping_the_same_address_is_fine_and_changes_need_a_login(client_for, m
     user = make_user("me@x.test")
     assert email(client_for(user), new_email="me@x.test").status_code == 200
     assert email(client_for()).status_code == 401
+
+
+# --- a refresh whose answer got lost ---------------------------------------------------------------
+
+
+def test_a_rotated_refresh_token_works_once_more_for_a_short_while(client_for, make_user):
+    make_user("me@x.test")
+    first = sign_in(client_for, "me@x.test", OLD).data
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 200
+    # the phone never got the answer and asks again with the same token
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 200
+
+
+def test_a_rotated_refresh_token_is_dead_after_the_grace(client_for, make_user):
+    make_user("me@x.test")
+    first = sign_in(client_for, "me@x.test", OLD).data
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 200
+    RotatedRefresh.objects.update(rotated_at=timezone.now() - ROTATION_GRACE - timedelta(seconds=1))
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 401
+
+
+def test_the_grace_is_not_stretched_by_asking_again(client_for, make_user):
+    make_user("me@x.test")
+    first = sign_in(client_for, "me@x.test", OLD).data
+    client_for().post("/api/token/refresh/", {"refresh": first["refresh"]})
+    RotatedRefresh.objects.update(rotated_at=timezone.now() - ROTATION_GRACE + timedelta(seconds=5))
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 200
+    assert RotatedRefresh.objects.count() == 1 and RotatedRefresh.objects.get().rotated_at < timezone.now() - ROTATION_GRACE + timedelta(seconds=10)
+
+
+def test_a_new_password_also_ends_the_grace_of_a_just_rotated_token(client_for, make_user):
+    user = make_user("me@x.test")
+    first = sign_in(client_for, "me@x.test", OLD).data
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 200
+    assert password(client_for(User.objects.get(pk=user.pk))).status_code == 200
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 401
+
+
+def test_a_signed_out_token_does_not_get_the_grace(client_for, make_user):
+    make_user("me@x.test")
+    first = sign_in(client_for, "me@x.test", OLD).data
+    assert client_for().post("/api/token/blacklist/", {"refresh": first["refresh"]}).status_code == 200
+    assert client_for().post("/api/token/refresh/", {"refresh": first["refresh"]}).status_code == 401

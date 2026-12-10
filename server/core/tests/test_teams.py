@@ -90,7 +90,7 @@ def test_last_admin_cannot_be_removed(client_for, club):
 
 def test_archers_visible_to_coach_is_scoped_to_their_teams(club):
     visible = set(archers_visible_to(club["coach"]).values_list("email", flat=True))
-    assert visible == {"coach@a.test", "archer1@a.test", "archer2@a.test"}
+    assert visible == {"admin@a.test", "coach@a.test", "archer1@a.test", "archer2@a.test"}
 
 
 def test_archer_only_sees_self(club):
@@ -106,6 +106,6 @@ def test_coach_in_one_team_and_archer_in_another(club, join):
     assert {"archer1@a.test", "archer2@a.test"} <= visible
 
 
-def test_staff_in_a_team_are_not_listed_as_archers(club):
+def test_staff_in_a_team_are_listed_with_the_archers(club):
     visible = set(archers_visible_to(club["admin"]).values_list("email", flat=True))
-    assert "coach@a.test" not in visible
+    assert "coach@a.test" in visible

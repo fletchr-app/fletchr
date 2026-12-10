@@ -4,7 +4,8 @@ import pytest
 from django.core.management import call_command
 from django.utils import timezone
 
-from core.models import Invite, Role, TeamMember, User
+from core.models import Invite, Role, RotatedRefresh, TeamMember, User
+from core.tokens import ROTATION_GRACE
 
 REGISTER = {"email": "New@Example.com", "password": "correct-horse-battery", "name": "New Archer"}
 
@@ -136,7 +137,8 @@ def test_refresh_rotates_and_logout_revokes(client_for, club):
     login = client.post("/api/token/", {"email": "coach@a.test", "password": "correct-horse-battery"}).data
     rotated = client.post("/api/token/refresh/", {"refresh": login["refresh"]}).data
     assert rotated["refresh"] != login["refresh"]
-    # The old refresh token is revoked after rotation.
+    # The old refresh token is revoked after rotation, apart from a short grace (test_account_change.py).
+    RotatedRefresh.objects.update(rotated_at=timezone.now() - ROTATION_GRACE - timedelta(seconds=1))
     assert client.post("/api/token/refresh/", {"refresh": login["refresh"]}).status_code == 401
     assert client.post("/api/token/blacklist/", {"refresh": rotated["refresh"]}).status_code == 200
     assert client.post("/api/token/refresh/", {"refresh": rotated["refresh"]}).status_code == 401

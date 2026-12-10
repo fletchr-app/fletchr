@@ -81,7 +81,6 @@ def test_a_coach_awards_and_takes_back(club, client_for, licence):
 def test_only_to_an_archer_of_the_team(club, client_for, licence):
     coach = client_for(club["coach"])
     assert award(coach, licence, club["b_archer"]).status_code == 403
-    assert award(coach, licence, club["admin"]).status_code == 403  # a coach who does not shoot in the team
     assert award(client_for(club["archer2"]), licence, club["archer1"]).status_code == 403
 
 

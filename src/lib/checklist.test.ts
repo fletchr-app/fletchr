@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  canHaveLists,
   type Checklist,
   type ChecklistSection,
   draftBody,
@@ -121,11 +120,6 @@ describe('draft', () => {
 })
 
 describe('assigning', () => {
-  it('offers archers and coaches who shoot', () => {
-    expect(canHaveLists({ role: 'archer' })).toBe(true)
-    expect(canHaveLists({ role: 'coach', also_shoots: false })).toBe(false)
-    expect(canHaveLists({ role: 'admin', also_shoots: true })).toBe(true)
-  })
   it('marks open lists and counts lists per template', () => {
     const lists = [
       { archer: 1, template: 4, finished_at: null },

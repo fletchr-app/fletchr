@@ -8,7 +8,7 @@ def test_a_signed_in_user_creates_a_team_and_becomes_its_admin(client_for, make_
     client = client_for(me)
     res = client.post(URL, {"name": "  Archery Göttingen "}, format="json")
     assert res.status_code == 201
-    assert (res.data["name"], res.data["my_role"], res.data["also_shoots"]) == ("Archery Göttingen", "admin", False)
+    assert (res.data["name"], res.data["my_role"]) == ("Archery Göttingen", "admin")
     assert TeamMember.objects.get(team__name="Archery Göttingen", user=me).role == Role.ADMIN
     teams = client.get(URL).data
     teams = teams["results"] if isinstance(teams, dict) else teams

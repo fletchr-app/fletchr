@@ -128,7 +128,7 @@ def test_empty_sessions_add_nothing_to_any_statistic(client_for, club):
     club["a"].save()
     assert all(r["arrows"] == 0 for r in coach.get(f"/api/teams/{club['a'].pk}/ranking/").data["rows"])
     overview = coach.get(f"/api/teams/{club['a'].pk}/overview/").data
-    assert {r["name"]: r["arrows_7d"] for r in overview} == {"archer1": 0, "archer2": 0}
+    assert {r["name"]: r["arrows_7d"] for r in overview} == {"admin": 0, "coach": 0, "archer1": 0, "archer2": 0}
 
 
 # --- the overview ----------------------------------------------------------------------------------

@@ -62,12 +62,10 @@ def test_a_note_needs_text(api, club):
 def test_only_about_archers_in_a_team_you_coach(api, club):
     assert write(api, club, about="b_archer").status_code == 400  # the other team's archer
     assert write(api, club, "b_admin", about="archer1").status_code == 400
-    assert write(api, club, about="admin").status_code == 400  # a coach who has not opted in
     assert not Note.objects.exists()
 
 
-def test_a_coach_who_shares_their_training_can_be_written_about(api, club):
-    TeamMember.objects.filter(user=club["coach"]).update(also_shoots=True)
+def test_a_coach_can_be_written_about(api, club):
     assert write(api, club, "admin", about="coach").status_code == 201
 
 

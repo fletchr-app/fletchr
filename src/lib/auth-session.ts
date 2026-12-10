@@ -99,7 +99,9 @@ export class AuthSession {
       });
       if (res.ok) {
         const next = (await res.json()) as Tokens;
-        this.setTokens(next);
+        // The server has revoked the old refresh token by now: the new one must be stored before anything else goes on.
+        this.update({ loaded: true, tokens: next }, false);
+        await saveTokens(this.url, next);
         return next.access;
       }
       if (res.status === 401 || res.status === 400) this.setTokens(null); // revoked or expired

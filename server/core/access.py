@@ -65,14 +65,10 @@ def members_visible_to(user, team):
 
 
 def archers_visible_to(user):
-    """Users whose training data `user` may read: themselves, the archers in teams they coach, and the
-    coaches of those teams who have turned on `also_shoots`."""
+    """Users whose training data `user` may read: themselves and every other member of the teams they coach
+    (archers, coaches and admins alike)."""
     coached = TeamMember.objects.filter(user=user, role__in=COACH_ROLES).values("team")
-    shooters = (
-        TeamMember.objects.filter(team__in=coached)
-        .filter(Q(role=Role.ARCHER) | Q(role__in=COACH_ROLES, also_shoots=True))
-        .values("user")
-    )
+    shooters = TeamMember.objects.filter(team__in=coached).values("user")
     return User.objects.filter(Q(pk=user.pk) | Q(pk__in=shooters))
 
 
@@ -99,14 +95,9 @@ def can_view(viewer, owner, visibility):
 
 
 def note_teams(coach, archer):
-    """Teams in which `coach` may write notes about `archer`: teams they coach where the person is an
-    archer, or a coach who shares their training."""
+    """Teams in which `coach` may write notes about `archer`: teams they coach where the person is a member."""
     coached = TeamMember.objects.filter(user=coach, role__in=COACH_ROLES).values("team")
-    shooting = (
-        TeamMember.objects.filter(user=archer)
-        .filter(Q(role=Role.ARCHER) | Q(role__in=COACH_ROLES, also_shoots=True))
-        .values("team")
-    )
+    shooting = TeamMember.objects.filter(user=archer).values("team")
     return Team.objects.filter(pk__in=coached).filter(pk__in=shooting).order_by("name")
 
 

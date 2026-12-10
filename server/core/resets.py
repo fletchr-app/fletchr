@@ -10,9 +10,9 @@ from django.db.models import F
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.utils.translation import gettext
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from . import mail
+from .tokens import revoke_all
 from .models import INVITE_ALPHABET, PasswordReset, User, normalize_code
 
 RESET_LIFETIME = timedelta(hours=1)
@@ -70,8 +70,7 @@ def confirm_reset(email, code, new_password):
     with transaction.atomic():
         user.set_password(new_password)
         user.save(update_fields=["password"])
-        for token in OutstandingToken.objects.filter(user=user):
-            BlacklistedToken.objects.get_or_create(token=token)
+        revoke_all(user)
         user.password_resets.all().delete()
         user.push_devices.all().delete()  # every phone is signed out
     mail.send_password_changed(user)

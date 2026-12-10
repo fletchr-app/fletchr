@@ -816,10 +816,6 @@ msgstr "Nur Team-Admins können Einladungen verwalten"
 msgid "Only coaches can manage the archers of a team"
 msgstr "Nur Trainer können die Schützen eines Teams verwalten"
 
-#: core/views.py:879
-msgid "Only coaches can choose this: archers' sessions are always visible to their coaches"
-msgstr "Nur Trainer können das wählen: Die Trainings von Schützen sind für ihre Trainer immer sichtbar"
-
 #: core/views.py:891
 msgid "You are the only admin. Make someone else an admin first, or delete the team."
 msgstr "Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin oder lösche das Team."

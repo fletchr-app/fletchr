@@ -242,13 +242,12 @@ def test_the_archer_can_delete_what_a_coach_added(api, club):
 
 
 def test_only_for_archers_you_coach(api, club):
-    for who, owner in [("archer2", "archer1"), ("archer1", "archer2"), ("b_admin", "archer1"), ("coach", "b_archer"), ("coach", "admin")]:
+    for who, owner in [("archer2", "archer1"), ("archer1", "archer2"), ("b_admin", "archer1"), ("coach", "b_archer")]:
         assert put(api(who), video(), owner=club[owner]).status_code == 404, f"{who} for {owner}"
     assert not Media.objects.exists()
 
 
-def test_a_coach_who_shoots_too_can_be_added_for(api, club):
-    TeamMember.objects.filter(user=club["coach"]).update(also_shoots=True)
+def test_a_coach_can_be_added_for(api, club):
     assert put(api("admin"), video(), owner=club["coach"]).status_code == 201
 
 

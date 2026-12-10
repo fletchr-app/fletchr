@@ -115,7 +115,7 @@ function goToday() {
 }
 const members = useRemote(async () => {
   const list = (await api.GET('/api/teams/{team_id}/members/', { params: { path: { team_id: teamId } } })).data
-  return list ? list.filter((m) => m.role === 'archer' || m.also_shoots) : null
+  return list ?? null
 })
 const days = computed(() => groupByDay(agenda.data.value ?? []))
 const dots = computed(() => dotsByDay(agenda.data.value ?? []))

@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 import BadgeIcon from '@/components/BadgeIcon.vue'
 import type { components } from '@/lib/api-types'
 import type { Badge } from '@/lib/badges'
-import { canHaveLists } from '@/lib/checklist'
 
 import { confirm } from '../confirm'
 import { load } from '../load'
@@ -32,7 +31,7 @@ async function loadAll() {
   if ('error' in b) return void (error.value = b.error)
   if ('error' in members) return void (error.value = members.error)
   badges.value = b.data
-  archers.value = members.data.filter(canHaveLists).sort((x, y) => x.name.localeCompare(y.name))
+  archers.value = members.data.slice().sort((x, y) => x.name.localeCompare(y.name))
 }
 void loadAll()
 

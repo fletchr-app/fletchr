@@ -2113,8 +2113,7 @@ export interface paths {
         delete: operations["teams_membership_destroy"];
         options?: never;
         head?: never;
-        /** @description My own settings in a team. Only I can change them. */
-        patch: operations["teams_membership_partial_update"];
+        patch?: never;
         trace?: never;
     };
     "/api/teams/{team_id}/overview/": {
@@ -3894,7 +3893,6 @@ export interface components {
             /** @description A profile kept by a coach, without an account */
             readonly managed: boolean;
             role: components["schemas"]["RoleEnum"];
-            also_shoots?: boolean;
             /** Format: date-time */
             readonly joined_at: string;
             /** @description Empty if there is no picture or the viewer may not see it; opens for an hour */
@@ -3918,9 +3916,6 @@ export interface components {
             archer_class: components["schemas"]["ArcherClass"] | null;
             /** @description Youngest first */
             classes: components["schemas"]["ClassChoice"][];
-        };
-        MembershipSettings: {
-            also_shoots?: boolean;
         };
         MineEvent: {
             event: components["schemas"]["Event"];
@@ -4194,9 +4189,6 @@ export interface components {
         };
         PatchedMeRequest: {
             profile?: components["schemas"]["ProfileRequest"];
-        };
-        PatchedMembershipSettingsRequest: {
-            also_shoots?: boolean;
         };
         /** @description The fields to link a row to an event. Subclasses call `take_event` in `validate`. */
         PatchedNoteRequest: {
@@ -5056,8 +5048,6 @@ export interface components {
             /** @description The club the team belongs to; its archers get a membership row with it */
             readonly club: components["schemas"]["Club"] | null;
             readonly my_role: string;
-            /** @description Whether I share my own training with the other coaches */
-            readonly also_shoots: boolean;
         };
         TeamNameRequest: {
             name: string;
@@ -5153,8 +5143,8 @@ export interface components {
             refresh: string;
         };
         TokenRefresh: {
-            readonly access: string;
             refresh: string;
+            readonly access: string;
         };
         TokenRefreshRequest: {
             refresh: string;
@@ -9557,33 +9547,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    teams_membership_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedMembershipSettingsRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedMembershipSettingsRequest"];
-                "multipart/form-data": components["schemas"]["PatchedMembershipSettingsRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembershipSettings"];
-                };
             };
         };
     };

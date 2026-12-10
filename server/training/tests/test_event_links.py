@@ -62,16 +62,15 @@ def test_only_members_of_the_team_link_to_its_events(client_for, club, slot):
     assert client_for(club["archer1"]).put(f"/api/sessions/{new_id()}/", {**SESSION, **wrong_date}, format="json").status_code == 400
 
 
-def test_a_coach_who_does_not_share_links_their_own_session_and_clip_to_the_event(client_for, club, slot):
+def test_a_coach_links_their_own_session_and_clip_to_the_event(client_for, club, slot):
     for who in ("coach", "admin"):
         me = client_for(club[who])
         res = me.put(f"/api/sessions/{new_id()}/", {**SESSION, **link(slot)}, format="json")
         assert res.status_code == 201, res.data
         assert res.data["event"] == str(occurrence_id(slot.pk, DAY))
         assert put(me, photo(**link(slot))).status_code == 201
-    # a link is a label: the other coach does not get to see that training
     seen = client_for(club["coach"]).get(f"/api/sessions/?event={occurrence_id(slot.pk, DAY)}").data
-    assert {x["owner"] for x in seen} == {club["coach"].pk}
+    assert {x["owner"] for x in seen} == {club["coach"].pk, club["admin"].pk}
 
 
 def test_a_date_that_is_no_longer_a_training_is_refused_on_event(client_for, club, slot):

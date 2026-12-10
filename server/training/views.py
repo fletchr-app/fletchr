@@ -22,7 +22,7 @@ from core import access
 from core.access import archers_visible_to, can_see_equipment, is_coach_in, openable_person
 from core.claims import can_write_sessions_of
 from core.serializers import avatar_url
-from core.models import COACH_ROLES, Role, Team, TeamMember, User, display_name
+from core.models import Team, TeamMember, User, display_name
 
 from media.access import can_add_for
 
@@ -389,7 +389,6 @@ class TeamOverviewView(APIView):
         last = visible.filter(owner=OuterRef("user")).order_by("-started_at")
         members = (
             TeamMember.objects.filter(team=team)
-            .filter(Q(role=Role.ARCHER) | Q(role__in=COACH_ROLES, also_shoots=True))
             .select_related("user__profile")
             .annotate(
                 last_session_id=Subquery(last.values("id")[:1]),
@@ -571,7 +570,6 @@ class TeamRankingView(APIView):
         since = timezone.now() - timedelta(days=days)
         members = (
             TeamMember.objects.filter(team=team)
-            .filter(Q(role=Role.ARCHER) | Q(role__in=COACH_ROLES, also_shoots=True))
             .select_related("user__profile")
         )
         listed = [(m.user_id, display_name(m.user), m.user.is_managed) for m in members]
@@ -626,7 +624,6 @@ class TeamStatsView(APIView):
         since = datetime.combine(first_week(now, tz, weeks), time.min, tz)
         members = (
             TeamMember.objects.filter(team=team)
-            .filter(Q(role=Role.ARCHER) | Q(role__in=COACH_ROLES, also_shoots=True))
             .select_related("user__profile")
         )
         listed = [(m.user_id, display_name(m.user), m.user.is_managed) for m in members]

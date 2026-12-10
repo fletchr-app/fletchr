@@ -95,7 +95,7 @@ def test_it_lists_the_archers_with_volume_and_average(client_for, club):
     rows = {r["name"]: r for r in res.data["rows"]}
     assert (rows["archer1"]["arrows"], rows["archer1"]["average"]) == (13, pytest.approx(8.667, abs=1e-3))
     assert (rows["archer2"]["arrows"], rows["archer2"]["average"]) == (0, None)
-    assert "coach" not in rows
+    assert rows["coach"]["arrows"] == 0, "coaches are listed like archers"
     assert client_for(club["coach"]).get(url(club), {"days": 90}).data["rows"][0]["name"] == "archer1"
 
 

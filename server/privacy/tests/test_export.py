@@ -30,7 +30,7 @@ def test_it_has_the_account_the_profile_and_the_teams(client_for, club):
     assert d["format_version"] == 1 and d["exported_at"]
     assert d["account"]["email"] == "archer1@a.test" and d["account"]["id"] == club["archer1"].pk
     assert (d["profile"]["name"], d["profile"]["dominant_hand"], d["profile"]["units"]) == ("Robin", "left", "metric")
-    assert [(t["team"], t["role"], t["also_shoots"]) for t in d["teams"]] == [("Team A", "archer", False)]
+    assert [(t["team"], t["role"]) for t in d["teams"]] == [("Team A", "archer")]
 
 
 def test_it_has_the_equipment_with_every_revision(client_for, club):
@@ -98,12 +98,10 @@ def test_nothing_secret_about_the_login_is_in_it(client_for, club):
     assert "is_superuser" not in text and "is_staff" not in text
 
 
-def test_a_coach_who_shares_their_training_exports_only_their_own(client_for, club):
+def test_a_coach_exports_only_their_own_training(client_for, club):
     fill(club["coach"])
     fill(club["archer1"])
-    TeamMember.objects.filter(user=club["coach"]).update(also_shoots=True)
     d = doc(client_for, club["coach"])
-    assert [t["also_shoots"] for t in d["teams"]] == [True]
     assert len(d["sessions"]) == 1 and d["sessions"][0]["owner"] == club["coach"].pk
 
 

@@ -37,7 +37,7 @@ vi.mock('@/lib/local-store', () => ({
 function server(online: boolean) {
   GET.mockReset().mockImplementation(async (path: string) => {
     if (!online) throw new TypeError('offline');
-    if (path === '/api/teams/') return { data: [{ id: 1, name: 'Team A', my_role: 'archer', also_shoots: false }] };
+    if (path === '/api/teams/') return { data: [{ id: 1, name: 'Team A', my_role: 'archer' }] };
     if (path === '/api/events/agenda/') return { data: [training] };
     return { data: [] };
   });
@@ -55,7 +55,7 @@ async function load() {
   return { cache: useScheduleCache(), agenda: useAgenda(), teams: useTeams() };
 }
 
-const saved = (teams: unknown[] = [{ id: 1, name: 'Team A', my_role: 'archer', also_shoots: false }], rosters: unknown = {}) =>
+const saved = (teams: unknown[] = [{ id: 1, name: 'Team A', my_role: 'archer' }], rosters: unknown = {}) =>
   JSON.stringify({ teams, members: {}, ...(rosters ? { rosters, templates: {} } : {}), agenda: [training], from: '2026-10-01T00:00:00Z', to: '2027-01-30T00:00:00Z', pulledAt: '2026-11-01T08:00:00Z' });
 
 beforeEach(() => {
@@ -137,7 +137,7 @@ test('signing out removes the copy from the phone', async () => {
 test('offline, the teams to write notes in come from the copy', async () => {
   disk.set(
     KEY,
-    JSON.stringify({ ...JSON.parse(saved([{ id: 1, name: 'Team A', my_role: 'coach', also_shoots: false }])), members: { '1': [{ user_id: 7, name: 'Ann', role: 'archer', also_shoots: false, managed: false }] } }),
+    JSON.stringify({ ...JSON.parse(saved([{ id: 1, name: 'Team A', my_role: 'coach' }])), members: { '1': [{ user_id: 7, name: 'Ann', role: 'archer', managed: false }] } }),
   );
   server(false);
   const { cache } = await load();

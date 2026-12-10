@@ -11,9 +11,9 @@ from django.apps import apps
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.utils.translation import gettext
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from .models import Profile, TeamMember, User
+from .tokens import revoke_all
 
 
 class TransferError(Exception):
@@ -75,6 +75,7 @@ HANDLERS: dict[str, object] = {
     "core.SocialIdentity.user": (IGNORE, "stays with the old account: its Google ID then points at a deactivated user and cannot sign in"),
     "core.PasswordReset.user": (IGNORE, "dead after the move"),
     "core.EmailChange.user": (IGNORE, "dead after the move: a pending address of the old account"),
+    "core.RotatedRefresh.user": (IGNORE, "dead after the move: the tokens are revoked"),
     "token_blacklist.OutstandingToken.user": (IGNORE, "the tokens are blacklisted"),
     "admin.LogEntry.user": (IGNORE, "history of the admin site"),
     "core.User.groups": (IGNORE, "set by the admin; staff cannot be transferred"),
@@ -181,8 +182,6 @@ def _memberships(source, target, report):
             m.save(update_fields=["user"])
             report.memberships_moved += 1
         elif mine.role == m.role:
-            mine.also_shoots = mine.also_shoots or m.also_shoots
-            mine.save(update_fields=["also_shoots"])
             m.delete()  # in the team already: keep the target's row
             report.memberships_merged += 1
         else:
@@ -343,8 +342,7 @@ def transfer_account(source, target, *, dry_run=False) -> Report:
         source.is_active = False
         source.set_unusable_password()
         source.save(update_fields=["is_active", "password"])
-        for token in OutstandingToken.objects.filter(user=source):
-            BlacklistedToken.objects.get_or_create(token=token)
+        revoke_all(source)
         if dry_run:
             transaction.set_rollback(True)
     return report

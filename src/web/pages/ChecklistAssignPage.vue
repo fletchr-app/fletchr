@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { components } from '@/lib/api-types'
-import { canHaveLists, type ChecklistTemplate, eachInTurn, openListArchers } from '@/lib/checklist'
+import { type ChecklistTemplate, eachInTurn, openListArchers } from '@/lib/checklist'
 import { newId } from '@/lib/uuid'
 
 import { load } from '../load'
@@ -39,7 +39,7 @@ async function loadAll() {
   if ('error' in tpl) return void (error.value = tpl.error)
   if ('error' in members) return void (error.value = members.error)
   template.value = tpl.data
-  archers.value = members.data.filter(canHaveLists).sort((a, b) => a.name.localeCompare(b.name))
+  archers.value = members.data.slice().sort((a, b) => a.name.localeCompare(b.name))
   if ('data' in lists) open.value = openListArchers(lists.data, props.template)
 }
 void loadAll()
